@@ -9,6 +9,8 @@
     "load_max": 72.0,
     "n_points": 3,
     "mvt": 0.3002666666666667,
+    "pct_c": 0.7796333333333326,
+    "pct_e": -0.3214999999999994,
     "e1rm_kg": 119.3
   },
   "mod002": {
@@ -40,7 +42,7 @@
     "calibrated_on": "A26 día 1",
     "margin": 1.0
   },
-  "calibrated": "2026-12-07T16:19:41+00:00",
+  "calibrated": "2026-12-07T16:29:36+00:00",
   "source": "Jukic et al. (2024), día 1",
   "validation_day2": {
     "rir_mae_near": 0.82,

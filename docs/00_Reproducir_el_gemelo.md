@@ -28,6 +28,18 @@ docker compose ps                           # todo "healthy" o "running"
 
 Panel de decisión: <http://localhost:8000> · Grafana: <http://localhost:3000> · API: <http://localhost:8000/docs>
 
+El panel pide usuario y contraseña (REQ-0056). En el laboratorio, la contraseña es el nombre del rol:
+
+| Usuario | Puede |
+| --- | --- |
+| `observador` | Ver el panel |
+| `operador` | Además, registrar entradas y pulsar **Simular** |
+| `administrador` | Además, ver el registro de incidencias |
+
+Para la demostración, entra como `administrador`. Las contraseñas se cambian en `.env` (ver `.env.example`).
+Si ya tenías el gemelo arrancado de antes, recrea el broker para que active los usuarios:
+`docker compose up -d --build --force-recreate`.
+
 ## 4. Calibración y validación (opcional: los resultados ya están en el repositorio)
 
 ```bash
@@ -48,6 +60,8 @@ unos segundos. Debe dar exactamente las mismas cifras que `docs/07_Validacion.md
    ```
 
    `--speed 20` comprime los 10 minutos de descanso del estudio en 30 s. A velocidad real, `--speed 1`.
+2. La cabecera muestra el estado de sensor, bus, base de datos y gemelo, y el 1RM estimado hoy a partir de la
+   velocidad (MOD-001). La tarjeta «Barra en 3D» carga los discos de la serie y sigue la altura de la barra.
 3. Antes de cada serie aparece la previsión («se esperan unas 9 repeticiones: para hacia la 6»). Durante la
    serie, cada barra muestra la velocidad y el RIR estimado, y el indicador pasa de SEGUIR a PARAR. Al acabar la
    serie aparece debajo de cada barra el RIR real del estudio y una frase que compara el consejo con la realidad.
@@ -62,4 +76,6 @@ Lista de atletas y su 1RM: `docker compose run --rm replay --athletes`.
 | Flujo de datos | Grafana, panel «Velocidad media por repetición» | Un punto por repetición |
 | Calidad | `GET /state` o Grafana | Q = 0 y K = 0 en todas las repeticiones simuladas |
 | Modelo del atleta | `GET /models` | Parámetros de MOD-001, MOD-002 y su rango validado |
+| Estado y deriva de reloj | `GET /health` | Sensor, bus, BD y modelos en `ok: true`; `clock.offset_ms_p95` < 100 |
+| Incidencias | Parar la base (`docker compose stop timescaledb`) y volver a arrancarla | «db caído» y «db recuperado» en el panel (administrador) y en `data/logs/incidencias.jsonl` |
 | ¿Qué pasa si…? | `POST /simulate` con `{"load": 120, "reps": 5}` | Repeticiones previstas y dónde parar |

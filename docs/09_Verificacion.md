@@ -32,13 +32,13 @@ Estado: **Cumple**, **Parcial** (cumple con reservas explicadas), **No cumple**,
 | REQ-0021 | D | Tags y eventos de la simulación de A08 en TimescaleDB en el momento (`08_Despliegue_y_operacion.md`, apartado 7) | Cumple |
 | REQ-0022 | A | Dimensionado en `08_Despliegue_y_operacion.md`, apartado 1; sin borrado programado | Cumple |
 | REQ-0023 | D | 2026-12-07: con TimescaleDB parada se simuló A20 (día 2); la ingesta siguió escribiendo en el lago, reintentó la conexión y al volver la base volcó las 27 de 27 repeticiones | Cumple |
-| REQ-0024 | I | Los contenedores usan el reloj del anfitrión, sincronizado por el sistema operativo. No se mide la deriva | Parcial |
+| REQ-0024 | A | Los contenedores usan el reloj del anfitrión, sincronizado por NTP por el sistema operativo. El servicio de modelos mide la diferencia entre la marca temporal de cada mensaje y su llegada (`/health`, campo `clock`): con el simulador en otro contenedor, mediana 6,7 ms y p95 12,9 ms (límite 100 ms), incluida la latencia del bus | Cumple |
 | REQ-0030 | A | Error medio de la velocidad de la primera repetición del día 2: 0,038 m/s (requisito ≤ 0,05) | Cumple |
 | REQ-0032 | A | Error medio de RIR con RIR real ≤ 4: 1,21 repeticiones (requisito ≤ 2) | Cumple |
 | REQ-0034 | T | `test_models.py::test_mod003_rules` | Cumple |
 | REQ-0035 | I | `GET /models` devuelve entradas, salidas, parámetros y rango validado de cada modelo | Cumple |
 | REQ-0036 | T | `test_recommender_never_proposes_a_load_outside_the_validated_range`; `/simulate` y la previsión indican `in_validated_range` | Cumple |
-| REQ-0037 | A | 1RM estimado: error medio del 18 % (sobreestima), 20 % de atletas dentro de ±5 % | No cumple |
+| REQ-0037 | A | MOD-001 v0.2 (relación velocidad–%1RM individual): error absoluto medio del 1RM del día 2 de 4,7 % en desarrollo, 3,1 % en prueba y 3,9 % con los 45 atletas (antes 14 %). Reserva: el 29 % de los atletas queda fuera de ±5 % y el estudio midió el 1RM una sola vez (`07_Validacion.md`) | Cumple |
 | REQ-0038 | T | Regla implementada y probada; sin trayectoria real no tiene sentido | Fase 2 |
 | REQ-0039 | D | `docker compose run --rm calibrate`: 46 instancias, mismas cifras en local y en contenedor | Cumple |
 | REQ-0060 | A | Paradas con RIR real 1–3: 64 % (IC 95 % 52–74 %) frente al 38 % de la regla del 20 % | Cumple |
@@ -55,19 +55,20 @@ Estado: **Cumple**, **Parcial** (cumple con reservas explicadas), **No cumple**,
 | REQ-0045 | D | Alertas de MOD-003 en el panel durante la demostración | Cumple |
 | REQ-0046 | D | Carga, dolor y decisión con un toque cada una | Cumple |
 | REQ-0047 | I | Cada serie guarda la propuesta previa (`recommendation_before`), la decisión (`ATL1.set.decision`) y lo observado (repeticiones, velocidades) | Cumple |
-| REQ-0048 | — | Geometría disponible (`assets/estacion.glb`), visor no hecho | No implementado |
+| REQ-0048 | D | Tarjeta «Barra en 3D» del panel: barra y discos dibujados a partir de `config/maqueta.json` (diámetros, masas e inventario), con la carga fijada y la altura medida de la barra en tiempo real; avisa si el inventario no permite formar la carga | Cumple |
 | REQ-0049 | D | `POST /simulate` con `{"load": 120, "reps": 5}` | Cumple |
-| REQ-0050 | D | El panel muestra sensor y gemelo; el estado de la base de datos no se muestra | Parcial |
+| REQ-0050 | D | Cabecera del panel y `GET /health`: sensor (con antigüedad del último latido), bus, base de datos, servicio de modelos y deriva de reloj, actualizados cada 5 s. Probado parando TimescaleDB | Cumple |
 | REQ-0051 | D | 2026-12-07: el sistema se levantó con `docker compose up -d` en el PC con Windows de Anxo, distinto del de desarrollo, y simuló A08 | Cumple |
 | REQ-0052 | D | `replay --athlete A08 --day 2` y `replay --session` | Cumple |
-| REQ-0053 | I | Registros de cada contenedor con rotación (`docker compose logs`); no hay un log centralizado propio | Parcial |
+| REQ-0053 | T | Registro centralizado `data/logs/incidencias.jsonl` (una línea JSON con marca UTC por incidencia: caída y recuperación de sensor, bus y base de datos, arranque, fallos de simulación), visible en el panel para el administrador y en `GET /incidents`. Prueba: `test_incidents_logged_on_transitions` y parada real de TimescaleDB (caído 16:37:59, recuperado 16:38:09) | Cumple |
 | REQ-0054 | D | Prueba de copia y restauración del 7-12-2026 (`08_Despliegue_y_operacion.md`, apartado 5) | Cumple |
 | REQ-0055 | I, D | `.github/workflows/ci.yml`: pruebas y construcción de Compose en cada cambio; primera ejecución en GitHub el 2026-12-07, correcta | Cumple |
-| REQ-0056 | — | Fuera del alcance de esta entrega | No implementado |
+| REQ-0056 | T | Bus: sin acceso anónimo, usuarios `operador`, `observador` y `administrador` con ACL por tema (probado: anónimo y contraseña errónea rechazados; el observador no puede publicar). Panel y API: HTTP Basic con los mismos tres roles (`test_roles_and_health`). Reserva: sin TLS en la red local y contraseñas por defecto solo de laboratorio | Cumple |
 
-**Resumen:** de los 43 requisitos en vigor (47 menos 2 retirados y 2 de fase 2), 36 cumplen, 4 parcialmente, 1 no
-cumple (REQ-0037, deseable) y 2 deseables no están implementados (REQ-0048 y REQ-0056). Ningún imprescindible
-queda sin cumplir; los parciales tienen la reserva explicada en su fila.
+**Resumen:** de los 43 requisitos en vigor (47 menos 2 retirados y 2 de fase 2), 42 cumplen y 1 se cumple
+parcialmente (REQ-0012: la detección de repeticiones solo se ha probado con trayectorias simuladas; con cámara
+real se repite en fase 2). Ningún requisito queda sin cumplir ni sin implementar. Varias filas que cumplen llevan
+una reserva explícita (REQ-0037, REQ-0056): se dejan a la vista a propósito.
 
 ## 3. Validación (¿es el gemelo que hacía falta?)
 
@@ -93,4 +94,7 @@ La validación responde a si el gemelo sirve para su usuario (guía, cap. 5), no
 | 2026-12-07 | Caída de TimescaleDB durante una simulación (REQ-0023) | Sin pérdida: 27 de 27 repeticiones en la base tras recuperarla |
 | 2026-12-07 | GitHub Actions, primera ejecución | Pruebas y construcción correctas |
 | 2026-12-07 | Contraste con tres usuarios | Ver anexo B del CONOPS |
+| 2026-12-07 | `pytest` tras los cambios de cierre | 36 pruebas superadas |
+| 2026-12-07 | Pila completa en Docker con usuarios y ACL en el bus | Simulación de A03 y A08: 29 repeticiones en la base; anónimo rechazado; deriva p95 12,9 ms |
+| 2026-12-07 | Parada de TimescaleDB con el panel abierto (REQ-0050, REQ-0053) | Incidencia «db caído» y «db recuperado» registradas con marca UTC |
 | 2026-12-07 | Despliegue en el PC de Anxo (Windows, Docker Desktop) y simulación de A08 | Correcto, tras corregir la construcción en paralelo de las imágenes |

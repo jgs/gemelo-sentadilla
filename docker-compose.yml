@@ -2,13 +2,18 @@
 # Orden de arranque (guía 4.4.4): base de datos y bus → backend → interfaz, con comprobaciones de salud.
 name: gemelo-sentadilla
 
+# Usuarios del bus por rol (REQ-0056): los servicios que publican usan «operador», la ingesta «observador».
+x-env: &env
+  MQTT_HOST: mosquitto
+  MQTT_USER: operador
+  MQTT_PASSWORD: ${MQTT_PASSWORD_OPERADOR:-operador}
+  DATABASE_URL: postgresql://gemelo:${POSTGRES_PASSWORD:-gemelo}@timescaledb:5432/gemelo
+
 x-python: &python
   build: .
   restart: unless-stopped
   env_file: [{path: .env, required: false}]
-  environment:
-    MQTT_HOST: mosquitto
-    DATABASE_URL: postgresql://gemelo:${POSTGRES_PASSWORD:-gemelo}@timescaledb:5432/gemelo
+  environment: *env
   volumes:
     - ./data:/data
   logging: &logging
@@ -20,11 +25,16 @@ services:
     image: eclipse-mosquitto:2
     restart: unless-stopped
     ports: ["1883:1883"]
+    entrypoint: ["/bin/sh", "/mosquitto/config-ro/entrypoint.sh"]
+    environment:
+      MQTT_PASSWORD_OPERADOR: ${MQTT_PASSWORD_OPERADOR:-operador}
+      MQTT_PASSWORD_OBSERVADOR: ${MQTT_PASSWORD_OBSERVADOR:-observador}
+      MQTT_PASSWORD_ADMINISTRADOR: ${MQTT_PASSWORD_ADMINISTRADOR:-administrador}
     volumes:
-      - ./infra/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./infra/mosquitto:/mosquitto/config-ro:ro
       - mosquitto-data:/mosquitto/data
     healthcheck:
-      test: ["CMD", "mosquitto_sub", "-t", "$$SYS/broker/uptime", "-C", "1", "-W", "3"]
+      test: ["CMD-SHELL", "mosquitto_sub -u administrador -P \"$$MQTT_PASSWORD_ADMINISTRADOR\" -t '$$SYS/broker/version' -C 1 -W 3"]
       interval: 10s
       retries: 5
     logging: *logging
@@ -49,6 +59,10 @@ services:
   ingest:
     <<: *python
     command: python -m gemelo.ingest
+    environment:
+      <<: *env
+      MQTT_USER: observador
+      MQTT_PASSWORD: ${MQTT_PASSWORD_OBSERVADOR:-observador}
     depends_on:
       mosquitto: {condition: service_healthy}
       timescaledb: {condition: service_healthy}
@@ -57,6 +71,11 @@ services:
     <<: *python
     command: uvicorn gemelo.models.service:app --host 0.0.0.0 --port 8000
     ports: ["8000:8000"]
+    environment:
+      <<: *env
+      PANEL_PASSWORD_OBSERVADOR: ${PANEL_PASSWORD_OBSERVADOR:-observador}
+      PANEL_PASSWORD_OPERADOR: ${PANEL_PASSWORD_OPERADOR:-operador}
+      PANEL_PASSWORD_ADMINISTRADOR: ${PANEL_PASSWORD_ADMINISTRADOR:-administrador}
     depends_on:
       mosquitto: {condition: service_healthy}
     healthcheck:

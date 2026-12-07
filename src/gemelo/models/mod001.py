@@ -8,6 +8,15 @@ fatiga previa relevante (series de aproximación):
 Se calibra por puntos de carga (guía 4.7.4) con mínimos cuadrados ponderados: los puntos del día pesan 1 y
 los de sesiones anteriores se olvidan con semivida ``half_life_days``. El 1RM estimado es la carga a la que la
 recta corta el umbral mínimo de velocidad (MVT).
+
+v0.2 (REQ-0037). Extrapolar la recta hasta la MVT sobreestima el 1RM en un 13–18 % con estos datos: la recta se
+ajusta con tres puntos y la MVT queda lejos. Se añade la **relación individual velocidad–%1RM**
+
+    v(p) = c + e · p          (p = carga / 1RM, calibrada el día en que se conoce el 1RM)
+
+y el 1RM de un día nuevo se estima sin conocerlo: cada serie da ``carga / p(v)`` con la velocidad de su
+primera repetición, y se promedian. Elegido frente a la mediana y a usar solo la serie más pesada con los
+atletas de desarrollo (ver ``calibrate.py``).
 """
 
 from __future__ import annotations
@@ -18,7 +27,7 @@ from dataclasses import asdict, dataclass
 import numpy as np
 
 MODEL_ID = "MOD-001"
-VERSION = "0.1"
+VERSION = "0.2"
 DEFAULT_MVT = 0.30  # m/s, sentadilla; TBD: calibrar con series test (ficha MOD-001)
 
 
@@ -38,6 +47,8 @@ class LoadVelocityProfile:
     load_max: float
     n_points: int
     mvt: float = DEFAULT_MVT
+    pct_c: float | None = None  # relación individual v = c + e·%1RM (None si no se calibró)
+    pct_e: float | None = None
 
     # Margen fuera del rango calibrado dentro del cual aún se acepta extrapolar (rango validado).
     EXTRAPOLATION = 0.05
@@ -55,6 +66,20 @@ class LoadVelocityProfile:
 
     def relative_load(self, load: float) -> float:
         return load / self.e1rm()
+
+    def pct_from_velocity(self, v: float) -> float | None:
+        if self.pct_c is None or self.pct_e is None or self.pct_e >= 0:
+            return None
+        return (v - self.pct_c) / self.pct_e
+
+    def estimate_1rm(self, points: list[tuple[float, float]]) -> float | None:
+        """1RM del día a partir de (carga, velocidad de la primera repetición) de las series de hoy."""
+        ests = []
+        for load, v in points:
+            p = self.pct_from_velocity(v)
+            if p is not None and 0.3 <= p <= 1.1:
+                ests.append(load / p)
+        return float(np.mean(ests)) if ests else None
 
     def to_dict(self) -> dict:
         d = asdict(self)
@@ -79,3 +104,11 @@ def fit(points: list[ProfilePoint], half_life_days: float = 14.0, mvt: float = D
     sd = float(math.sqrt(np.sum(w * resid**2) / np.sum(w) * len(points) / dof))
     sd = max(sd, 0.02)  # suelo: la resolución de la medida por visión no permite afirmar menos incertidumbre
     return LoadVelocityProfile(a, b, sd, float(min(loads)), float(max(loads)), len(points), mvt)
+
+
+def fit_pct(pcts: list[float], vs: list[float]) -> tuple[float, float] | None:
+    """Relación individual velocidad–%1RM: (c, e) con v = c + e·p. None si la pendiente no es negativa."""
+    if len(set(pcts)) < 2:
+        return None
+    e, c = np.polyfit(pcts, vs, 1)
+    return (float(c), float(e)) if e < 0 else None

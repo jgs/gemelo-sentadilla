@@ -41,6 +41,9 @@
   .alert.aviso { background:#3a2f0b; } .alert.alarma { background:#3d1414; }
   .muted { color:var(--quiet); font-size:13px; }
   .truthbox { border-left:3px solid var(--truth); padding-left:10px; margin-top:10px; }
+  .conf { font-size:14px; margin:4px 0; } .conf b.alta { color:var(--acc); } .conf b.media { color:var(--warn); } .conf b.baja { color:var(--bad); }
+  canvas { width:100%; height:220px; background:#11141a; border-radius:8px; cursor:grab; }
+  .inc { font-size:13px; padding:4px 0; border-bottom:1px solid var(--line); } .inc.alarma b { color:var(--bad); } .inc.info b { color:var(--acc); }
   table { border-collapse:collapse; width:100%; font-size:14px; } td, th { padding:4px 6px; border-bottom:1px solid var(--line); text-align:left; }
 </style>
 </head>
@@ -48,8 +51,12 @@
 <header>
   <h1>Gemelo digital · sentadilla <span class="muted" id="who"></span></h1>
   <div class="status">
-    <span id="st-cam"><i class="dot"></i>sensor</span>
-    <span id="st-bus"><i class="dot"></i>gemelo</span>
+    <span id="st-cam" title="Latido del sensor (simulador o cámara)"><i class="dot"></i>sensor <small id="hb-age"></small></span>
+    <span id="st-mq" title="Servicio de modelos conectado al broker MQTT"><i class="dot"></i>bus</span>
+    <span id="st-db" title="Base de datos de series temporales"><i class="dot"></i>BD</span>
+    <span id="st-bus" title="Este panel recibe el flujo del gemelo"><i class="dot"></i>gemelo</span>
+    <span id="st-clk" title="Diferencia entre la hora de los mensajes y la de llegada (p95)"></span>
+    <span id="role"></span>
     <button id="voice" class="on" onclick="toggleVoice()" title="Aviso hablado al llegar a PARAR">Voz: sí</button>
   </div>
 </header>
@@ -61,6 +68,7 @@
       <div><p class="plain" id="plain">Esperando la primera repetición.</p>
         <p><span class="big" id="rir">–</span> <span class="muted">repeticiones en reserva estimadas</span></p>
         <p class="muted" id="errline"></p>
+        <p id="conf" class="conf"></p>
         <p class="muted" id="forecast">Fija la carga para ver cuántas repeticiones se esperan.</p></div>
     </div>
     <div class="bars" id="bars"></div>
@@ -93,6 +101,17 @@
   </section>
 
   <section class="card">
+    <h2>Barra en 3D (maqueta) · <span id="plates" class="muted"></span></h2>
+    <canvas id="bar3d" width="660" height="440" title="Arrastra para girar"></canvas>
+    <p class="muted" id="plates-note">Discos según la carga fijada y el inventario de la maqueta (config/maqueta.json). La altura sigue la posición medida de la barra.</p>
+  </section>
+
+  <section class="card">
+    <h2>Incidencias (administración)</h2>
+    <div id="incidents"><p class="muted">Cargando…</p></div>
+  </section>
+
+  <section class="card">
     <h2>¿Cuánto acierta? (validación con atletas no vistos)</h2>
     <div id="val"><p class="muted">Sin informe de validación.</p></div>
   </section>
@@ -100,11 +119,21 @@
 <script>
 const $ = id => document.getElementById(id);
 const fmt = (v, d=2) => v == null ? '–' : Number(v).toFixed(d).replace('.', ',');
-let curSet = null, lastEnded = null, reps = {}, advice = {}, truth = {}, perceived = {}, revealed = {}, pain = 0, lastHb = 0, voice = true, spoken = {}, valid = null;
+let curSet = null, lastEnded = null, reps = {}, advice = {}, truth = {}, perceived = {}, revealed = {}, pain = 0, lastHb = 0, voice = true, spoken = {}, valid = null,
+    byLoad = null, curPct = null, e1rmToday = null, oneRm = null, barY = 0, yaw = -0.55, inventory = [], plates = [], missing = 0;
 
 async function post(body) {
-  await fetch('/input', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
-  $('sent').textContent = 'Registrado ' + new Date().toLocaleTimeString('es-ES');
+  const r = await fetch('/input', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
+  $('sent').textContent = r.ok ? 'Registrado ' + new Date().toLocaleTimeString('es-ES') : 'No registrado: ' + (await r.json()).detail;
+}
+// Confianza según la carga (validación en atletas de prueba, por carga) y cercanía al fallo.
+function confidence() {
+  if (!byLoad || curPct == null) return '';
+  const k = Object.keys(byLoad).reduce((a, b) => Math.abs(b / 100 - curPct) < Math.abs(a / 100 - curPct) ? b : a);
+  const v = byLoad[k], ok = v.stop_in_1_3_pct, lvl = ok >= 65 ? 'alta' : ok >= 55 ? 'media' : 'baja';
+  let t = `Confianza a esta carga (≈${k} %): <b class="${lvl}">${lvl}</b>. En atletas de prueba el consejo llegó a tiempo en el ${fmt(ok, 0)} % de las series y tarde en el ${fmt(v.stop_at_failure_pct, 0)} %.`;
+  if (lvl === 'baja') t += ' Con cargas ligeras la velocidad cae poco: si notas que no sale otra, para aunque diga seguir.';
+  return t;
 }
 async function simulate() {
   const r = await fetch('/demo', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({athlete: $('in-ath').value, day: 2, speed: 20})});
@@ -146,6 +175,7 @@ function draw() {
     : last.action !== 'parar' ? `Sigue: creemos que te quedan unas ${n}.`
     : first && first.rep < last.rep ? `Ya tocaba parar: el gemelo lo aconsejó tras la repetición ${first.rep}.`
     : `Para aquí: creemos que te quedan unas ${n}.`;
+  $('conf').innerHTML = confidence();
   $('errline').textContent = valid ? `Con este atleta, cerca del fallo el gemelo se equivoca de media en ${fmt(valid.rir_mae_near, 1)} repeticiones (comprobado con su día 2).` : '';
   if (last && last.action === 'parar' && !spoken[curSet]) { spoken[curSet] = true; say(`Para. Te quedan unas ${n}.`); }
   if (tr && !revealed[curSet]) {
@@ -169,10 +199,91 @@ function showRec(d) {
     <p class="muted">En el estudio las cargas eran fijas (90 → 80 → 70 %), así que esta propuesta no se ha podido validar con datos reales: es orientativa.</p>`;
 }
 function showForecast(d) {
-  $('cur-load').textContent = fmt(d.load, 1);
+  $('cur-load').textContent = fmt(d.load, 1); curPct = d.pct; loadPlates(d.load); draw();
   $('forecast').textContent = `Con ${fmt(d.load, 1)} kg (${fmt(100 * d.pct, 0)} % de 1RM) se esperan unas ${fmt(d.capacity, 0)} repeticiones hasta el fallo: para hacia la repetición ${d.suggested_stop_rep}.`
     + (d.in_validated_range ? '' : ' Carga fuera del rango calibrado: tómalo con cautela.');
 }
+function showWho(ath) {
+  $('who').textContent = ath ? `· ${ath} · 1RM ${fmt(oneRm, 0)} kg` + (e1rmToday ? ` · hoy estimado ${fmt(e1rmToday, 0)} kg (MOD-001)` : '') : '· sin modelos calibrados';
+}
+async function refreshState() {
+  const st = await (await fetch('/state')).json();
+  oneRm = st.one_rm_kg; e1rmToday = st.e1rm_today; valid = st.validation; showWho(st.athlete); draw();
+}
+async function refreshHealth() {
+  try {
+    const h = await (await fetch('/health')).json(), c = h.components;
+    const dot = (id, ok) => $(id).querySelector('.dot').classList.toggle('ok', ok === true);
+    dot('st-cam', c.sensor.ok); dot('st-mq', c.bus.ok); dot('st-db', c.db.ok);
+    $('hb-age').textContent = c.sensor.last_heartbeat_age_s != null ? `(${fmt(c.sensor.last_heartbeat_age_s, 0)} s)` : '(sin latido)';
+    $('st-clk').textContent = h.clock.offset_ms_p95 != null ? `reloj ${fmt(h.clock.offset_ms_p95, 0)} ms` : '';
+  } catch (e) {}
+  const r = await fetch('/incidents');
+  if (r.status === 403) { $('incidents').innerHTML = '<p class="muted">Solo el rol administrador ve el registro de incidencias.</p>'; return; }
+  if (!r.ok) return;
+  const list = await r.json();
+  $('incidents').innerHTML = list.length ? list.slice(0, 8).map(i => `<div class="inc ${i.severity}"><b>${i.component} · ${i.event}</b> ${i.detail}
+    <span class="muted">${new Date(i.ts).toLocaleString('es-ES')}</span></div>`).join('') : '<p class="muted">Sin incidencias.</p>';
+}
+// ---- Vista 3D de la barra (REQ-0048): discos a partir de la maqueta, dibujados en canvas sin librerías.
+const PLATE_COLORS = {25: '#d33', 20: '#2b6fd6', 15: '#e8c21f', 10: '#2f9e4f', 5: '#ddd', 2.5: '#b33', 1.25: '#aaa'};
+function loadPlates(load) {
+  let side = Math.max(0, (load - 20) / 2); plates = [];
+  for (const d of inventory) { let n = Math.floor(d.units / 2); while (n-- > 0 && side >= d.kg - 1e-6) { plates.push(d); side -= d.kg; } }
+  missing = side;
+  $('plates').textContent = plates.length ? 'por lado: ' + plates.map(d => fmt(d.kg, d.kg % 1 ? 2 : 0)).join(' + ') + ' kg' : 'barra sola';
+  $('plates-note').textContent = missing > 0.01 ? `${fmt(load, 1)} kg no se puede formar exacto con los discos de la maqueta: faltan ${fmt(2 * missing, 2)} kg (la vista muestra lo más cercano por debajo).` : 'Discos según la carga fijada y el inventario de la maqueta (config/maqueta.json). La altura sigue la posición medida de la barra.';
+}
+async function loadMaqueta() {
+  const m = await (await fetch('/maqueta')).json(), out = [];
+  (function walk(n) { if (n.id.startsWith('EST1.DSC.') && n.atributos) out.push({kg: n.atributos.masa_nominal_kg, d: n.atributos.diametro_mm / 1000, units: n.atributos.unidades}); (n.hijos || []).forEach(walk); })(m.raiz);
+  inventory = out.sort((a, b) => b.kg - a.kg);
+}
+function render3d() {
+  const cv = $('bar3d'), g = cv.getContext('2d'), W = cv.width, H = cv.height, pitch = 0.18;
+  g.clearRect(0, 0, W, H);
+  const y0 = Math.min(2.0, Math.max(0.3, barY || 1.4));  // altura de la barra sobre el suelo, m
+  const P = (x, y, z) => {  // giro (yaw) y cabeceo (pitch), perspectiva simple
+    const x1 = x * Math.cos(yaw) - z * Math.sin(yaw), z1 = x * Math.sin(yaw) + z * Math.cos(yaw);
+    const y1 = y * Math.cos(pitch) - z1 * Math.sin(pitch), z2 = y * Math.sin(pitch) + z1 * Math.cos(pitch);
+    const f = 3.2 / (3.2 + z2), s = 190;
+    return [W / 2 + x1 * s * f, H * 0.93 - y1 * s * f, z2];
+  };
+  // suelo y escala de altura
+  g.strokeStyle = '#2a2f3a'; g.beginPath();
+  for (let i = -3; i <= 3; i++) { let a = P(i * 0.4, 0, -0.6), b = P(i * 0.4, 0, 0.6); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); a = P(-1.2, 0, i * 0.2); b = P(1.2, 0, i * 0.2); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); }
+  g.stroke();
+  const parts = [];
+  const cyl = (xa, xb, r, color) => {
+    const N = 28, ring = x => Array.from({length: N}, (_, i) => P(x, y0 + r * Math.cos(2 * Math.PI * i / N), r * Math.sin(2 * Math.PI * i / N)));
+    parts.push({z: P((xa + xb) / 2, y0, 0)[2], draw() {
+      const A = ring(xa), B = ring(xb);
+      const faces = [[A, P(xa, y0, 0)[2]], [B, P(xb, y0, 0)[2]]].sort((a, b) => b[1] - a[1]);
+      const poly = (pts, fill) => { g.fillStyle = fill; g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.fill(); };
+      poly(faces[0][0], shade(color, 0.55));
+      for (let i = 0; i < N; i++) { const j = (i + 1) % N; poly([A[i], A[j], B[j], B[i]], shade(color, 0.45 + 0.35 * Math.abs(Math.cos(2 * Math.PI * i / N)))); }
+      poly(faces[1][0], color);
+    }});
+  };
+  cyl(-1.1, 1.1, 0.014, '#9aa3b2');                       // barra (2,2 m)
+  for (const sgn of [-1, 1]) {
+    cyl(sgn * 0.64, sgn * 0.66, 0.025, '#c0c6d0');        // tope de la manga
+    let x = 0.66;
+    for (const d of plates) { const w = d.kg >= 10 ? 0.045 : 0.025; cyl(sgn * x, sgn * (x + w), d.d / 2, PLATE_COLORS[d.kg] || '#888'); x += w + 0.003; }
+  }
+  parts.sort((a, b) => b.z - a.z).forEach(p => p.draw());
+  g.fillStyle = '#9aa3b2'; g.font = '22px system-ui'; g.fillText(`altura de la barra: ${fmt(barY, 2)} m`, 14, 30);
+}
+function shade(hex, k) {
+  const n = parseInt(hex.slice(1).replace(/^(.)(.)(.)$/, '$1$1$2$2$3$3'), 16);
+  return `rgb(${(n >> 16 & 255) * k | 0},${(n >> 8 & 255) * k | 0},${(n & 255) * k | 0})`;
+}
+(function drag() {
+  let x0 = null; const cv = () => $('bar3d');
+  document.addEventListener('pointerdown', e => { if (e.target === cv()) x0 = e.clientX; });
+  document.addEventListener('pointermove', e => { if (x0 != null) { yaw += (e.clientX - x0) / 150; x0 = e.clientX; } });
+  document.addEventListener('pointerup', () => x0 = null);
+})();
 function addAlert(a) {
   if ($('alerts').querySelector('p')) $('alerts').innerHTML = '';
   const key = `${a.set}-${a.mode}`;
@@ -188,25 +299,26 @@ function reset() { reps = {}; advice = {}; truth = {}; perceived = {}; revealed 
 function onMsg({topic, msg}) {
   const b = msg.body || msg;
   if (topic === 'state') {
-    $('who').textContent = msg.athlete ? `· ${msg.athlete} · 1RM ${fmt(msg.one_rm_kg, 0)} kg` : '· sin modelos calibrados';
+    oneRm = msg.one_rm_kg; e1rmToday = msg.e1rm_today; showWho(msg.athlete);
     if (msg.athlete) $('in-ath').value = msg.athlete;
     showRec(msg.last_recommendation);
     if (msg.last_forecast) showForecast(msg.last_forecast);
     valid = msg.validation;
-    for (const s of msg.sets || []) { reps[s.number] = s.vmeans.map(v => ({v})); advice[s.number] = Object.fromEntries(s.advice.map(a => [a.rep, a])); curSet = s.number; $('cur-load').textContent = fmt(s.load, 1); $('set-n').textContent = '#' + s.number; if (s.stop_perceived) { perceived[s.number] = s.stop_perceived; revealed[s.number] = true; } }
+    for (const s of msg.sets || []) { reps[s.number] = s.vmeans.map(v => ({v})); advice[s.number] = Object.fromEntries(s.advice.map(a => [a.rep, a])); curSet = s.number; $('cur-load').textContent = fmt(s.load, 1); if (s.load && oneRm) { curPct = s.load / oneRm; loadPlates(s.load); } $('set-n').textContent = '#' + s.number; if (s.stop_perceived) { perceived[s.number] = s.stop_perceived; revealed[s.number] = true; } }
     Object.assign(truth, msg.truth || {});
     (msg.alerts || []).forEach(addAlert); draw(); return;
   }
   const tags = Object.fromEntries((b.tags || []).map(t => [t.t, t]));
   switch (msg.type) {
-    case 'heartbeat': lastHb = Date.now(); $('st-cam').querySelector('.dot').classList.toggle('ok', tags['CAM1.status.on']?.v === 1); break;
+    case 'position': { const y = tags['BAR1.position.vertical']; if (y && y.q === 0) { barY = y.v; } break; }
+    case 'heartbeat': lastHb = Date.now(); break;
     case 'input':
       if (b.athlete) { $('who').textContent = '· ' + b.athlete; $('in-ath').value = b.athlete; fetch('/state').then(r => r.json()).then(st => { valid = st.validation; draw(); }); }
       if (b.source && b.set == null && !Object.keys(reps).length) reset();
       break;
     case 'set':
       if (tags['BAR1.set.state'].v === 'in_set') { curSet = b.set; reps[b.set] = []; draw(); $('set-n').textContent = '#' + b.set; }
-      else { lastEnded = b.set; pain = 0; $('pain').textContent = 'Dolor: no'; $('pain').classList.remove('on'); }
+      else { lastEnded = b.set; setTimeout(refreshState, 500); pain = 0; $('pain').textContent = 'Dolor: no'; $('pain').classList.remove('on'); }
       break;
     case 'rep': {
       const v = tags['BAR1.rep.vmean'];
@@ -221,9 +333,13 @@ function onMsg({topic, msg}) {
   }
 }
 async function init() {
+  try { await loadMaqueta(); } catch (e) {}
+  const who = await (await fetch('/whoami')).json();
+  $('role').textContent = who.role ? 'rol: ' + who.role : '';
   const ids = await (await fetch('/athletes')).json();
   $('in-ath').innerHTML = ids.map(a => `<option>${a}</option>`).join('');
   const v = await (await fetch('/validation')).json();
+  byLoad = v.test_by_load || null;
   if (v.test) {
     const t = v.test.twin, c = v.chain_test;
     $('val').innerHTML = `<table>
@@ -233,7 +349,8 @@ async function init() {
       <tr><td>Reserva real media al parar (objetivo 2)</td><td>${fmt(t.stop_mean_rir, 1)}</td><td>${fmt(t.vl20_mean_rir, 1)}</td></tr></table>
       <p class="muted">${v.test_athletes.length} atletas no usados para diseñar, ${t.n_sets} series, calibrados con su día 1 y evaluados en su día 2. Con la cadena de medida completa: ${fmt(c.stop_in_1_3_pct, 0)} % y ${fmt(c.stop_at_failure_pct, 0)} %.</p>`;
   }
-  connect();
+  connect(); refreshHealth(); setInterval(refreshHealth, 5000);
+  (function loop() { render3d(); requestAnimationFrame(loop); })();
 }
 function connect() {
   const es = new EventSource('/events');
@@ -241,7 +358,6 @@ function connect() {
   es.onerror = () => $('st-bus').querySelector('.dot').classList.remove('ok');
   es.onmessage = e => onMsg(JSON.parse(e.data));
 }
-setInterval(() => { if (Date.now() - lastHb > 12000) $('st-cam').querySelector('.dot').classList.remove('ok'); }, 2000);
 init();
 </script>
 </body>

@@ -1,0 +1,10 @@
+# Permisos por rol (REQ-0056). Ver mosquitto.conf.
+user operador
+topic readwrite gd/est1/#
+
+user observador
+topic read gd/est1/#
+
+user administrador
+topic readwrite #
+topic read $SYS/#

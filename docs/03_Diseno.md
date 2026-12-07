@@ -62,12 +62,12 @@ flowchart TB
 | Adaptador del conjunto público | `gemelo.dataset` | pandas, openpyxl | Leer `Dataset.xlsx`, comprobar SHA-256, construir días, series y repeticiones | REQ-0039 |
 | Simulador | `gemelo.replay`, `gemelo.sim` | Python | Generar la trayectoria de la barra con la velocidad real de cada repetición y pasarla por el conector; reinyectar sesiones del lago; publicar el RIR real aparte | REQ-0052, REQ-0063 |
 | Conector edge | `gemelo.vision.pipeline`, `reps` | Python (OpenCV en fase 2) | Detectar repeticiones y series, calcular velocidades, asignar Q y K, latido | REQ-0011 a REQ-0018 |
-| Bus | Mosquitto 2 | MQTT 3.1.1/5 | Publicación-suscripción entre servicios, QoS 1 para eventos | PLA-02 |
+| Bus | Mosquitto 2 | MQTT 3.1.1/5 | Publicación-suscripción entre servicios, QoS 1 para eventos; usuarios y ACL por rol | PLA-02, REQ-0056 |
 | Ingesta | `gemelo.ingest` | paho-mqtt, psycopg | Lago bruto antes de procesar; escritura en TimescaleDB con cola si la base cae | REQ-0020, REQ-0021, REQ-0023 |
 | Historian | TimescaleDB (PostgreSQL 16) | SQL | Series temporales de tags y eventos; vistas para Grafana | REQ-0021, REQ-0022 |
 | Calibración | `gemelo.calibrate` | numpy | Calibrar cada atleta con el día 1, elegir diseño en atletas de desarrollo, validar en atletas de prueba, generar informe | REQ-0030, REQ-0032, REQ-0039, REQ-0060 |
-| Servicio de modelos | `gemelo.models.service`, `session` | FastAPI, SSE | Ejecutar los modelos en vivo y publicar consejo, previsión, propuesta y alertas; API | REQ-0035, REQ-0036, REQ-0040 a REQ-0049, REQ-0061, REQ-0062 |
-| Panel de decisión | `models/static/index.html` | HTML y JavaScript sin dependencias | Mostrar al atleta qué hacer y por qué; recoger carga, dolor y decisión | REQ-0044 a REQ-0047 |
+| Servicio de modelos | `gemelo.models.service`, `session` | FastAPI, SSE | Ejecutar los modelos en vivo y publicar consejo, previsión, propuesta y alertas; API; vigilancia de componentes, registro de incidencias y usuarios por rol | REQ-0024, REQ-0035, REQ-0036, REQ-0040 a REQ-0049, REQ-0050, REQ-0053, REQ-0056, REQ-0061, REQ-0062 |
+| Panel de decisión | `models/static/index.html` | HTML y JavaScript sin dependencias | Mostrar al atleta qué hacer, por qué y con cuánta confianza; recoger carga, dolor, decisión y percepción; vista 3D; estado e incidencias | REQ-0044 a REQ-0048, REQ-0050, REQ-0064, REQ-0065 |
 | Grafana | Grafana 11 | SQL sobre TimescaleDB | Históricos, RIR estimado frente al real, estado del sensor | REQ-0050 |
 | Operación | Docker Compose, `scripts/`, GitHub Actions | | Despliegue con un comando, copias, pruebas en cada cambio | REQ-0051, REQ-0054, REQ-0055 |
 
@@ -119,3 +119,7 @@ son servicios de un solo uso. Los servicios Python comparten un `Dockerfile`. Lo
 | DD-09 | Lago JSON Lines antes de cualquier procesado y TimescaleDB como historian | Solo base de datos; InfluxDB | Permite reprocesar todo; TimescaleDB es SQL estándar y Grafana lo lee de forma nativa |
 | DD-10 | Lazo de retorno a través de la persona (recomendación) | Actuación automática | No hay actuadores y la seguridad lo exige: la persona decide (nivel 4, prescriptivo) |
 | DD-11 | Panel propio en HTML sin dependencias externas, además de Grafana | Solo Grafana | El atleta necesita una pantalla de decisión grande y simple; funciona sin Internet |
+| DD-12 | MOD-001 v0.2 estima el 1RM con la relación individual velocidad–%1RM | Extrapolar la recta carga–velocidad hasta la MVT (v0.1) | La v0.1 sobreestimaba un 14 % (tres puntos, extrapolación larga); la v0.2 da un 3,9 % de error medio (REQ-0037) |
+| DD-13 | Usuarios por rol con HTTP Basic en el panel y contraseña con ACL en el bus | Sin autenticación (v0.1); OAuth o cuentas personales | Cubre REQ-0056 sin servicios añadidos y sin romper la reproducibilidad (contraseñas por defecto en `.env`). Sin TLS: aceptable en la red local del laboratorio, no fuera de ella |
+| DD-14 | La vigilancia y el registro de incidencias viven en el servicio de modelos | Un servicio de monitorización aparte (Prometheus, Loki) | Ya está suscrito al bus y es el que muestra el panel; un servicio más sería desproporcionado para una estación |
+| DD-15 | Vista 3D dibujada en canvas a partir de la maqueta | Visor glTF con una librería 3D | Sin dependencias ni Internet (DD-11); la maqueta es la fuente de verdad tanto del `.glb` como de la vista |

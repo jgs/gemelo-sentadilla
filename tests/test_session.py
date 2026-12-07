@@ -72,5 +72,25 @@ def test_demo_endpoint_refuses_without_dataset(monkeypatch, tmp_path):
 
     from gemelo.models import service
 
-    r = TestClient(service.app).post("/demo", json={"athlete": "A08"})
+    r = TestClient(service.app).post("/demo", json={"athlete": "A08"}, auth=("operador", "operador"))
     assert r.status_code == 409
+
+
+def test_roles_and_health(monkeypatch):
+    """REQ-0056 (roles) y REQ-0050 (estado de componentes)."""
+    monkeypatch.setenv("GEMELO_NO_BUS", "1")
+    monkeypatch.setenv("PANEL_PASSWORD_OPERADOR", "op-secreta")
+    from fastapi.testclient import TestClient
+
+    from gemelo.models import service
+
+    c = TestClient(service.app)
+    assert c.get("/state").status_code == 401
+    assert c.get("/state", auth=("operador", "mala")).status_code == 401
+    assert c.get("/state", auth=("observador", "observador")).status_code == 200
+    assert c.post("/input", json={"rpe": 7}, auth=("observador", "observador")).status_code == 403
+    assert c.post("/input", json={"rpe": 7}, auth=("operador", "op-secreta")).status_code == 200
+    assert c.get("/incidents", auth=("operador", "op-secreta")).status_code == 403
+    assert c.get("/incidents", auth=("administrador", "administrador")).status_code == 200
+    h = c.get("/health").json()  # abierto: lo usa la comprobación de salud de Docker
+    assert set(h["components"]) == {"sensor", "bus", "db", "models"}

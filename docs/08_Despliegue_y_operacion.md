@@ -51,29 +51,43 @@ scripts/backup.sh                                   # tras cada sesión
 scripts/restore.sh data/backups/20261209T193000Z    # restauración
 ```
 
-La copia incluye un volcado de TimescaleDB, el lago y los parámetros de los modelos, con sumas SHA-256 que
+La copia incluye un volcado de TimescaleDB, el lago, los parámetros de los modelos y el registro de incidencias, con sumas SHA-256 que
 `restore.sh` comprueba antes de restaurar. Conviene llevar una copia semanal fuera del portátil (disco externo).
 
 | Fecha | Prueba de restauración | Resultado |
 | --- | --- | --- |
 | 2026-12-07 | Copia, borrado de las tablas y restauración en el entorno de desarrollo (sesión sintética) | Correcto: 9 008 filas de tags y 111 eventos recuperados, sumas SHA-256 verificadas |
 
-## 6. Punto único de fallo
+## 6. Usuarios, incidencias y vigilancia
+
+- **Usuarios (REQ-0056):** tres roles en el panel (`observador`, `operador`, `administrador`) y en el bus
+  (`operador` publica, `observador` lee, `administrador` todo). Contraseñas en `.env` (`PANEL_PASSWORD_<ROL>`,
+  `MQTT_PASSWORD_<ROL>`); por defecto, el nombre del rol, solo para el laboratorio. Cambiar una contraseña del
+  bus: editar `.env` y `docker compose up -d --force-recreate`.
+- **Incidencias (REQ-0053):** `data/logs/incidencias.jsonl`, una línea JSON por incidencia con marca UTC. Las
+  escribe el servicio de modelos al detectar la caída o la recuperación del sensor, el bus o la base de datos,
+  y los fallos de simulación. El administrador las ve en el panel. Los registros técnicos de cada contenedor
+  siguen en `docker compose logs`, con rotación (5 × 10 MB).
+- **Vigilancia (REQ-0050, REQ-0024):** `GET /health` y la cabecera del panel, cada 5 s.
+
+## 7. Punto único de fallo
 
 Un único ordenador ejecuta todo. Si falla, se pierde el gemelo en directo. Recuperación: instalar Docker en
 otra máquina, clonar el repositorio, copiar el conjunto de datos, restaurar la última copia y
 `docker compose up -d` (procedimiento completo en `docs/00_Reproducir_el_gemelo.md`).
 
-## 7. Registro de pruebas de operación
+## 8. Registro de pruebas de operación
 
 | Fecha | Prueba | Resultado |
 | --- | --- | --- |
 | 2026-12-07 | `docker compose up -d` en una máquina limpia (entorno de integración) | Los 5 servicios arrancan y quedan sanos |
 | 2026-12-07 | Réplica de sesión sintética a ×100 (versión 0.1) | 26 repeticiones, 7 series, 7 recomendaciones y 2 alertas en TimescaleDB, lago y panel |
 | 2026-12-07 | `docker compose run --rm calibrate` en el contenedor | 46 instancias calibradas; mismas cifras que `docs/07_Validacion.md` |
+| 2026-12-07 | Pila con usuarios en el bus: simulador A03 (contenedor `replay`) y A08 (botón Simular) | Anónimo rechazado; ingesta como observador escribe las 29 repeticiones; deriva p95 12,9 ms |
+| 2026-12-07 | Parada y arranque de TimescaleDB | Incidencias «db caído» (16:37:59 UTC) y «db recuperado» (16:38:09 UTC) |
 | 2026-12-07 | Simulador con A08, día 2, a ×30 | 29 repeticiones, 3 series, 29 consejos, 3 previsiones, 3 recomendaciones y 10 alertas en TimescaleDB; RIR estimado y real en Grafana |
 
-## 8. Entornos
+## 9. Entornos
 
 - **Desarrollo:** `pytest` (con datos sintéticos, sin el conjunto público) y simulador en el ordenador de trabajo; GitHub Actions ejecuta las pruebas en cada
   cambio.

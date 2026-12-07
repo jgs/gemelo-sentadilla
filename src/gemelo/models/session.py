@@ -203,7 +203,8 @@ class Session:
             "tags": [tag_value("GD.BAR1.capacity.forecast", round(cap, 1))],
             "detail": {"load": self.pending_load, "pct": round(p, 3), "capacity": round(cap, 1),
                        "suggested_stop_rep": stop_rep, "in_validated_range": self.models.rir.in_validated_range(p),
-                       "capacity_factor": round(self.capacity_factor, 2), "athlete": self.models.athlete}}))
+                       "capacity_factor": round(self.capacity_factor, 2),
+            "e1rm_today": self.e1rm_today(), "athlete": self.models.athlete}}))
 
     def _advise(self, st: SetState, rep: int, est: float, action: str) -> None:
         d = {"rep": rep, "rir_estimate": round(est, 1), "action": action, "target_rir": self.goal.target_rir,
@@ -239,6 +240,15 @@ class Session:
             self.emit(topic_for("alert"), envelope("alert", {
                 **a, "tags": [tag_value("GD.BAR1.alert", f"{f.severity}: {f.message}")]}))
 
+    def e1rm_today(self) -> float | None:
+        """MOD-001 v0.2: 1RM de hoy con la velocidad de la primera repetición válida de cada serie (REQ-0037)."""
+        prof = self.models.profile if self.models else None
+        if prof is None:
+            return None
+        pts = [(s.load, v[0]) for s in self.sets.values() if s.load and (v := s.valid_vmeans())]
+        est = prof.estimate_1rm(pts)
+        return round(est, 1) if est else None
+
     def snapshot(self) -> dict:
         m = self.models
         return {
@@ -248,6 +258,7 @@ class Session:
             "mvt": round(m.rir.mvt, 3) if m else None,
             "validation": m.validation if m else None,
             "capacity_factor": round(self.capacity_factor, 2),
+            "e1rm_today": self.e1rm_today(),
             "pending_load": self.pending_load,
             "goal": self.goal.__dict__,
             "sets": [{"number": s.number, "load": s.load, "vmeans": s.valid_vmeans(), "vloss": s.vloss,

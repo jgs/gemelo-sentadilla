@@ -1,6 +1,6 @@
 # Plan de sostenimiento del gemelo
 
-Documento GD-SQ-SOS · versión 0.2 · 7 de diciembre de 2026
+Documento GD-SQ-SOS · versión 0.3 · 7 de diciembre de 2026
 
 El gemelo es un sistema que hay que mantener vivo: sus modelos envejecen, sus dependencias cambian y sus datos
 crecen (guía, cap. 6). Este plan dice qué se vigila, cada cuánto y quién lo hace.
@@ -11,6 +11,12 @@ crecen (guía, cap. 6). Este plan dice qué se vigila, cada cuánto y quién lo 
 | --- | --- | --- |
 | Administrador del gemelo | Anxo Fandiño García | Versiones, copias, recalibración, incidencias |
 | Usuario operador | Atleta o entrenador | Avisar si el consejo no encaja con lo que siente; registrar dolor y decisiones |
+| Usuario observador | Quien solo mira (otro entrenador, tribunal) | Ninguna: solo lectura |
+
+Administración de usuarios (REQ-0056): los tres roles tienen una contraseña cada uno en el panel y en el bus
+(`.env`). Se cambian al pasar de la demostración a un uso real y cada vez que alguien deja de necesitar
+acceso; tras cambiarlas, `docker compose up -d --force-recreate`. No hay cuentas personales: si hiciera falta
+saber quién hizo qué, el siguiente paso sería un usuario por persona.
 
 ## 2. Modelos
 
@@ -31,6 +37,7 @@ se puede volver a la anterior.
 | Prueba de restauración | Trimestral | Restaurar en una máquina limpia y comparar recuentos |
 | Poda de la posición a 10 Hz | Cuando la base supere 5 GB | Borrar `BAR1.position.vertical` con más de 90 días; el resto se conserva 12 meses (REQ-0022) |
 | Integridad del conjunto público | En cada carga | Comprobación SHA-256 automática |
+| Registro de incidencias | Semanal | Revisar `data/logs/incidencias.jsonl` (o la tarjeta del panel como administrador); archivar el fichero al superar 10 MB |
 
 ## 4. Software y dependencias
 
@@ -44,6 +51,9 @@ se puede volver a la anterior.
 
 | Síntoma | Causa probable | Acción |
 | --- | --- | --- |
+| El panel pide usuario y contraseña | Autenticación activa (REQ-0056) | Usuario y contraseña del rol (por defecto, el nombre del rol) |
+| Los servicios no conectan al bus tras actualizar | El broker sigue con la configuración antigua o las contraseñas de `.env` no coinciden | `docker compose up -d --force-recreate` |
+| Punto «BD» en rojo | TimescaleDB parada | `docker compose start timescaledb`; la ingesta vuelca lo pendiente (REQ-0023) |
 | El punto «sensor» en rojo | El simulador o la cámara no publican latido | Relanzar `replay`; en fase 2, revisar la Wi-Fi y la app de cámara |
 | «Sin modelos calibrados» en el panel | Falta `data/models/athletes` | `docker compose run --rm calibrate` |
 | El simulador dice que falta el fichero | `data/publico/Dataset.xlsx` no está o no coincide | Descargarlo de OSF (`data/publico/LEEME.md`) |

@@ -56,6 +56,9 @@ def calibrate(day: AthleteDay, weight: float = 0.5) -> Instance:
                      label=f"{day.athlete} día {day.day}", weight_velocity=weight)
     try:
         prof = mod001.fit([ProfilePoint(s.load, s.reps[0].mv) for s in day.sets], mvt=rir.mvt)
+        rel = mod001.fit_pct([s.pct for s in day.sets], [s.reps[0].mv for s in day.sets])
+        if rel:
+            prof.pct_c, prof.pct_e = rel
     except ValueError:
         prof = None
     return Instance(day.athlete, prof, rir, day.one_rm)
@@ -143,6 +146,40 @@ def evaluate(pairs: list[tuple[AthleteDay, AthleteDay]], weight: float, margin: 
     return summarise(rows)
 
 
+E1RM_METHODS = ("mean", "median", "heaviest")
+E1RM_NAMES = {"mean": "media de las series", "median": "mediana de las series", "heaviest": "solo la serie más pesada"}
+
+
+def e1rm_errors(pairs: list[tuple[AthleteDay, AthleteDay]], method: str = "mean") -> dict:
+    """REQ-0037: 1RM del día 2 estimado sin conocerlo, con la relación velocidad–%1RM del día 1.
+
+    Se compara también con extrapolar la recta carga–velocidad del día 2 hasta la MVT (MOD-001 v0.1).
+    Nota: el estudio midió el 1RM una sola vez; lo que se valida es que el perfil del día 1 recupera ese 1RM
+    con las velocidades del día 2, no que detecte cambios de fuerza."""
+    errs, extrap = [], []
+    for d1, d2 in pairs:
+        rel = mod001.fit_pct([s.pct for s in d1.sets], [s.reps[0].mv for s in d1.sets])
+        if rel:
+            prof = mod001.LoadVelocityProfile(0, -1, 0, 0, 0, 0, pct_c=rel[0], pct_e=rel[1])
+            pts = [(s.load, s.reps[0].mv) for s in d2.sets]
+            if method == "heaviest":
+                pts = pts[:1]
+            ests = [load / p for load, v in pts if (p := prof.pct_from_velocity(v))]
+            est = float(np.median(ests)) if method == "median" else float(np.mean(ests))
+            errs.append(100 * (est - d2.one_rm) / d2.one_rm)
+        try:
+            mvt = float(np.mean([s.reps[-1].mv for s in d1.sets]))
+            line = mod001.fit([ProfilePoint(s.load, s.reps[0].mv) for s in d2.sets], mvt=mvt)
+            extrap.append(100 * (line.e1rm() - d2.one_rm) / d2.one_rm)
+        except ValueError:
+            pass
+    e, x = np.array(errs), np.array(extrap)
+    return {"method": method, "n": int(e.size), "mae_pct": float(np.mean(np.abs(e))), "bias_pct": float(e.mean()),
+            "within5_pct": float(100 * np.mean(np.abs(e) <= 5)),
+            "extrapolation_mae_pct": float(np.mean(np.abs(x))), "extrapolation_bias_pct": float(x.mean()),
+            "extrapolation_within5_pct": float(100 * np.mean(np.abs(x) <= 5))}
+
+
 def measured(day: AthleteDay) -> AthleteDay:
     """El mismo día visto a través de la cadena de medida del gemelo (trayectoria simulada → detector).
 
@@ -218,6 +255,10 @@ def main() -> None:
     all_pairs = evaluate(dev + test, w_best, m_best)
     chain = chain_check(test, w_best, m_best)
     per_load = by_load(evaluate_rows(test, w_best, m_best))
+    e1rm_dev = {m: e1rm_errors(dev, m) for m in E1RM_METHODS}
+    e1rm_method = min(e1rm_dev, key=lambda m: e1rm_dev[m]["mae_pct"])
+    e1rm = {"method": e1rm_method, "dev": e1rm_dev[e1rm_method], "test": e1rm_errors(test, e1rm_method),
+            "all": e1rm_errors(dev + test, e1rm_method), "dev_methods": e1rm_dev}
 
     out_dir = models_dir() / "athletes"
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -235,7 +276,8 @@ def main() -> None:
               "athletes": len(ids), "dev_athletes": [d[0].athlete for d in dev],
               "test_athletes": [d[0].athlete for d in test],
               "selected": {"weight_velocity": w_best, "margin": m_best},
-              "dev_grid": {f"w={w},m={m}": v for (w, m), v in grid.items()}, "test": final, "all": all_pairs, "chain_test": chain, "test_by_load": per_load}
+              "dev_grid": {f"w={w},m={m}": v for (w, m), v in grid.items()}, "test": final, "all": all_pairs, "chain_test": chain, "test_by_load": per_load,
+              "mod001_1rm": e1rm}
     (models_dir() / "validation.json").write_text(json.dumps(result, indent=2, ensure_ascii=False), encoding="utf-8")
     report_path = args.report or (docs / "07_Validacion.md" if docs.is_dir() else models_dir() / "07_Validacion.md")
     report_path.write_text(report(result), encoding="utf-8")
@@ -248,6 +290,7 @@ def _f(v: float, d: int = 2) -> str:
 
 def report(r: dict) -> str:
     t, v, c = r["test"]["twin"], r["test"]["velocity_only"], r["test"]["capacity_only"]
+    e = r["mod001_1rm"]
     lines = [
         "# Informe de validación de modelos",
         "",
@@ -299,6 +342,25 @@ def report(r: dict) -> str:
         f"- MOD-001: error absoluto medio de la velocidad de la primera repetición del día 2 = {_f(t['first_mv_mae'], 3)} m/s.",
         f"- MOD-002, capacidad: error absoluto medio en repeticiones hasta el fallo = {_f(t['capacity_mae_reps'], 1)} "
         f"(sesgo {_f(t['capacity_bias_reps'], 1)}).",
+        "",
+        "## MOD-001: 1RM del día (REQ-0037, umbral ±5 %)",
+        "",
+        "El 1RM del día 2 se estima sin conocerlo: la relación velocidad–%1RM de cada atleta se calibra en su día 1 y "
+        "se aplica a la velocidad de la primera repetición de cada serie del día 2. Método elegido en los atletas de "
+        f"desarrollo: **{E1RM_NAMES[e['method']]}** (error medio en desarrollo: " + "; ".join(
+            f"{E1RM_NAMES[k]} {_f(v['mae_pct'], 1)} %" for k, v in e["dev_methods"].items()) + ").",
+        "",
+        "| Atletas | n | Error absoluto medio | Sesgo | Dentro de ±5 % | v0.1: extrapolar a la MVT (error medio / ±5 %) |",
+        "| --- | --- | --- | --- | --- | --- |",
+        *[f"| {lab} | {v['n']} | {_f(v['mae_pct'], 1)} % | {_f(v['bias_pct'], 1)} % | {_f(v['within5_pct'], 0)} % | "
+          f"{_f(v['extrapolation_mae_pct'], 1)} % / {_f(v['extrapolation_within5_pct'], 0)} % |"
+          for lab, v in (("Desarrollo", e["dev"]), ("Prueba", e["test"]), ("Todos", e["all"]))],
+        "",
+        f"Lectura: el error medio queda por debajo del 5 % en desarrollo, prueba y en conjunto, frente al "
+        f"{_f(e['all']['extrapolation_mae_pct'], 0)} % de la versión anterior. Reservas: un {_f(100 - e['all']['within5_pct'], 0)} % "
+        "de los atletas queda fuera de ±5 % (el error medio cumple, el caso individual no siempre); los atletas cuyo "
+        "día 1 no da pendiente negativa no tienen estimación; y el estudio midió el 1RM una sola vez, así que se "
+        "valida que el perfil recupera ese 1RM, no que detecte cambios de fuerza entre días.",
         "",
         "## Lectura crítica",
         "",

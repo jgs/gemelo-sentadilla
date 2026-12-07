@@ -98,18 +98,19 @@ recomendar (MON-02).
 - **Históricos:** la API de históricos es TimescaleDB (`tag_values`, `events`, vista `reps`). Para
   recuperar una sesión completa se lee el lago (`data/raw/AAAA-MM-DD.jsonl`), que es la fuente de la réplica.
 
-### 4.4 Seguridad
-
-Estado actual (laboratorio, red aislada): bus sin autenticación y panel sin usuarios, accesibles solo desde
-la red local del gimnasio. Endurecimiento previsto (REQ-0056, deseable):
+### 4.4 Seguridad (REQ-0056)
 
 | Medida | Cómo |
 | --- | --- |
-| Cifrado | Listener 8883 con TLS en Mosquitto; panel detrás de un proxy con HTTPS |
-| Credenciales propias | Un usuario MQTT por servicio (`edge_vision`, `ingest`, `models`, `replay`) |
-| Permisos mínimos | ACL: `edge_vision` solo publica `rep`, `set`, `position`, `heartbeat`; solo `models` publica `recommendation` y `alert` |
-| Roles | Operador (atleta, entrenador), administrador, observador de solo lectura en Grafana |
-| Datos personales | Todo en local; copias cifradas si salen de la máquina |
+| Bus sin acceso anónimo | `allow_anonymous false`; contraseñas generadas al arrancar a partir de `MQTT_PASSWORD_<ROL>` (`infra/mosquitto/entrypoint.sh`) |
+| Roles en el bus | `operador` publica y lee `gd/est1/#` (simulador, conector de visión, servicio de modelos); `observador` solo lee (ingesta); `administrador` todo, incluido `$SYS` (comprobación de salud). ACL en `infra/mosquitto/acl` |
+| Roles en el panel y la API | HTTP Basic con `observador` (solo GET), `operador` (además POST: entradas, simulación, consultas «¿qué pasa si…?») y `administrador` (además `GET /incidents`). Contraseñas en `PANEL_PASSWORD_<ROL>`. `/health` queda abierto para la comprobación de salud de Docker |
+| Grafana | Lectura anónima (rol Viewer de Grafana); edición con el usuario admin de Grafana |
+| Cifrado | Pendiente: sin TLS en la red local del laboratorio. Para salir de ella: listener 8883 con TLS y panel detrás de un proxy HTTPS |
+| Datos personales | Datos públicos seudonimizados; todo en local; copias cifradas si salen de la máquina |
+
+Las contraseñas por defecto son el nombre del rol y valen solo para el laboratorio: se cambian en `.env`
+(ver `.env.example`).
 
 ## 5. Especificación funcional
 
@@ -137,13 +138,16 @@ la red local del gimnasio. Endurecimiento previsto (REQ-0056, deseable):
 
 | Método y ruta | Uso |
 | --- | --- |
-| `GET /health` | Estado del servicio y del bus |
 | `GET /models` | Entradas, salidas, parámetros y rango validado de MOD-001, MOD-002 y MOD-003 (REQ-0035) |
 | `GET /athletes` | Atletas con instancia calibrada |
 | `GET /validation` | Resultados de la validación independiente (`data/models/validation.json`) |
 | `POST /mod001/predict` | Velocidad prevista de la primera repetición para una carga |
 | `POST /simulate` | «¿Qué pasa si…?»: con `{"load", "reps"}`, repeticiones previstas hasta el fallo, reserva esperada y repetición en que parar, sin registrar nada (REQ-0049) |
 | `GET /state` | Estado de la sesión en curso, con el RIR real ya publicado por el simulador |
+| `GET /health` | Estado de sensor (antigüedad del latido), bus, base de datos y modelos; deriva de reloj medida (REQ-0024, REQ-0050). Sin autenticación |
+| `GET /incidents` | Últimas incidencias del registro centralizado (REQ-0053). Solo administrador |
+| `GET /maqueta` | Configuración de la maqueta (barra y discos) para la vista 3D (REQ-0048) |
+| `GET /whoami` | Rol del usuario autenticado |
 | `POST /input` | Entradas del usuario (`athlete`, `load`, `goal_reps`, `pain`, `decision`, `stop_perceived`: repetición en la que el usuario habría parado, tag `ATL1.set.stop_perceived`, REQ-0065); se publican en `gd/est1/input` |
 | `POST /demo` | Lanza el simulador desde el panel con `{"athlete", "day", "speed"}`; 409 si ya hay una simulación o falta el conjunto |
 | `GET /events` | Flujo SSE para el panel |
@@ -218,117 +222,6 @@ Recomendación (abreviada):
    "reasons": ["Con 120,0 kg (73 % de 1RM) se esperan unas 13,2 repeticiones hasta el fallo: ...",
                "Hoy rindes un 10 % más repeticiones de lo que marca tu calibración, ..."],
    "blocked_increase": [], "based_on": {"athlete": "A08", "after_set": 3, "capacity_factor": 1.1}}}}
-```
-
-Latido:** `gd/est1/heartbeat` cada 5 s con `CAM1.status.on` y `CAM1.fps`. El panel marca la cámara como
-  caída si no recibe latido en 12 s.
-- **Desconexión de la cámara:** el conector reintenta abrir el flujo cada 0,5 s, sigue emitiendo latidos con
-  `CAM1.status.on = 0` y marca Q = 1 en la serie afectada, que el recomendador no usa (REQ-0042).
-- **Desconexión del broker:** los clientes reconectan con espera exponencial de 1 a 10 s.
-- **Base de datos caída:** la ingesta sigue escribiendo en el lago y vuelca lo pendiente al volver (REQ-0023).
-- **Históricos:** la API de históricos es TimescaleDB (`tag_values`, `events`, vista `reps`). Para
-  recuperar una sesión completa se lee el lago (`data/raw/AAAA-MM-DD.jsonl`), que es la fuente de la réplica.
-
-### 4.4 Seguridad
-
-Estado actual (laboratorio, red aislada): bus sin autenticación y panel sin usuarios, accesibles solo desde
-la red local del gimnasio. Endurecimiento previsto (REQ-0056, deseable):
-
-| Medida | Cómo |
-| --- | --- |
-| Cifrado | Listener 8883 con TLS en Mosquitto; panel detrás de un proxy con HTTPS |
-| Credenciales propias | Un usuario MQTT por servicio (`edge_vision`, `ingest`, `models`, `replay`) |
-| Permisos mínimos | ACL: `edge_vision` solo publica `rep`, `set`, `position`, `heartbeat`; solo `models` publica `recommendation` y `alert` |
-| Roles | Operador (atleta, entrenador), administrador, observador de solo lectura en Grafana |
-| Datos personales | Todo en local; copias cifradas si salen de la máquina |
-
-## 5. Especificación funcional
-
-### 5.1 Temas MQTT
-
-| Tema | Tipo | Origen | Destino | QoS | Frecuencia | Plazo |
-| --- | --- | --- | --- | --- | --- | --- |
-| `gd/est1/rep` | rep | edge_vision, replay | ingest, models | 1 | Por repetición | ≤ 1 s tras la repetición (REQ-0013) |
-| `gd/est1/set` | set | edge_vision, replay | ingest, models | 1 | Inicio y fin de serie | Fin: 10 s sin repeticiones |
-| `gd/est1/position` | position | edge_vision, replay | ingest, models (panel) | 0 | 10 Hz | — |
-| `gd/est1/heartbeat` | heartbeat | edge_vision | ingest, models | 1 | 5 s | — |
-| `gd/est1/input` | input | models (desde el panel), replay | ingest, models | 1 | Por acción del usuario | — |
-| `gd/est1/advice` | advice | models | ingest, panel | 1 | Al fijar la carga (`rep` = 0) y por repetición | ≤ 1 s tras la repetición (REQ-0061) |
-| `gd/est1/truth` | truth | replay | ingest, panel (nunca la sesión del gemelo) | 1 | Al cerrar cada serie simulada | — (REQ-0063) |
-| `gd/est1/recommendation` | recommendation | models | ingest, panel | 1 | Por serie | ≤ 5 s tras la serie (REQ-0040) |
-| `gd/est1/alert` | alert | models | ingest, panel | 1 | Por evento | ≤ 2 s (REQ-0045) |
-
-### 5.2 Envoltura común
-
-```json
-{"type": "<tipo>", "ts": "2026-12-09T18:15:32.120Z", "body": {"session": "S20261209T181000Z", "set": 4, "tags": [ ... ]}}
-```
-
-### 5.3 API REST del servicio de modelos (puerto 8000)
-
-| Método y ruta | Uso |
-| --- | --- |
-| `GET /health` | Estado del servicio y del bus |
-| `GET /models` | Entradas, salidas, parámetros y rango validado de MOD-001, MOD-002 y MOD-003 (REQ-0035) |
-| `GET /athletes` | Atletas con instancia calibrada |
-| `GET /validation` | Resultados de la validación independiente (`data/models/validation.json`) |
-| `POST /mod001/predict` | Velocidad prevista de la primera repetición para una carga |
-| `POST /simulate` | «¿Qué pasa si…?»: con `{"load", "reps"}`, repeticiones previstas hasta el fallo, reserva esperada y repetición en que parar, sin registrar nada (REQ-0049) |
-| `GET /state` | Estado de la sesión en curso, con el RIR real ya publicado por el simulador |
-| `POST /input` | Entradas del usuario (`athlete`, `load`, `goal_reps`, `pain`, `decision`, `stop_perceived`: repetición en la que el usuario habría parado, tag `ATL1.set.stop_perceived`, REQ-0065); se publican en `gd/est1/input` |
-| `POST /demo` | Lanza el simulador desde el panel con `{"athlete", "day", "speed"}`; 409 si ya hay una simulación o falta el conjunto |
-| `GET /events` | Flujo SSE para el panel |
-
-Documentación interactiva generada: `http://localhost:8000/docs`.
-
-## 6. Especificación física
-
-| Elemento | Detalle |
-| --- | --- |
-| Simulador | Contenedor `replay`; trayectoria a 60 muestras/s generada a partir de la velocidad real de cada repetición |
-| Cámara (fase 2) | Móvil Android/iOS con IP Webcam o DroidCam, 1280×720, 30–60 fps, en trípode a 2–3 m |
-| Red | Wi-Fi local de 2,4/5 GHz; móvil y portátil en la misma subred; sin salida a Internet necesaria |
-| Servidor | Cualquier ordenador con Docker; punto único de fallo documentado en el plan de despliegue |
-| Redundancia | No hay; las sesiones quedan en el lago y se pueden reinyectar con el simulador |
-
-## Anexo A. Ejemplos literales de mensajes
-
-Repetición:
-
-```json
-{"type": "rep", "ts": "2026-12-09T18:15:32.120Z",
- "body": {"session": "S20261209T181000Z", "set": 4, "rep": 3, "t_start": "2026-12-09T18:15:31.250Z", "lost_fraction": 0.0,
-  "tags": [{"t": "BAR1.rep.vmean", "v": 0.5712, "q": 0, "k": 0},
-           {"t": "BAR1.rep.vpeak", "v": 0.8954, "q": 0, "k": 0},
-           {"t": "BAR1.rep.rom", "v": 0.5481, "q": 0, "k": 0},
-           {"t": "BAR1.rep.duration", "v": 0.9596, "q": 0, "k": 0},
-           {"t": "BAR1.rep.xdev", "v": 0.0213, "q": 0, "k": 0}]}}
-```
-
-Fin de serie con un corte del sensor durante la serie:
-
-```json
-{"type": "set", "ts": "2026-12-09T18:15:51.003Z",
- "body": {"session": "S20261209T181000Z", "set": 4, "n_reps": 5, "vmeans": [0.62, 0.6, 0.57, 0.55, 0.52],
-  "tags": [{"t": "BAR1.set.state", "v": "ended", "q": 1, "k": 0}, {"t": "BAR1.set.vloss", "v": 16.13, "q": 1, "k": 0}]}}
-```
-
-Entrada del atleta:
-
-```json
-{"type": "input", "ts": "2026-12-09T18:16:02.441Z",
- "body": {"session": "S20261209T181000Z", "set": 4, "tags": [{"t": "ATL1.set.rpe", "v": 8, "q": 0, "k": 0}, {"t": "ATL1.set.pain", "v": 0, "q": 0, "k": 0}]}}
-```
-
-Recomendación (abreviada):
-
-```json
-{"type": "recommendation", "ts": "2026-12-09T18:15:51.120Z",
- "body": {"session": "S20261209T181000Z", "set": 5,
-  "tags": [{"t": "GD.BAR1.recommendation", "v": "mantener a 100 kg, descanso 4 min", "q": 0, "k": 0}],
-  "detail": {"action": "mantener", "load": 100.0, "rest_s": 240.0,
-   "prediction": {"v_first": 0.58, "v_last": 0.48, "velocity_loss_pct": 17.9, "risk_below_mvt": 0.01},
-   "reasons": ["Es la mayor carga que mantiene la pérdida prevista bajo el 20 % ..."], "blocked_increase": []}}}
 ```
 
 Latido:

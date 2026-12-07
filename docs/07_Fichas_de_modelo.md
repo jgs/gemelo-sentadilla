@@ -26,18 +26,20 @@ automáticamente, y se refieren a los 23 atletas de prueba (día 2, no usado par
 | Limitaciones | Peor al 70 % de 1RM (52 % de aciertos, 30 % tarde), donde la velocidad cae poco. No representa el efecto del descanso ni del orden de las cargas (fijos en los datos). Frente a «solo velocidad» (w = 1) la diferencia no es significativa |
 | Referencia | Jukic et al. (2024): modelos individuales velocidad–RIR por carga, con error < 2 repeticiones. Aquí se usa un único modelo con p como variable para poder interpolar entre cargas |
 
-## MOD-001 · Perfil carga–velocidad
+## MOD-001 · Perfil carga–velocidad (v0.2)
 
 | Campo | Contenido |
 | --- | --- |
-| Pregunta | ¿A qué velocidad se moverá la primera repetición con esta carga? |
+| Pregunta | ¿A qué velocidad se moverá la primera repetición con esta carga? ¿Cuál es el 1RM de hoy? |
 | Nivel y tipo | Nivel 3 (rendimiento), analítico: regresión lineal ponderada |
-| Entradas | Carga (kg) |
-| Salidas | Velocidad media prevista de la primera repetición (m/s); 1RM estimado = carga a la que la recta alcanza la MVT de MOD-002 |
-| Calibración | Primera repetición de cada serie del día 1. Pesos que decaen con la antigüedad del dato (vida media 14 días). Desviación residual con suelo de 0,02 m/s |
+| Entradas | Carga (kg); para el 1RM del día, carga y velocidad de la primera repetición de cada serie de hoy |
+| Salidas | Velocidad media prevista de la primera repetición (m/s); 1RM estimado del día (kg), en la cabecera del panel |
+| Lógica del 1RM (v0.2) | Relación individual v = c + e·%1RM, calibrada el día en que se conoce el 1RM. Cada serie de hoy da carga / %1RM(v); se promedian. Sustituye a la v0.1, que extrapolaba la recta carga–velocidad hasta la MVT |
+| Calibración | Primera repetición de cada serie del día 1 (recta carga–velocidad y relación velocidad–%1RM). Pesos que decaen con la antigüedad del dato (vida media 14 días). Desviación residual con suelo de 0,02 m/s |
 | Rango validado | Cargas calibradas ± 5 % |
 | Validación (REQ-0030) | Error absoluto medio de la velocidad de la primera repetición del día 2: **0,038 m/s** (requisito ≤ 0,05: cumple) |
-| Validación (REQ-0037) | 1RM estimado frente al medido: error medio del **18 %**, sobreestimado; solo el 20 % de los atletas dentro de ±5 %. **No cumple**. La recta se ajusta con tres puntos tomados tras series hasta el fallo (la segunda y la tercera serie empiezan fatigadas) y se extrapola lejos, hasta la MVT |
+| Validación (REQ-0037) | 1RM del día 2 estimado sin conocerlo: error absoluto medio **4,7 %** en desarrollo, **3,1 %** en prueba y **3,9 %** con los 45 atletas; 71 % de los atletas dentro de ±5 %. Cumple. La v0.1 daba un 14 % (sobreestimaba siempre: tres puntos y extrapolación larga hasta la MVT). El método (media de las series) se eligió en los atletas de desarrollo frente a la mediana y a usar solo la serie más pesada |
+| Reservas | El estudio midió el 1RM una sola vez: se valida que el perfil recupera ese 1RM con las velocidades de otro día, no que detecte cambios de fuerza. Un 29 % de atletas queda fuera de ±5 %: el panel lo muestra como estimación, no como dato |
 | Limitaciones | En 1 de los 46 atletas (A04) los datos del día 1 no dan pendiente negativa y el modelo no está disponible: el servicio lo indica |
 
 ## MOD-003 · Diagnóstico por reglas

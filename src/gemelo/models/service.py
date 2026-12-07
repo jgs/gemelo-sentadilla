@@ -13,11 +13,12 @@ import threading
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
-from gemelo.models import mod001, mod002, mod003, repository
+from gemelo.models import auth, mod001, mod002, mod003, repository
+from gemelo.models.monitor import Monitor
 from gemelo.models.session import Session
 from gemelo.tags import envelope, tag_value, topic_for, utc_now_iso
 
@@ -29,6 +30,21 @@ _lock = threading.Lock()
 _listeners: list[asyncio.Queue] = []
 _loop: asyncio.AbstractEventLoop | None = None
 _bus = None
+
+
+@app.middleware("http")
+async def _auth(request: Request, call_next):  # noqa: ANN001, ANN201
+    """REQ-0056: usuario y contraseña con roles (ver gemelo.models.auth)."""
+    needed = auth.required_role(request.method, request.url.path)
+    if auth.enabled() and needed:
+        role = auth.role_of(request.headers.get("authorization"))
+        if role is None:
+            return JSONResponse({"detail": "Hace falta usuario y contraseña"}, status_code=401,
+                                headers={"WWW-Authenticate": 'Basic realm="Gemelo sentadilla", charset="UTF-8"'})
+        if not auth.allowed(role, needed):
+            return JSONResponse({"detail": f"El rol {role} no puede hacer esto (necesita {needed})"}, status_code=403)
+        request.state.role = role
+    return await call_next(request)
 
 
 def _broadcast(topic: str, msg: dict[str, Any]) -> None:
@@ -58,11 +74,14 @@ def _emit(topic: str, msg: dict[str, Any]) -> None:
 
 
 session = Session(_emit)
+monitor = Monitor(bus_connected=lambda: bool(_bus.connected) if _bus is not None else None,
+                  db_url=os.environ.get("DATABASE_URL"))
 truth: dict[int, dict] = {}  # RIR real publicado por el simulador; solo para mostrar, el gemelo no lo usa
 
 
 def _on_bus(topic: str, msg: dict[str, Any]) -> None:
     kind = msg.get("type")
+    monitor.on_message(msg)
     with _lock:
         sid_before = session.session_id
         session.handle(topic, msg)
@@ -83,6 +102,8 @@ async def _startup() -> None:
 
         _bus = Bus("models", on_message=_on_bus, subscriptions=[topic_for(k) for k in
                                                                 ("rep", "set", "input", "position", "heartbeat", "truth")])
+    monitor.incident("models", "arranque", "Servicio de modelos iniciado", "info")
+    monitor.start()
 
 
 # ------------------------------------------------------------------------------------------------- API
@@ -114,9 +135,30 @@ def _models() -> repository.AthleteModels:
 
 @app.get("/health")
 def health() -> dict:
+    """REQ-0050 y REQ-0024: estado de sensor, bus, base de datos y modelos, y deriva de reloj medida."""
     m = session.models
     return {"status": "ok", "bus": bool(_bus and _bus.connected), "ts": utc_now_iso(),
-            "athlete": m.athlete if m else None, "athletes_calibrated": len(repository.athletes())}
+            "athlete": m.athlete if m else None, "athletes_calibrated": len(repository.athletes()),
+            **monitor.check(), "auth": auth.enabled()}
+
+
+@app.get("/maqueta")
+def maqueta() -> dict:
+    """REQ-0048: configuración de la maqueta (barra y discos) para la vista 3D del panel."""
+    from gemelo.tags import config_dir
+
+    return json.loads((config_dir() / "maqueta.json").read_text(encoding="utf-8"))
+
+
+@app.get("/incidents")
+def incidents() -> list[dict]:
+    """REQ-0053: últimas incidencias del registro centralizado (solo administrador)."""
+    return list(monitor.recent)[::-1]
+
+
+@app.get("/whoami")
+def whoami(request: Request) -> dict:
+    return {"role": getattr(request.state, "role", None) or ("administrador" if not auth.enabled() else None)}
 
 
 @app.get("/athletes")
@@ -235,8 +277,9 @@ def _run_demo(b: DemoBody) -> None:
                 _bus.publish(topic, m, qos=0 if m["type"] == "position" else 1)
             else:
                 _on_bus(topic, m)
-    except Exception:  # noqa: BLE001 - la demo no debe tumbar el servicio
+    except Exception as e:  # noqa: BLE001 - la demo no debe tumbar el servicio
         log.exception("Fallo en la simulación lanzada desde el panel")
+        monitor.incident("simulador", "fallo", f"La simulación de {b.athlete} falló: {e}", "alarma")
     finally:
         _demo["running"] = False
 

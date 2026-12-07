@@ -11,7 +11,8 @@ final es siempre del atleta o del entrenador (lazo de retorno por recomendación
   de diseño se toman con la mitad de los atletas y las cifras se dan con la otra mitad
   (`docs/07_Validacion.md`).
 - **Resultado:** el consejo de parar llega con 1–3 repeticiones reales en reserva en el 64 % de las series,
-  frente al 38 % de la regla habitual del 20 % de pérdida de velocidad.
+  frente al 38 % de la regla habitual del 20 % de pérdida de velocidad. El 1RM del día se estima con un 3,9 %
+  de error medio.
 - **Nivel de madurez objetivo:** 4, prescriptivo. **Coste:** cero.
 - **Asignatura:** Gemelos Digitales, Universidad Intercontinental de la Empresa.
 
@@ -26,7 +27,9 @@ docker compose run --rm replay --athlete A08 --day 2 --speed 20  # un atleta rea
 docker compose run --rm calibrate                               # opcional: recalibrar y revalidar los 46 atletas
 ```
 
-Panel de decisión: <http://localhost:8000>. Históricos en Grafana: <http://localhost:3000>. API: <http://localhost:8000/docs>.
+Panel de decisión: <http://localhost:8000> (usuario `administrador`, contraseña `administrador` en el
+laboratorio; ver roles en `docs/00_Reproducir_el_gemelo.md`). Históricos en Grafana: <http://localhost:3000>.
+API: <http://localhost:8000/docs>.
 
 Procedimiento completo: `docs/00_Reproducir_el_gemelo.md`. Operación, copias y restauración:
 `docs/08_Despliegue_y_operacion.md`.
@@ -35,7 +38,7 @@ Procedimiento completo: `docs/00_Reproducir_el_gemelo.md`. Operación, copias y 
 
 | Ruta | Contenido |
 | --- | --- |
-| `docs/` | Entregables del capítulo 7 de la guía (CONOPS, requisitos, interfaces, fichas de modelo, validación, operación) |
+| `docs/` | Entregables del capítulo 7 de la guía: 01 CONOPS, 02 requisitos, 03 diseño, 04 servicios e interfaz, 05 interfaces, 06 maqueta, 07 fichas y validación, 08 despliegue, 09 verificación, 10 sostenimiento, 11 contraste, 12 demostración |
 | `config/` | Catálogo de tags y estructura de la maqueta digital (fuente única de identificadores) |
 | `src/gemelo/dataset.py` | Adaptador del conjunto público, con comprobación SHA-256 |
 | `src/gemelo/replay.py`, `sim.py` | Simulador del activo: atletas del conjunto público o sesiones grabadas |

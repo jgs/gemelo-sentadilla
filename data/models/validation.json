@@ -1,5 +1,5 @@
 {
-  "created": "2026-12-07T16:19:47+00:00",
+  "created": "2026-12-07T16:29:43+00:00",
   "dataset_sha256": "262432a7d38ff314c45f7120b02d585093f7c41a19e6ec454f0a7ddd214f880e",
   "athletes": 46,
   "dev_athletes": [
@@ -527,6 +527,71 @@
       "capacity_bias_reps": 0.7321189679885339,
       "first_mv_mae": 0.0546293185952216,
       "first_mv_n": 23
+    }
+  },
+  "mod001_1rm": {
+    "method": "mean",
+    "dev": {
+      "method": "mean",
+      "n": 22,
+      "mae_pct": 4.741811744536275,
+      "bias_pct": -2.502364649118167,
+      "within5_pct": 59.09090909090909,
+      "extrapolation_mae_pct": 13.60547177419237,
+      "extrapolation_bias_pct": 12.151069723517036,
+      "extrapolation_within5_pct": 26.08695652173913
+    },
+    "test": {
+      "method": "mean",
+      "n": 23,
+      "mae_pct": 3.099575019346889,
+      "bias_pct": -0.3671215581232461,
+      "within5_pct": 82.6086956521739,
+      "extrapolation_mae_pct": 15.2665788931019,
+      "extrapolation_bias_pct": 14.697462160997043,
+      "extrapolation_within5_pct": 40.909090909090914
+    },
+    "all": {
+      "method": "mean",
+      "n": 45,
+      "mae_pct": 3.9024463072172555,
+      "bias_pct": -1.4110181803874298,
+      "within5_pct": 71.11111111111111,
+      "extrapolation_mae_pct": 14.417568587881474,
+      "extrapolation_bias_pct": 13.395972692951707,
+      "extrapolation_within5_pct": 33.33333333333333
+    },
+    "dev_methods": {
+      "mean": {
+        "method": "mean",
+        "n": 22,
+        "mae_pct": 4.741811744536275,
+        "bias_pct": -2.502364649118167,
+        "within5_pct": 59.09090909090909,
+        "extrapolation_mae_pct": 13.60547177419237,
+        "extrapolation_bias_pct": 12.151069723517036,
+        "extrapolation_within5_pct": 26.08695652173913
+      },
+      "median": {
+        "method": "median",
+        "n": 22,
+        "mae_pct": 5.2913184494725,
+        "bias_pct": -3.6336812115867136,
+        "within5_pct": 59.09090909090909,
+        "extrapolation_mae_pct": 13.60547177419237,
+        "extrapolation_bias_pct": 12.151069723517036,
+        "extrapolation_within5_pct": 26.08695652173913
+      },
+      "heaviest": {
+        "method": "heaviest",
+        "n": 22,
+        "mae_pct": 6.6461221338297545,
+        "bias_pct": -3.0939672865748906,
+        "within5_pct": 59.09090909090909,
+        "extrapolation_mae_pct": 13.60547177419237,
+        "extrapolation_bias_pct": 12.151069723517036,
+        "extrapolation_within5_pct": 26.08695652173913
+      }
     }
   }
 }

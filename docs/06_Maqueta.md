@@ -59,5 +59,9 @@ diámetros de la maqueta y colores de competición. Se regenera con `python scri
 maqueta. La prueba `tests/test_config.py` comprueba que cada nodo de geometría citado en la maqueta existe en el
 fichero y que cada tag del catálogo pertenece a un elemento de la maqueta.
 
-Pendiente (REQ-0048, deseable): mostrar en el panel la barra con los discos de la carga de la serie, usando esta
-geometría. No está implementado.
+Vista 3D en el panel (REQ-0048): la tarjeta «Barra en 3D» lee la maqueta (`GET /maqueta`), reparte la carga de
+la serie en discos por lado con el inventario configurado (`unidades` de cada pareja) y dibuja la barra con esos
+discos, con sus diámetros y colores, a la altura que mide el sensor (`BAR1.position.vertical`, 10 Hz). Se dibuja
+en un `canvas` con una proyección propia, sin librerías, para que el panel funcione sin Internet (DD-11); por
+eso no lee el `.glb`, sino los mismos datos de la maqueta con los que se genera. Si la carga no se puede formar
+con el inventario, lo dice: es la maqueta comprobando la configuración, no solo dibujándola.
