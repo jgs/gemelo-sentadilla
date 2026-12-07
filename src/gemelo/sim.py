@@ -1,0 +1,69 @@
+"""Generador de trayectorias sintéticas de sentadilla.
+
+Se usa para las pruebas automáticas del detector y para el modo demostración del simulador antes de tener
+sesiones reales. Todo dato sintético se marca como tal (``"synthetic": true``) y nunca se usa para calibrar
+ni validar modelos.
+"""
+
+from __future__ import annotations
+
+import math
+import random
+
+from gemelo.vision.reps import Sample
+
+
+def squat_set(
+    vmeans: list[float],
+    rom: float = 0.55,
+    fps: float = 60.0,
+    eccentric_s: float = 1.1,
+    pause_s: float = 1.0,
+    noise_m: float = 0.002,
+    drift_x: float = 0.0,
+    lost_prob: float = 0.0,
+    t0: float = 0.0,
+    seed: int = 0,
+    truth: list[float] | None = None,
+) -> list[Sample]:
+    """Trayectoria de una serie: una repetición por cada velocidad media concéntrica pedida.
+
+    La subida sigue un perfil sinusoidal de velocidad, de modo que la velocidad media es exactamente
+    ``vmean`` y la pico es ``vmean * pi / 2``. Como la subida dura un número entero de fotogramas, la
+    velocidad realmente simulada difiere ligeramente de la pedida; si se pasa ``truth`` (lista vacía), se
+    rellena con la velocidad media real de cada repetición.
+    """
+    rng = random.Random(seed)
+    dt = 1.0 / fps
+    samples: list[Sample] = []
+    t = t0
+    top = 1.4  # altura de la barra de pie, m
+
+    def emit(y: float, x: float) -> None:
+        nonlocal t
+        if rng.random() < lost_prob:
+            samples.append(Sample(t, None, None))
+        else:
+            samples.append(Sample(t, x + rng.gauss(0, noise_m), y + rng.gauss(0, noise_m)))
+        t += dt
+
+    def hold(seconds: float, y: float, x: float) -> None:
+        for _ in range(int(seconds * fps)):
+            emit(y, x)
+
+    hold(pause_s, top, 0.0)
+    for vmean in vmeans:
+        n_ecc = int(eccentric_s * fps)
+        for i in range(n_ecc):
+            phase = (1 - math.cos(math.pi * (i + 1) / n_ecc)) / 2
+            emit(top - rom * phase, drift_x * phase)
+        hold(0.1, top - rom, drift_x)
+        conc_s = rom / vmean
+        n_con = max(2, int(round(conc_s * fps)))
+        if truth is not None:
+            truth.append(rom / (n_con * dt))
+        for i in range(n_con):
+            phase = (1 - math.cos(math.pi * (i + 1) / n_con)) / 2
+            emit(top - rom + rom * phase, drift_x * (1 - phase))
+        hold(pause_s, top, 0.0)
+    return samples
