@@ -39,7 +39,14 @@
   input, select { background:#11141a; color:var(--ink); border:1px solid var(--line); border-radius:8px; padding:9px; font-size:15px; width:100px; }
   .alert { padding:8px 10px; border-radius:8px; margin:6px 0; font-size:14px; }
   .alert.aviso { background:#3a2f0b; } .alert.alarma { background:#3d1414; }
-  .muted { color:var(--quiet); font-size:13px; }
+  .muted { color:var(--quiet); font-size:14px; }
+  .live { display:grid; grid-template-columns: minmax(0, 1fr) 420px; gap:24px; align-items:start; }
+  .live-3d canvas { height:280px; }
+  .live-main .muted { font-size:16px; } .live-main .conf { font-size:17px; }
+  .rest { margin-left:10px; padding:2px 10px; border-radius:999px; background:#1d3b5c; color:var(--truth); font-size:13px; text-transform:none; letter-spacing:0; }
+  .rest:empty { display:none; }
+  .truthbox input { width:70px; margin:0 6px; }
+  @media (max-width: 900px) { .live { grid-template-columns: 1fr; } }
   .truthbox { border-left:3px solid var(--truth); padding-left:10px; margin-top:10px; }
   .conf { font-size:14px; margin:4px 0; } .conf b.alta { color:var(--acc); } .conf b.media { color:var(--warn); } .conf b.baja { color:var(--bad); }
   canvas { width:100%; height:220px; background:#11141a; border-radius:8px; cursor:grab; }
@@ -62,7 +69,8 @@
 </header>
 <main>
   <section class="card wide">
-    <h2>Serie en curso <span id="set-n" class="muted"></span> · <span id="cur-load">–</span> kg</h2>
+    <h2>Serie en curso <span id="set-n" class="muted"></span> · <span id="cur-load">–</span> kg <span id="rest" class="rest"></span></h2>
+    <div class="live"><div class="live-main">
     <div class="advice">
       <div class="verdict" id="verdict">–</div>
       <div><p class="plain" id="plain">Esperando la primera repetición.</p>
@@ -74,11 +82,19 @@
     <div class="bars" id="bars"></div>
     <div class="legend"><span>Barra: velocidad media (m/s)</span><span>Número en la barra: RIR estimado</span><span style="color:var(--truth)">Debajo: RIR real del estudio (al acabar la serie)</span></div>
     <div id="truth"></div>
+    </div>
+    <div class="live-3d">
+      <canvas id="bar3d" width="660" height="440" title="Arrastra para girar"></canvas>
+      <p class="muted"><b>Barra en 3D (maqueta)</b> · <span id="plates"></span></p>
+      <p class="muted" id="plates-note">Discos según la carga fijada y el inventario de la maqueta (config/maqueta.json). La altura sigue la posición medida de la barra.</p>
+    </div></div>
   </section>
 
   <section class="card">
     <h2>Propuesta de carga</h2>
     <div id="rec"><p class="muted">Aún no hay recomendación. Termina una serie con la carga fijada.</p></div>
+    <p class="muted" style="margin-top:14px">¿Qué haces con la propuesta?</p>
+    <div class="row"><button onclick="decide('seguir')">Seguir</button><button onclick="decide('ajustar')">Ajustar</button><button onclick="decide('anular')">Anular</button></div>
   </section>
 
   <section class="card">
@@ -88,22 +104,13 @@
     <div class="row">Carga (kg) <input id="in-load" type="number" step="2.5" min="20" value="100"><button onclick="sendPre()">Fijar</button></div>
     <div class="row">Repeticiones objetivo <input id="in-reps" type="number" min="1" max="30" value="5"></div>
     <h2 style="margin-top:16px">Después de la serie</h2>
-    <div class="row">¿En qué repetición habrías parado tú para dejar 2? <input id="in-stop" type="number" min="1" max="40" style="width:70px"><button onclick="sendStop()">Guardar</button></div>
     <div class="row"><button id="pain" onclick="togglePain()">Dolor: no</button></div>
-    <div class="row">Qué hago con la recomendación:
-      <button onclick="decide('seguir')">Seguir</button><button onclick="decide('ajustar')">Ajustar</button><button onclick="decide('anular')">Anular</button></div>
     <p class="muted" id="sent"></p>
   </section>
 
   <section class="card">
     <h2>Alertas</h2>
     <div id="alerts"><p class="muted">Sin alertas.</p></div>
-  </section>
-
-  <section class="card">
-    <h2>Barra en 3D (maqueta) · <span id="plates" class="muted"></span></h2>
-    <canvas id="bar3d" width="660" height="440" title="Arrastra para girar"></canvas>
-    <p class="muted" id="plates-note">Discos según la carga fijada y el inventario de la maqueta (config/maqueta.json). La altura sigue la posición medida de la barra.</p>
   </section>
 
   <section class="card">
@@ -119,6 +126,8 @@
 <script>
 const $ = id => document.getElementById(id);
 const fmt = (v, d=2) => v == null ? '–' : Number(v).toFixed(d).replace('.', ',');
+let restStart = null;
+setInterval(() => { if (restStart) { const t = Math.round((Date.now() - restStart) / 1000); $('rest').textContent = `descanso ${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; } }, 1000);
 let curSet = null, lastEnded = null, reps = {}, advice = {}, truth = {}, perceived = {}, revealed = {}, pain = 0, lastHb = 0, voice = true, spoken = {}, valid = null,
     byLoad = null, curPct = null, e1rmToday = null, oneRm = null, barY = 0, yaw = -0.55, inventory = [], plates = [], missing = 0;
 
@@ -148,8 +157,8 @@ function say(text) {
   } catch (e) {}
   if ('speechSynthesis' in window) { const u = new SpeechSynthesisUtterance(text); u.lang = 'es-ES'; speechSynthesis.speak(u); }
 }
-function sendStop() {
-  const v = parseInt($('in-stop').value); if (!v || !lastEnded) return;
+function sendStop(id = 'in-stop2') {
+  const v = parseInt($(id).value); if (!v || !lastEnded) return;
   perceived[lastEnded] = v; revealed[lastEnded] = true; post({set: lastEnded, stop_perceived: v}); draw();
 }
 function reveal() { revealed[curSet] = true; draw(); }
@@ -179,7 +188,8 @@ function draw() {
   $('errline').textContent = valid ? `Con este atleta, cerca del fallo el gemelo se equivoca de media en ${fmt(valid.rir_mae_near, 1)} repeticiones (comprobado con su día 2).` : '';
   if (last && last.action === 'parar' && !spoken[curSet]) { spoken[curSet] = true; say(`Para. Te quedan unas ${n}.`); }
   if (tr && !revealed[curSet]) {
-    $('truth').innerHTML = `<div class="truthbox">Serie terminada. Antes de ver la realidad: ¿en qué repetición habrías parado tú para dejar 2? Escríbelo en «Después de la serie» o <button onclick="reveal()">ver sin responder</button></div>`;
+    if (!$('in-stop2')) $('truth').innerHTML = `<div class="truthbox">Serie terminada. Antes de ver la realidad: ¿en qué repetición habrías parado tú para dejar 2?
+      <input id="in-stop2" type="number" min="1" max="40" onkeydown="if (event.key === 'Enter') sendStop('in-stop2')"><button onclick="sendStop('in-stop2')">Responder</button> <button onclick="reveal()">Ver sin responder</button></div>`;
   } else if (tr) {
     const stop = Object.values(ad).find(a => a.action === 'parar');
     const rirAtStop = stop ? tr.rir[stop.rep - 1] : null, you = perceived[curSet];
@@ -317,8 +327,8 @@ function onMsg({topic, msg}) {
       if (b.source && b.set == null && !Object.keys(reps).length) reset();
       break;
     case 'set':
-      if (tags['BAR1.set.state'].v === 'in_set') { curSet = b.set; reps[b.set] = []; draw(); $('set-n').textContent = '#' + b.set; }
-      else { lastEnded = b.set; setTimeout(refreshState, 500); pain = 0; $('pain').textContent = 'Dolor: no'; $('pain').classList.remove('on'); }
+      if (tags['BAR1.set.state'].v === 'in_set') { restStart = null; $('rest').textContent = ''; curSet = b.set; reps[b.set] = []; draw(); $('set-n').textContent = '#' + b.set; }
+      else { lastEnded = b.set; restStart = Date.now(); setTimeout(refreshState, 500); pain = 0; $('pain').textContent = 'Dolor: no'; $('pain').classList.remove('on'); }
       break;
     case 'rep': {
       const v = tags['BAR1.rep.vmean'];

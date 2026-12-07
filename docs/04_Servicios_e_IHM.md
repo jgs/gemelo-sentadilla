@@ -51,12 +51,11 @@ Una sola página, pensada para verse a 2–3 m en una pantalla o un portátil ju
 | Zona | Contenido | Servicio |
 | --- | --- | --- |
 | Cabecera | Atleta, 1RM calibrado y 1RM estimado hoy; estado de sensor (con segundos desde el último latido), bus, base de datos y gemelo; deriva de reloj; rol del usuario; voz sí/no | S4, S8 |
-| Serie en curso | Veredicto SEGUIR/PARAR muy grande, frase llana, RIR estimado, error del atleta, confianza a esta carga, previsión | S1, S2 |
-| Barras | Una por repetición: altura = velocidad, número = RIR estimado, debajo el RIR real al acabar la serie | S2, S7 |
-| Propuesta de carga | Acción (subir, mantener, bajar), rango de carga y razones; aviso de que no está validada con datos reales | S3 |
-| Antes y después de la serie | Atleta, Simular, carga, objetivo; percepción, dolor y decisión | S1, S7 |
+| Serie en curso | Veredicto SEGUIR/PARAR muy grande, frase llana, RIR estimado, error del atleta, confianza a esta carga, previsión y tiempo de descanso; a la derecha, la barra en 3D | S1, S2 |
+| Barras | Una por repetición: altura = velocidad, número = RIR estimado, debajo el RIR real al acabar la serie; al cerrar la serie, la pregunta «¿dónde habrías parado?» con su respuesta en el mismo recuadro | S2, S7 |
+| Propuesta de carga | Acción (subir, mantener, bajar), rango de carga y razones; aviso de que no está validada con datos reales; botones Seguir, Ajustar y Anular junto a la propuesta | S3 |
+| Antes y después de la serie | Atleta, Simular, carga, objetivo; dolor | S1 |
 | Alertas | Una línea por serie y modo de fallo, máximo seis | S5 |
-| Barra en 3D | Barra y discos de la carga según la maqueta, a la altura medida | Maqueta (REQ-0048) |
 | Incidencias | Últimas caídas y recuperaciones (solo administrador) | S8 |
 | ¿Cuánto acierta? | Resultados de la validación con atletas no vistos frente a la regla del 20 % | — |
 
