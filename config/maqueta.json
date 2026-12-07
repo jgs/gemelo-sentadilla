@@ -1,6 +1,6 @@
 {
-  "version": "0.1",
-  "estado_configuracion": "as-designed (pasar a as-built tras pesar los discos y anotar números de serie)",
+  "version": "0.2",
+  "estado_configuracion": "Fase 1: instancias as-built tomadas del conjunto público (atleta, 1RM y cargas de cada serie). Barra y discos as-designed (masas nominales); en fase 2 se pesan y pasan a as-built.",
   "raiz": {
     "id": "EST1",
     "nombre": "Estación de sentadilla",
@@ -8,20 +8,61 @@
     "hijos": [
       {
         "id": "EST1.ATL1",
-        "nombre": "Atleta",
+        "nombre": "Atleta (una instancia por atleta)",
         "tipo": "equipo",
-        "atributos": {"masa_corporal_kg": null, "altura_m": null, "longitud_femur_m": null, "variante": "low bar", "consentimiento_datos": true},
-        "tags": ["ATL1.set.rpe", "ATL1.set.pain", "ATL1.set.decision"],
-        "modelos": ["MOD-001", "MOD-002"]
+        "atributos": {
+          "fuente_instancias": "data/models/athletes/<ID>.json",
+          "identificador": "A01–A50 (ID del estudio con dos dígitos)",
+          "sexo": "del conjunto público",
+          "masa_corporal_kg": "del conjunto público",
+          "one_rm_kg": "1RM medido el día de calibración",
+          "variante": "sentadilla trasera (estudio)",
+          "consentimiento_datos": "datos públicos seudonimizados (Jukic et al., 2024)"
+        },
+        "tags": [
+          "ATL1.set.pain",
+          "ATL1.set.decision"
+        ],
+        "modelos": [
+          "MOD-001",
+          "MOD-002"
+        ]
       },
       {
         "id": "EST1.BAR1",
         "nombre": "Barra olímpica",
         "tipo": "equipo",
-        "atributos": {"masa_nominal_kg": 20.0, "masa_medida_kg": null, "longitud_m": 2.2, "diametro_manga_mm": 50},
-        "geometria": {"fichero": "assets/estacion.glb", "nodo": "BAR1"},
-        "tags": ["BAR1.rep.vmean", "BAR1.rep.vpeak", "BAR1.rep.rom", "BAR1.rep.duration", "BAR1.rep.xdev", "BAR1.position.vertical", "BAR1.set.load", "BAR1.set.vloss", "BAR1.set.state", "GD.BAR1.recommendation", "GD.BAR1.alert"],
-        "modelos": ["MOD-001", "MOD-002", "MOD-003"]
+        "atributos": {
+          "masa_nominal_kg": 20.0,
+          "masa_medida_kg": null,
+          "longitud_m": 2.2,
+          "diametro_manga_mm": 50
+        },
+        "geometria": {
+          "fichero": "assets/estacion.glb",
+          "nodo": "BAR1"
+        },
+        "tags": [
+          "BAR1.rep.vmean",
+          "BAR1.rep.vpeak",
+          "BAR1.rep.rom",
+          "BAR1.rep.duration",
+          "BAR1.rep.xdev",
+          "BAR1.position.vertical",
+          "BAR1.set.load",
+          "BAR1.set.vloss",
+          "BAR1.set.state",
+          "GD.BAR1.rir.estimate",
+          "GD.BAR1.advice",
+          "GD.BAR1.capacity.forecast",
+          "GD.BAR1.recommendation",
+          "GD.BAR1.alert"
+        ],
+        "modelos": [
+          "MOD-001",
+          "MOD-002",
+          "MOD-003"
+        ]
       },
       {
         "id": "EST1.DSC",
@@ -29,34 +70,181 @@
         "tipo": "subsistema",
         "nota": "masa_medida_kg se rellena pesando cada disco en báscula; la carga real de la serie se calcula con estas masas",
         "hijos": [
-          {"id": "EST1.DSC.D25", "nombre": "Pareja de discos 25 kg", "atributos": {"masa_nominal_kg": 25.0, "diametro_mm": 450, "unidades": 2, "masa_medida_kg": [null, null]}, "geometria": {"fichero": "assets/estacion.glb", "nodo": "D25"}},
-          {"id": "EST1.DSC.D20", "nombre": "Pareja de discos 20 kg", "atributos": {"masa_nominal_kg": 20.0, "diametro_mm": 450, "unidades": 2, "masa_medida_kg": [null, null]}, "geometria": {"fichero": "assets/estacion.glb", "nodo": "D20"}},
-          {"id": "EST1.DSC.D15", "nombre": "Pareja de discos 15 kg", "atributos": {"masa_nominal_kg": 15.0, "diametro_mm": 450, "unidades": 2, "masa_medida_kg": [null, null]}, "geometria": {"fichero": "assets/estacion.glb", "nodo": "D15"}},
-          {"id": "EST1.DSC.D10", "nombre": "Pareja de discos 10 kg", "atributos": {"masa_nominal_kg": 10.0, "diametro_mm": 450, "unidades": 2, "masa_medida_kg": [null, null]}, "geometria": {"fichero": "assets/estacion.glb", "nodo": "D10"}},
-          {"id": "EST1.DSC.D5", "nombre": "Pareja de discos 5 kg", "atributos": {"masa_nominal_kg": 5.0, "diametro_mm": 230, "unidades": 2, "masa_medida_kg": [null, null]}, "geometria": {"fichero": "assets/estacion.glb", "nodo": "D5"}},
-          {"id": "EST1.DSC.D2_5", "nombre": "Pareja de discos 2,5 kg", "atributos": {"masa_nominal_kg": 2.5, "diametro_mm": 190, "unidades": 2, "masa_medida_kg": [null, null]}, "geometria": {"fichero": "assets/estacion.glb", "nodo": "D2_5"}},
-          {"id": "EST1.DSC.D1_25", "nombre": "Pareja de discos 1,25 kg", "atributos": {"masa_nominal_kg": 1.25, "diametro_mm": 160, "unidades": 2, "masa_medida_kg": [null, null]}, "geometria": {"fichero": "assets/estacion.glb", "nodo": "D1_25"}}
+          {
+            "id": "EST1.DSC.D25",
+            "nombre": "Pareja de discos 25 kg",
+            "atributos": {
+              "masa_nominal_kg": 25.0,
+              "diametro_mm": 450,
+              "unidades": 2,
+              "masa_medida_kg": [
+                null,
+                null
+              ]
+            },
+            "geometria": {
+              "fichero": "assets/estacion.glb",
+              "nodo": "D25"
+            }
+          },
+          {
+            "id": "EST1.DSC.D20",
+            "nombre": "Pareja de discos 20 kg",
+            "atributos": {
+              "masa_nominal_kg": 20.0,
+              "diametro_mm": 450,
+              "unidades": 2,
+              "masa_medida_kg": [
+                null,
+                null
+              ]
+            },
+            "geometria": {
+              "fichero": "assets/estacion.glb",
+              "nodo": "D20"
+            }
+          },
+          {
+            "id": "EST1.DSC.D15",
+            "nombre": "Pareja de discos 15 kg",
+            "atributos": {
+              "masa_nominal_kg": 15.0,
+              "diametro_mm": 450,
+              "unidades": 2,
+              "masa_medida_kg": [
+                null,
+                null
+              ]
+            },
+            "geometria": {
+              "fichero": "assets/estacion.glb",
+              "nodo": "D15"
+            }
+          },
+          {
+            "id": "EST1.DSC.D10",
+            "nombre": "Pareja de discos 10 kg",
+            "atributos": {
+              "masa_nominal_kg": 10.0,
+              "diametro_mm": 450,
+              "unidades": 2,
+              "masa_medida_kg": [
+                null,
+                null
+              ]
+            },
+            "geometria": {
+              "fichero": "assets/estacion.glb",
+              "nodo": "D10"
+            }
+          },
+          {
+            "id": "EST1.DSC.D5",
+            "nombre": "Pareja de discos 5 kg",
+            "atributos": {
+              "masa_nominal_kg": 5.0,
+              "diametro_mm": 230,
+              "unidades": 2,
+              "masa_medida_kg": [
+                null,
+                null
+              ]
+            },
+            "geometria": {
+              "fichero": "assets/estacion.glb",
+              "nodo": "D5"
+            }
+          },
+          {
+            "id": "EST1.DSC.D2_5",
+            "nombre": "Pareja de discos 2,5 kg",
+            "atributos": {
+              "masa_nominal_kg": 2.5,
+              "diametro_mm": 190,
+              "unidades": 2,
+              "masa_medida_kg": [
+                null,
+                null
+              ]
+            },
+            "geometria": {
+              "fichero": "assets/estacion.glb",
+              "nodo": "D2_5"
+            }
+          },
+          {
+            "id": "EST1.DSC.D1_25",
+            "nombre": "Pareja de discos 1,25 kg",
+            "atributos": {
+              "masa_nominal_kg": 1.25,
+              "diametro_mm": 160,
+              "unidades": 2,
+              "masa_medida_kg": [
+                null,
+                null
+              ]
+            },
+            "geometria": {
+              "fichero": "assets/estacion.glb",
+              "nodo": "D1_25"
+            }
+          }
         ]
       },
       {
         "id": "EST1.RACK1",
         "nombre": "Rack con barras de seguridad",
         "tipo": "equipo",
-        "atributos": {"altura_soportes_m": null, "altura_seguridades_m": null}
+        "atributos": {
+          "altura_soportes_m": null,
+          "altura_seguridades_m": null
+        }
       },
       {
         "id": "EST1.CAM1",
-        "nombre": "Móvil usado como cámara IP",
+        "nombre": "Sensor de posición de la barra",
         "tipo": "equipo",
-        "atributos": {"modelo": null, "app": "IP Webcam o DroidCam", "version_app": null, "resolucion": "1280x720", "fps_objetivo": 60, "distancia_barra_m": null, "altura_m": null, "fecha_ultima_calibracion_escala": null},
-        "tags": ["CAM1.status.on", "CAM1.fps"]
+        "atributos": {
+          "modelo": null,
+          "app": "IP Webcam o DroidCam",
+          "version_app": null,
+          "resolucion": "1280x720",
+          "fps_objetivo": 60,
+          "distancia_barra_m": null,
+          "altura_m": null,
+          "fecha_ultima_calibracion_escala": null
+        },
+        "tags": [
+          "CAM1.status.on",
+          "CAM1.fps"
+        ],
+        "nota": "Fase 1: el simulador (gemelo.replay) genera la trayectoria y hace de sensor. Fase 2: móvil como cámara IP con los atributos de abajo."
       },
       {
         "id": "EST1.MRK1",
         "nombre": "Marcador de color en el centro del disco exterior",
         "tipo": "componente",
-        "atributos": {"color": "verde fluorescente", "diametro_mm": 50, "rango_hsv": [[40, 80, 80], [85, 255, 255]]}
+        "atributos": {
+          "color": "verde fluorescente",
+          "diametro_mm": 50,
+          "rango_hsv": [
+            [
+              40,
+              80,
+              80
+            ],
+            [
+              85,
+              255,
+              255
+            ]
+          ]
+        }
       }
     ]
+  },
+  "fuentes": {
+    "activo": "Jukic, Prnjak, Helms y McGuigan (2024), Physiological Reports 12(5) e15955, https://osf.io/5ejcp/",
+    "geometria": "assets/estacion.glb, generado por scripts/generar_glb.py"
   }
 }
