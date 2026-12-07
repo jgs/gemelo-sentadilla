@@ -63,7 +63,7 @@ flowchart TB
 | Simulador | `gemelo.replay`, `gemelo.sim` | Python | Generar la trayectoria de la barra con la velocidad real de cada repetición y pasarla por el conector; reinyectar sesiones del lago; publicar el RIR real aparte | REQ-0052, REQ-0063 |
 | Conector edge | `gemelo.vision.pipeline`, `reps` | Python (OpenCV en fase 2) | Detectar repeticiones y series, calcular velocidades, asignar Q y K, latido | REQ-0011 a REQ-0018 |
 | Bus | Mosquitto 2 | MQTT 3.1.1/5 | Publicación-suscripción entre servicios, QoS 1 para eventos; usuarios y ACL por rol | PLA-02, REQ-0056 |
-| Ingesta | `gemelo.ingest` | paho-mqtt, psycopg | Lago bruto antes de procesar; escritura en TimescaleDB con cola si la base cae | REQ-0020, REQ-0021, REQ-0023 |
+| Ingesta | `gemelo.ingest` | paho-mqtt, psycopg | Lago bruto antes de procesar; escritura en TimescaleDB con cola si la base cae; la cola se guarda en disco (`data/pendiente/`) y sobrevive a un reinicio de la ingesta | REQ-0020, REQ-0021, REQ-0023 |
 | Historian | TimescaleDB (PostgreSQL 16) | SQL | Series temporales de tags y eventos; vistas para Grafana | REQ-0021, REQ-0022 |
 | Calibración | `gemelo.calibrate` | numpy | Calibrar cada atleta con el día 1, elegir diseño en atletas de desarrollo, validar en atletas de prueba, generar informe | REQ-0030, REQ-0032, REQ-0039, REQ-0060 |
 | Servicio de modelos | `gemelo.models.service`, `session` | FastAPI, SSE | Ejecutar los modelos en vivo y publicar consejo, previsión, propuesta y alertas; API; vigilancia de componentes, registro de incidencias y usuarios por rol | REQ-0024, REQ-0035, REQ-0036, REQ-0040 a REQ-0049, REQ-0050, REQ-0053, REQ-0056, REQ-0061, REQ-0062 |

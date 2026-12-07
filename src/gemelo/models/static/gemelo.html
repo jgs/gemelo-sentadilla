@@ -64,6 +64,26 @@
   .alert { font-size:12px; padding:6px 8px; border-radius:6px; margin:4px 0; } .alert.aviso { background:#2b2209; } .alert.alarma { background:#2f1214; }
   #spark { width:260px; height:40px; vertical-align:middle; }
   a { color:var(--acc); }
+  .click { cursor:pointer; } .alert.click:hover { outline:1px solid var(--line); }
+  .instant { position:absolute; left:12px; top:12px; padding:6px 12px; border-radius:8px; font-weight:700; font-size:14px; border:1px solid var(--line); background:rgba(10,18,32,.92); display:flex; align-items:center; gap:8px; }
+  .instant:empty { display:none; }
+  .instant.live i { width:9px; height:9px; border-radius:50%; background:var(--bad); animation:pulse 1.4s infinite; }
+  .instant.hist { border-color:var(--warn); color:var(--warn); } .instant button { font-size:12px; padding:3px 8px; }
+  @keyframes pulse { 50% { opacity:.25; } }
+  .alist { display:none; position:absolute; right:12px; top:56px; width:min(420px, calc(100% - 24px)); max-height:70%; overflow:auto; z-index:5;
+           background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px; box-shadow:0 10px 30px rgba(0,0,0,.5); }
+  .alist.open { display:block; }
+  /* Móvil y ventanas estrechas: una sola columna, la escena primero y con altura propia */
+  @media (max-width: 900px) {
+    html, body { height:auto; }
+    body { display:flex; flex-direction:column; }
+    header { flex-wrap:wrap; height:auto; padding:8px 12px; gap:8px 12px; } .tabs { margin-left:0; } .grow { display:none; }
+    .kpi { text-align:left; }
+    main { order:1; height:62vh; min-height:340px; } .bottom { order:2; } .right { order:3; border-left:0; } aside { order:4; border-right:0; }
+    .legend { display:none; } .tl { flex-wrap:wrap; } .track { flex-basis:100%; order:5; } .tlinfo { min-width:0; }
+    #spark { width:200px; }
+    .instant { top:56px; font-size:13px; } .lab.dim { display:none; }
+  }
 </style>
 </head>
 <body>
@@ -73,7 +93,7 @@
   <div class="grow"></div>
   <div class="kpi">Atleta<b id="k-ath">–</b></div>
   <div class="kpi">Serie<b id="k-set">–</b></div>
-  <div class="kpi">Veredicto<b><span id="k-verdict" class="pill ok">En criterio</span></b></div>
+  <div class="kpi">Diagnóstico<b><span id="k-verdict" class="pill ok click" onclick="toggleAlerts()" title="Ver qué ocurrió y en qué serie">Sin alarmas</span></b></div>
   <div class="kpi">Sesión<b id="k-ses">–</b></div>
 </header>
 
@@ -86,6 +106,8 @@
 
 <main>
   <canvas id="scene"></canvas>
+  <div id="instant" class="instant live"></div>
+  <div id="alist" class="alist"></div>
   <div id="labels"></div>
   <div class="mode"><button id="b-labels" class="on" onclick="toggle('labels')">Etiquetas</button><button id="b-rot" class="on" onclick="toggle('rot')">Girar solo</button></div>
   <div class="legend" id="legend">Altura de la barra medida por el sensor (10 Hz) · color del atleta = consejo del gemelo · arrastra para girar</div>
@@ -113,6 +135,7 @@ let maq = null, catalog = {}, models = null, st = null, valid = null;
 let tagv = {};            // último valor de cada tag: {v, q, k, ts}
 let sets = {};            // n → {load, reps:[{v, advice, rir, tags}], truth}
 let alerts = [], sel = null, hidden = {}, opts = {labels: true, rot: true};
+let pendingLoad = null;
 let barY = 1.40, live = true, cursor = null, anim = null, yaw = -0.7, session = null, athlete = null;
 
 // ------------------------------------------------------------------ datos
@@ -131,7 +154,8 @@ async function refresh() {
   if (st.session !== session || st.athlete !== athlete) { sets = {}; alerts = []; }
   session = st.session; athlete = st.athlete;
   for (const s of st.sets || []) {
-    const S = sets[s.number] = sets[s.number] || {load: s.load, reps: [], truth: null};
+    const S = setOf(s.number);
+    if (s.load != null && !S.tags['BAR1.set.load']) S.tags['BAR1.set.load'] = {t: 'BAR1.set.load', v: s.load, q: 0, k: 0};
     S.load = s.load;
     const ad = Object.fromEntries(s.advice.map(a => [a.rep, a]));
     S.reps = s.vmeans.map((v, i) => ({...(S.reps[i] || {}), v, advice: ad[i + 1]?.action, rir: ad[i + 1]?.rir_estimate}));
@@ -148,25 +172,33 @@ function onMsg({topic, msg}) {
   (b.tags || []).forEach(setTag);
   switch (msg.type) {
     case 'position': { const y = b.tags?.[0]; if (y && y.q === 0 && live && !anim) barY = y.v; break; }
-    case 'input': if (b.athlete && b.athlete !== athlete) { athlete = b.athlete; sets = {}; alerts = []; tagv = {}; refresh(); } break;
+    case 'input':
+      if (b.tags?.some(t => t.t === 'BAR1.set.load')) pendingLoad = b.tags.find(t => t.t === 'BAR1.set.load');  // la carga se anuncia antes de la serie
+      if (b.athlete && b.athlete !== athlete) { athlete = b.athlete; sets = {}; alerts = []; tagv = {}; refresh(); } break;
     case 'set': {
-      const S = sets[b.set] = sets[b.set] || {reps: [], truth: null};
-      if (tagv['BAR1.set.load']) S.load = tagv['BAR1.set.load'].v;
+      const S = setOf(b.set), tg = tagsOf(b);
+      if (!S.tags['BAR1.set.load'] && pendingLoad) S.tags['BAR1.set.load'] = pendingLoad;
+      S.tags = {...S.tags, ...tg};
+      if (S.tags['BAR1.set.load']) S.load = S.tags['BAR1.set.load'].v;
       if (b.tags?.some(t => t.t === 'BAR1.set.state' && t.v !== 'in_set')) setTimeout(refresh, 400);
       break; }
-    case 'rep': {
-      const S = sets[b.set] = sets[b.set] || {reps: [], truth: null};
-      const tg = Object.fromEntries(b.tags.map(t => [t.t, t]));
-      S.reps[b.rep - 1] = {...(S.reps[b.rep - 1] || {}), v: tg['BAR1.rep.vmean']?.v, tags: tg};
+    case 'rep': {  // el consejo puede llegar antes que la repetición: se fusionan, no se pisan
+      const R = repOf(b.set, b.rep), tg = tagsOf(b);
+      R.v = tg['BAR1.rep.vmean']?.v; R.tags = {...R.tags, ...tg};
       break; }
     case 'advice':
-      if (b.rep > 0) { const S = sets[b.set]; if (S && S.reps[b.rep - 1]) Object.assign(S.reps[b.rep - 1], {advice: b.detail.action, rir: b.detail.rir_estimate}); }
+      if (b.rep > 0) { const R = repOf(b.set, b.rep); R.advice = b.detail?.action; R.rir = b.detail?.rir_estimate; R.tags = {...R.tags, ...tagsOf(b)}; }
+      else if (b.set) { const S = setOf(b.set); S.tags = {...S.tags, ...tagsOf(b)}; }
       break;
     case 'truth': if (sets[b.set]) sets[b.set].truth = b; break;
     case 'alert': alerts.push(b); break;
+    default: if (b.set && b.tags && msg.type !== 'heartbeat') { const S = setOf(b.set); S.tags = {...S.tags, ...tagsOf(b)}; }
   }
   if (['rep', 'advice', 'set', 'alert', 'truth'].includes(msg.type)) { header(); drawTimeline(); drawTree(); inspect(); }
 }
+function setOf(n) { return sets[n] = sets[n] || {reps: [], truth: null, tags: {}}; }
+function repOf(n, r) { const S = setOf(n); return S.reps[r - 1] = S.reps[r - 1] || {}; }
+function tagsOf(b) { return Object.fromEntries((b.tags || []).map(t => [t.t, t])); }
 function lastRep() {
   const ns = Object.keys(sets).map(Number).sort((a, b) => a - b);
   for (let i = ns.length - 1; i >= 0; i--) { const r = sets[ns[i]].reps; if (r.length) return [ns[i], r.length]; }
@@ -177,6 +209,13 @@ function current() {  // repetición que se muestra: la del cursor o la última
   if (!c) return null;
   const S = sets[c[0]]; return S ? {set: c[0], rep: c[1], S, R: S.reps[c[1] - 1] || {}} : null;
 }
+// Valor de un tag en el instante mostrado: en vivo, el último; en el histórico, solo el de esa repetición o
+// esa serie (nunca el de otra serie que esté entrando a la vez).
+function tagAt(t, c = current()) {
+  if (live) return {x: tagv[t], src: null};
+  const h = c?.R.tags?.[t], s = c?.S.tags?.[t];
+  return h ? {x: h, src: `rep. ${c.rep}`} : s ? {x: s, src: `serie ${c.set}`} : {x: null, src: 'no registrado'};
+}
 
 // ------------------------------------------------------------------ cabecera, árbol, inspector
 function elementAlerts(id) { return id === 'EST1.BAR1' ? alerts : id === 'EST1.ATL1' ? alerts.filter(a => a.mode === 'DOLOR') : []; }
@@ -186,8 +225,21 @@ function header() {
   $('k-ses').textContent = session ? session.replace(/^(\w+)-D(\d)-.*/, '$1 · día $2') : '–';
   const nA = alerts.filter(a => a.severity === 'alarma').length, nW = alerts.length - nA;
   const p = $('k-verdict');
-  p.className = 'pill ' + (nA ? 'bad' : nW ? 'warn' : 'ok');
-  p.textContent = nA ? `Fuera de criterio: ${nA}` : nW ? `Avisos: ${nW}` : 'En criterio';
+  p.className = 'pill click ' + (nA ? 'bad' : nW ? 'warn' : 'ok');
+  p.textContent = nA ? `${nA} alarma${nA > 1 ? 's' : ''} en la sesión` : nW ? `${nW} aviso${nW > 1 ? 's' : ''} en la sesión` : 'Sin alarmas';
+  if ($('alist').classList.contains('open')) drawAlerts();
+  const it = $('instant');
+  it.className = 'instant ' + (live ? 'live' : 'hist');
+  it.innerHTML = c ? (live ? `<i></i>En vivo · serie ${c.set} · rep. ${c.rep}` : `Histórico · serie ${c.set} · rep. ${c.rep} <button onclick="goLive()">Volver a en vivo</button>`)
+                   : (live ? '<i></i>En vivo · esperando la primera repetición' : '');
+}
+function toggleAlerts() { $('alist').classList.toggle('open'); drawAlerts(); }
+function drawAlerts() {  // qué ocurrió y en qué serie; pulsar una lleva a esa repetición
+  const by = {}; alerts.forEach(a => (by[a.set] = by[a.set] || []).push(a));
+  $('alist').innerHTML = `<h3>Alarmas y avisos de la sesión</h3>` + (Object.keys(by).sort((a, b) => a - b).map(n => `<div class="sec">Serie ${n}</div>` +
+    by[n].map(a => `<div class="alert ${a.severity} click" onclick="seek(${a.set}, ${a.rep || sets[a.set]?.reps.length || 1}); toggleAlerts()">
+      <b>${a.severity === 'alarma' ? 'Alarma' : 'Aviso'}</b>${a.rep ? ' · rep. ' + a.rep : ''}: ${a.message}</div>`).join('')).join('') || '<p style="color:var(--quiet)">Sin alarmas ni avisos.</p>')
+    + `<p class="calc" style="margin:8px 0 0">El color del atleta es el consejo de la repetición (seguir o parar); las alarmas son del diagnóstico de la serie (MOD-003).</p>`;
 }
 function nodes(n, d = 0, out = []) { out.push({n, d}); (n.hijos || []).forEach(h => nodes(h, d + 1, out)); return out; }
 function key(id) { return id.split('.')[1] || 'EST1'; }
@@ -207,11 +259,11 @@ function select(id) { sel = sel === id ? null : id; drawTree(); inspect(); }
 function findNode(id) { return nodes(maq.raiz).find(x => x.n.id === id)?.n; }
 function age(ts) { return ts ? `${Math.round((Date.now() - ts) / 1000)} s` : '–'; }
 function tagRows(list) {
-  const cur = live ? null : current();  // en una repetición pasada, sus propios valores
-  return `<table><tr><th>Tag</th><th>Valor</th><th>Q</th><th>K</th><th>${cur ? 'Origen' : 'Edad'}</th></tr>${list.map(t => {
-    const h = cur?.R.tags?.[t], x = h || tagv[t], c = catalog[t] || {};
+  const cur = current();  // en una repetición pasada, solo sus propios valores
+  return `<table><tr><th>Tag</th><th>Valor</th><th>Q</th><th>K</th><th>${live ? 'Edad' : 'Origen'}</th></tr>${list.map(t => {
+    const {x, src} = tagAt(t, cur), c = catalog[t] || {};
     return `<tr title="${c.descripcion || ''}"><td>${t}</td><td>${x ? (typeof x.v === 'number' ? fmt(x.v, Math.abs(x.v) >= 10 ? 1 : 2) : x.v) + ' ' + (c.unidad && c.unidad !== '-' ? c.unidad : '') : '–'}</td>
-      <td class="q${x ? x.q : ''}">${x ? x.q : '–'}</td><td>${x ? x.k : '–'}</td><td>${h ? `rep. ${cur.rep}` : x ? age(x.ts) : '–'}</td></tr>`; }).join('')}</table>`;
+      <td class="q${x ? x.q : ''}">${x ? x.q : '–'}</td><td>${x ? x.k : '–'}</td><td>${src || (x ? age(x.ts) : '–')}</td></tr>`; }).join('')}</table>`;
 }
 function inspect() {
   if (!maq) return;
@@ -220,7 +272,7 @@ function inspect() {
     const t = valid;
     $('insp').innerHTML = `<h3>Inspector · sin selección</h3>
       <div class="insp-title">Estación de sentadilla</div><div class="insp-sub">Activo: atleta del estudio de Jukic et al. (2024) reproducido por el simulador</div>
-      <span class="pill ${alerts.some(a => a.severity === 'alarma') ? 'bad' : 'ok'}">${alerts.some(a => a.severity === 'alarma') ? 'Fuera de criterio' : 'En criterio'}</span>
+      <span class="pill ${alerts.some(a => a.severity === 'alarma') ? 'bad' : alerts.length ? 'warn' : 'ok'}">${alerts.some(a => a.severity === 'alarma') ? 'Con alarmas' : alerts.length ? 'Con avisos' : 'Sin alarmas'}</span>
       <div class="sec">Atleta</div><div class="kv"><span>ID</span><span>${athlete || '–'}</span><span>1RM calibrado</span><span>${fmt(st?.one_rm_kg, 0)} kg</span>
         <span>1RM hoy (MOD-001)</span><span>${st?.e1rm_today ? fmt(st.e1rm_today, 0) + ' kg' : '–'}</span><span>MVT</span><span>${fmt(st?.mvt, 2)} m/s</span>
         <span>Error cerca del fallo</span><span>${t ? fmt(t.rir_mae_near, 1) + ' rep.' : '–'}</span></div>
@@ -239,7 +291,7 @@ function inspect() {
     return `<div class="kv"><span><b>${id}</b></span><span>v${m.version} · ${m.tipo}</span>${pick.map(([a, v]) => `<span>${a}</span><span>${fmt(v, Math.abs(v) >= 10 ? 1 : 3)}</span>`).join('')}</div>`;
   }).join('');
   $('insp').innerHTML = `<h3>Inspector · ${n.id}</h3><div class="insp-title">${n.nombre}</div><div class="insp-sub">${n.tipo || ''}${n.nota ? ' · ' + n.nota : ''}</div>
-    <span class="pill ${al.some(a => a.severity === 'alarma') ? 'bad' : al.length ? 'warn' : 'ok'}">${al.some(a => a.severity === 'alarma') ? 'Fuera de criterio' : al.length ? 'Con avisos' : 'En criterio'}</span>
+    <span class="pill ${al.some(a => a.severity === 'alarma') ? 'bad' : al.length ? 'warn' : 'ok'}">${al.some(a => a.severity === 'alarma') ? 'Con alarmas' : al.length ? 'Con avisos' : 'Sin alarmas'}</span>
     ${attrs ? `<div class="sec">Atributos (maqueta)</div><div class="kv">${attrs}</div>` : ''}
     ${n.geometria ? `<div class="kv"><span>Geometría</span><span>${n.geometria.fichero} · nodo ${n.geometria.nodo}</span></div>` : ''}
     ${(n.tags || []).length ? `<div class="sec">Tags vinculados</div>${tagRows(n.tags)}` : ''}
@@ -263,7 +315,7 @@ function drawTimeline() {
     const vl = v.length > 1 ? 100 * (Math.max(...v) - v[v.length - 1]) / Math.max(...v) : null;
     $('strip').innerHTML = `<span>Velocidad de la serie <canvas id="spark" width="520" height="80"></canvas></span>
       <span>Pérdida de velocidad <b>${fmt(vl, 0)} %</b></span><span>Carga <b>${fmt(S.load, 1)} kg</b></span>
-      <span>Previsión hasta el fallo <b>${tagv['GD.BAR1.capacity.forecast'] ? fmt(tagv['GD.BAR1.capacity.forecast'].v, 0) : '–'}</b></span>
+      <span>Previsión hasta el fallo <b>${(f => f ? fmt(f.v, 0) : '–')(tagAt('GD.BAR1.capacity.forecast', c).x)}</b></span>
       <span>Sensor <b>${tagv['CAM1.fps'] ? fmt(tagv['CAM1.fps'].v, 0) + ' fps' : '–'}</b></span>`;
     spark(S, c.rep);
   }

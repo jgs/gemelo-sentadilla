@@ -66,11 +66,12 @@ y para revisar una serie, no para entrenar (en la serie se mira el panel, 4.1).
 
 | Zona | Qué muestra |
 |---|---|
-| Cabecera | Atleta y 1RM, serie y carga, veredicto del diagnóstico (MOD-003) y sesión |
+| Cabecera | Atleta y 1RM, serie y carga, sesión y diagnóstico: «N alarmas en la sesión». Al pulsarlo se listan las alarmas y avisos por serie, y cada una lleva a su repetición. Se separa a propósito del color del atleta, que es el consejo de la repetición |
+| Instante | Encima de la escena: «En vivo · serie 2 · rep. 3» o «Histórico · serie 1 · rep. 3», con botón para volver |
 | Explorador | Árbol de la maqueta (`GET /maqueta`) con buscador, número de tags y alarmas por elemento, y un ojo para ocultar cada uno en la escena |
 | Escena 3D | Rack con barras de seguridad, atleta, barra con los discos que forman la carga, marcador y sensor. La altura de la barra es la medida (10 Hz); la postura del atleta se deduce de ella. El color del atleta es el consejo (verde seguir, rojo parar). Etiquetas flotantes con velocidad, reserva estimada y real, carga y fps del sensor |
 | Inspector | Sin selección: resumen del atleta, instante y alertas. Con un elemento: atributos de la maqueta, geometría, tags vinculados con valor, Q, K y antigüedad (catálogo `GET /tags`), modelos que lo usan y sus alertas |
-| Línea de tiempo | Una marca por repetición, coloreada por el consejo. Al elegir una, el inspector muestra los valores de esa repetición y la escena la reproduce (bajada a 0,5 m/s, subida a su velocidad media real). **En vivo** vuelve al instante actual |
+| Línea de tiempo | Una marca por repetición, coloreada por el consejo. Al elegir una, el inspector muestra los valores de esa repetición y la escena la reproduce (bajada a 0,5 m/s, subida a su velocidad media real). **En vivo** vuelve al instante actual. En el histórico, cada tag muestra solo su valor en esa repetición o en esa serie («Origen»), nunca el de la serie que esté entrando, y «no registrado» si no lo hay |
 
 Se dibuja en `canvas` sin librerías, como la tarjeta 3D del panel (DD-11). La postura es ilustrativa: el gemelo
 no mide el cuerpo del atleta (eso sería la fase 2 con cámara, REQ-0012).

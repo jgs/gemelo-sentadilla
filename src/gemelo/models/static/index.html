@@ -130,14 +130,15 @@
 <script>
 const $ = id => document.getElementById(id);
 const fmt = (v, d=2) => v == null ? '–' : Number(v).toFixed(d).replace('.', ',');
-let restStart = null, blind = false, endedSets = {}, curSession = null, curAth = null;
+let restStart = null, blind = localStorage.getItem('gemelo.blind') === '1', endedSets = {}, curSession = null, curAth = null;
 setInterval(() => { if (restStart) { const t = Math.round((Date.now() - restStart) / 1000); $('rest').textContent = `descanso ${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; } }, 1000);
 let curSet = null, lastEnded = null, reps = {}, advice = {}, truth = {}, perceived = {}, revealed = {}, pain = 0, lastHb = 0, voice = true, spoken = {}, valid = null,
     byLoad = null, curPct = null, e1rmToday = null, oneRm = null, barY = 0, yaw = -0.55, inventory = [], plates = [], missing = 0;
 
 async function post(body) {
   const r = await fetch('/input', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
-  $('sent').textContent = r.ok ? 'Registrado ' + new Date().toLocaleTimeString('es-ES') : 'No registrado: ' + (await r.json()).detail;
+  $('sent').textContent = r.ok ? 'Registrado ' + new Date().toLocaleTimeString('es-ES') : 'No registrado: ' + ((await r.json().catch(() => ({}))).detail || r.status);
+  return r.ok;
 }
 // Confianza según la carga (validación en atletas de prueba, por carga) y cercanía al fallo.
 function confidence() {
@@ -163,7 +164,8 @@ function say(text) {
 }
 function sendStop(id = 'in-stop2') {
   const v = parseInt($(id).value); if (!v || !lastEnded) return;
-  perceived[lastEnded] = v; revealed[lastEnded] = true; post({set: lastEnded, stop_perceived: v}); draw();
+  const n = lastEnded;  // solo se revela si el gemelo registró la respuesta (si no, sigue a ciegas)
+  post({set: n, stop_perceived: v}).then(ok => { if (ok) { perceived[n] = v; revealed[n] = true; } draw(); });
 }
 function reveal() { revealed[curSet] = true; draw(); }
 function sendPre() { post({load: parseFloat($('in-load').value), goal_reps: parseInt($('in-reps').value)}); }
@@ -335,7 +337,9 @@ function follow(session, athlete) {
   if (session) curSession = session;
   if (athlete) curAth = athlete;
 }
-function toggleBlind() { blind = !blind; $('blind').textContent = 'A ciegas: ' + (blind ? 'sí' : 'no'); $('blind').classList.toggle('on', blind); draw(); }
+function showBlind() { $('blind').textContent = 'A ciegas: ' + (blind ? 'sí' : 'no'); $('blind').classList.toggle('on', blind); }
+function toggleBlind() { blind = !blind; localStorage.setItem('gemelo.blind', blind ? '1' : '0'); showBlind(); draw(); }
+showBlind();  // el modo a ciegas sobrevive a una recarga (no destapa la respuesta pendiente)
 function onMsg({topic, msg}) {
   const b = msg.body || msg;
   if (topic === 'state') {
@@ -345,7 +349,7 @@ function onMsg({topic, msg}) {
     showRec(msg.last_recommendation);
     if (msg.last_forecast) showForecast(msg.last_forecast);
     valid = msg.validation;
-    for (const s of msg.sets || []) { reps[s.number] = s.vmeans.map(v => ({v})); advice[s.number] = Object.fromEntries(s.advice.map(a => [a.rep, a])); curSet = s.number; $('cur-load').textContent = fmt(s.load, 1); if (s.load && oneRm) { curPct = s.load / oneRm; loadPlates(s.load); } $('set-n').textContent = '#' + s.number; if (s.vloss) { endedSets[s.number] = true; if (!blind) revealed[s.number] = true; } if (s.stop_perceived) { perceived[s.number] = s.stop_perceived; revealed[s.number] = true; } }
+    for (const s of msg.sets || []) { reps[s.number] = s.vmeans.map(v => ({v})); advice[s.number] = Object.fromEntries(s.advice.map(a => [a.rep, a])); curSet = s.number; $('cur-load').textContent = fmt(s.load, 1); if (s.load && oneRm) { curPct = s.load / oneRm; loadPlates(s.load); } $('set-n').textContent = '#' + s.number; if (s.vloss) { endedSets[s.number] = true; lastEnded = s.number; if (!blind) revealed[s.number] = true; } if (s.stop_perceived) { perceived[s.number] = s.stop_perceived; revealed[s.number] = true; } }
     Object.assign(truth, msg.truth || {});
     (msg.alerts || []).forEach(addAlert); draw(); return;
   }

@@ -32,6 +32,12 @@ def lake_dir() -> Path:
     return d
 
 
+def spool_path() -> Path:
+    d = Path(os.environ.get("GEMELO_SPOOL_DIR", lake_dir().parent / "pendiente"))
+    d.mkdir(parents=True, exist_ok=True)
+    return d / "pendiente_bd.jsonl"
+
+
 class Lake:
     """Ficheros JSON Lines diarios, solo se añade (append-only)."""
 
@@ -64,10 +70,39 @@ def rows_for(msg: dict[str, Any]) -> tuple[list[tuple], tuple | None]:
 
 
 class Store:
-    def __init__(self, dsn: str) -> None:
+    """Escritura en TimescaleDB con cola persistente.
+
+    Lo que no se puede escribir queda en ``pending`` y también en un fichero de cola en disco
+    (``pendiente_bd.jsonl``), de modo que un reinicio de la ingesta durante una caída de la base de datos
+    no pierde los envíos pendientes: al arrancar se recarga la cola y se vuelca en cuanto la base responde.
+    """
+
+    def __init__(self, dsn: str, spool: Path | None = None) -> None:
         self.dsn = dsn
         self.conn: psycopg.Connection | None = None
         self.pending: deque[dict] = deque(maxlen=200_000)
+        self.spool = spool or spool_path()
+        if self.spool.exists():
+            with open(self.spool, encoding="utf-8") as f:
+                for line in f:
+                    line = line.strip()
+                    if line:
+                        try:
+                            self.pending.append(json.loads(line))
+                        except json.JSONDecodeError:  # última línea cortada por un apagado brusco
+                            log.warning("Línea dañada en la cola pendiente; se descarta")
+            log.info("Recuperados %d mensajes pendientes de %s", len(self.pending), self.spool)
+
+    def _rewrite_spool(self) -> None:
+        tmp = self.spool.with_suffix(".tmp")
+        with open(tmp, "w", encoding="utf-8") as f:
+            for m in self.pending:
+                f.write(json.dumps(m, ensure_ascii=False) + "\n")
+        os.replace(tmp, self.spool)
+
+    def _append_spool(self, msg: dict) -> None:
+        with open(self.spool, "a", encoding="utf-8") as f:
+            f.write(json.dumps(msg, ensure_ascii=False) + "\n")
 
     def _connect(self) -> bool:
         if self.conn is not None and not self.conn.closed:
@@ -83,12 +118,19 @@ class Store:
 
     def write(self, msg: dict[str, Any]) -> None:
         self.pending.append(msg)
-        self.flush()
+        popped = self.flush()
+        if self.pending and not popped:  # la base no respondió: el mensaje nuevo también va a la cola en disco
+            if self.spool.exists() and len(self.pending) > 1:
+                self._append_spool(msg)
+            else:
+                self._rewrite_spool()
 
-    def flush(self) -> None:
+    def flush(self) -> int:
+        """Vuelca lo pendiente; devuelve cuántos mensajes se escribieron."""
         if not self.pending or not self._connect():
-            return
+            return 0
         assert self.conn is not None
+        popped = 0
         try:
             with self.conn.cursor() as cur:
                 while self.pending:
@@ -101,12 +143,18 @@ class Store:
                     if event:
                         cur.execute("INSERT INTO events (ts, session, set_n, type, body) VALUES (%s,%s,%s,%s,%s)", event)
                     self.pending.popleft()
+                    popped += 1
         except psycopg.Error as e:
             log.warning("Fallo escribiendo en TimescaleDB (%s); %d mensajes pendientes", e, len(self.pending))
             try:
                 self.conn.close()
             finally:
                 self.conn = None
+        if not self.pending:
+            self.spool.unlink(missing_ok=True)
+        elif popped:
+            self._rewrite_spool()
+        return popped
 
 
 def main() -> None:

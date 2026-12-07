@@ -17,7 +17,7 @@ def test_incidents_logged_on_transitions(tmp_path):
     m.check()  # sin cambio: no se repite
     bus["ok"] = True
     m.check()
-    lines = [json.loads(x) for x in (tmp_path / "inc.jsonl").read_text().splitlines()]
+    lines = [json.loads(x) for x in (tmp_path / "inc.jsonl").read_text(encoding="utf-8").splitlines()]
     assert [(x["component"], x["event"]) for x in lines] == [("bus", "caído"), ("bus", "recuperado")]
     assert all(x["ts"].endswith("Z") for x in lines)
     assert len(Monitor(path=tmp_path / "inc.jsonl").recent) == 2  # sobrevive a un reinicio
