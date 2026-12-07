@@ -1,0 +1,4 @@
+# Scripts y configuración que leen contenedores Linux: siempre con saltos de línea LF
+*.sh text eol=lf
+infra/** text eol=lf
+*.yml text eol=lf

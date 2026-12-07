@@ -25,7 +25,8 @@ services:
     image: eclipse-mosquitto:2
     restart: unless-stopped
     ports: ["1883:1883"]
-    entrypoint: ["/bin/sh", "/mosquitto/config-ro/entrypoint.sh"]
+    # tr quita los \r que Git en Windows puede añadir a los ficheros de texto (CRLF)
+    entrypoint: ["/bin/sh", "-c", "tr -d '\\r' < /mosquitto/config-ro/entrypoint.sh > /tmp/entrypoint.sh && exec sh /tmp/entrypoint.sh"]
     environment:
       MQTT_PASSWORD_OPERADOR: ${MQTT_PASSWORD_OPERADOR:-operador}
       MQTT_PASSWORD_OBSERVADOR: ${MQTT_PASSWORD_OBSERVADOR:-observador}
@@ -34,7 +35,7 @@ services:
       - ./infra/mosquitto:/mosquitto/config-ro:ro
       - mosquitto-data:/mosquitto/data
     healthcheck:
-      test: ["CMD-SHELL", "mosquitto_sub -u administrador -P \"$$MQTT_PASSWORD_ADMINISTRADOR\" -t '$$SYS/broker/version' -C 1 -W 3"]
+      test: ["CMD-SHELL", "mosquitto_sub -u administrador -P \"$${MQTT_PASSWORD_ADMINISTRADOR:-administrador}\" -t '$$SYS/broker/version' -C 1 -W 3"]
       interval: 10s
       retries: 5
     logging: *logging

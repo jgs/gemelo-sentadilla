@@ -2,7 +2,7 @@
 # Genera el fichero de contraseñas del broker a partir de las variables de entorno y arranca Mosquitto.
 set -e
 mkdir -p /mosquitto/config
-cp /mosquitto/config-ro/mosquitto.conf /mosquitto/config-ro/acl /mosquitto/config/
+for f in mosquitto.conf acl; do tr -d '\r' < "/mosquitto/config-ro/$f" > "/mosquitto/config/$f"; done  # sin CRLF de Windows
 : > /mosquitto/config/passwd
 for role in operador observador administrador; do
   var="MQTT_PASSWORD_$(echo "$role" | tr a-z A-Z)"
