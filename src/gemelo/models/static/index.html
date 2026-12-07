@@ -12,7 +12,7 @@
   header h1 { font-size:18px; margin:0; }
   .status span { margin-left:12px; font-size:13px; color:var(--quiet); }
   .dot { display:inline-block; width:9px; height:9px; border-radius:50%; background:var(--bad); margin-right:4px; }
-  .dot.ok { background:var(--acc); }
+  .dot.ok { background:var(--acc); } .dot.idle { background:#5b6270; }
   main { display:grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap:16px; padding:16px; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; }
   .card.wide { grid-column: 1 / -1; }
@@ -213,9 +213,9 @@ async function refreshState() {
 async function refreshHealth() {
   try {
     const h = await (await fetch('/health')).json(), c = h.components;
-    const dot = (id, ok) => $(id).querySelector('.dot').classList.toggle('ok', ok === true);
+    const dot = (id, ok) => { const d = $(id).querySelector('.dot'); d.classList.toggle('ok', ok === true); d.classList.toggle('idle', ok == null); };
     dot('st-cam', c.sensor.ok); dot('st-mq', c.bus.ok); dot('st-db', c.db.ok);
-    $('hb-age').textContent = c.sensor.last_heartbeat_age_s != null ? `(${fmt(c.sensor.last_heartbeat_age_s, 0)} s)` : '(sin latido)';
+    $('hb-age').textContent = c.sensor.last_heartbeat_age_s != null ? `(${fmt(c.sensor.last_heartbeat_age_s, 0)} s)` : '(esperando simulación)';
     $('st-clk').textContent = h.clock.offset_ms_p95 != null ? `reloj ${fmt(h.clock.offset_ms_p95, 0)} ms` : '';
   } catch (e) {}
   const r = await fetch('/incidents');
