@@ -59,13 +59,29 @@ Una sola página, pensada para verse a 2–3 m en una pantalla o un portátil ju
 | Incidencias | Últimas caídas y recuperaciones (solo administrador) | S8 |
 | ¿Cuánto acierta? | Resultados de la validación con atletas no vistos frente a la regla del 20 % | — |
 
-### 4.2 Grafana (`http://localhost:3000`)
+### 4.2 Vista del gemelo (`http://localhost:8000/gemelo`)
+
+La misma información que el panel, ordenada como la maqueta y no como la decisión. Sirve para explicar el gemelo
+y para revisar una serie, no para entrenar (en la serie se mira el panel, 4.1).
+
+| Zona | Qué muestra |
+|---|---|
+| Cabecera | Atleta y 1RM, serie y carga, veredicto del diagnóstico (MOD-003) y sesión |
+| Explorador | Árbol de la maqueta (`GET /maqueta`) con buscador, número de tags y alarmas por elemento, y un ojo para ocultar cada uno en la escena |
+| Escena 3D | Rack con barras de seguridad, atleta, barra con los discos que forman la carga, marcador y sensor. La altura de la barra es la medida (10 Hz); la postura del atleta se deduce de ella. El color del atleta es el consejo (verde seguir, rojo parar). Etiquetas flotantes con velocidad, reserva estimada y real, carga y fps del sensor |
+| Inspector | Sin selección: resumen del atleta, instante y alertas. Con un elemento: atributos de la maqueta, geometría, tags vinculados con valor, Q, K y antigüedad (catálogo `GET /tags`), modelos que lo usan y sus alertas |
+| Línea de tiempo | Una marca por repetición, coloreada por el consejo. Al elegir una, el inspector muestra los valores de esa repetición y la escena la reproduce (bajada a 0,5 m/s, subida a su velocidad media real). **En vivo** vuelve al instante actual |
+
+Se dibuja en `canvas` sin librerías, como la tarjeta 3D del panel (DD-11). La postura es ilustrativa: el gemelo
+no mide el cuerpo del atleta (eso sería la fase 2 con cámara, REQ-0012).
+
+### 4.3 Grafana (`http://localhost:3000`)
 
 Para mirar después, no durante la serie: velocidad media por repetición, pérdida de velocidad por serie, RIR
 estimado frente al real, recomendaciones y alertas, muestras por segundo del sensor y altura de la barra en
 directo. Lectura anónima; la edición necesita el usuario de Grafana.
 
-### 4.3 API
+### 4.4 API
 
 Todo lo que muestra el panel sale de la API documentada en `05_Interfaces.md` (sección 5.3) y en
 `/docs` (OpenAPI). Cualquier otra interfaz (una app de móvil, un reloj) podría construirse sobre ella.

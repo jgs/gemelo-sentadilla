@@ -147,6 +147,8 @@ Las contraseñas por defecto son el nombre del rol y valen solo para el laborato
 | `GET /health` | Estado de sensor (antigüedad del latido), bus, base de datos y modelos; deriva de reloj medida (REQ-0024, REQ-0050). Sin autenticación |
 | `GET /incidents` | Últimas incidencias del registro centralizado (REQ-0053). Solo administrador |
 | `GET /maqueta` | Configuración de la maqueta (barra y discos) para la vista 3D (REQ-0048) |
+| `GET /tags` | Catálogo de tags (`config/tags.json`): unidad, descripción y códigos Q/K |
+| `GET /gemelo` | Vista del gemelo: explorador de la maqueta, escena 3D, inspector y línea de tiempo (`04_Servicios_e_IHM.md`, 4.2) |
 | `GET /whoami` | Rol del usuario autenticado |
 | `POST /input` | Entradas del usuario (`athlete`, `load`, `goal_reps`, `pain`, `decision`, `stop_perceived`: repetición en la que el usuario habría parado, tag `ATL1.set.stop_perceived`, REQ-0065); se publican en `gd/est1/input` |
 | `POST /demo` | Lanza el simulador desde el panel con `{"athlete", "day", "speed"}`; 409 si ya hay una simulación o falta el conjunto |

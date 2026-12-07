@@ -316,6 +316,20 @@ async def events() -> StreamingResponse:
     return StreamingResponse(gen(), media_type="text/event-stream")
 
 
+@app.get("/tags")
+def tags() -> dict:
+    """Catálogo de tags (nombre, unidad, rango, elemento de la maqueta) y códigos de calidad Q y K."""
+    from gemelo.tags import config_dir
+
+    return json.loads((config_dir() / "tags.json").read_text(encoding="utf-8"))
+
+
+@app.get("/gemelo")
+def gemelo_view() -> FileResponse:
+    """Vista del gemelo: explorador de la maqueta, escena 3D con valores en vivo, inspector y línea de tiempo."""
+    return FileResponse(STATIC / "gemelo.html")
+
+
 @app.get("/")
 def index() -> FileResponse:
     f = STATIC / "index.html"

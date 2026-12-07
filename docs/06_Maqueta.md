@@ -65,3 +65,7 @@ discos, con sus diámetros y colores, a la altura que mide el sensor (`BAR1.posi
 en un `canvas` con una proyección propia, sin librerías, para que el panel funcione sin Internet (DD-11); por
 eso no lee el `.glb`, sino los mismos datos de la maqueta con los que se genera. Si la carga no se puede formar
 con el inventario, lo dice: es la maqueta comprobando la configuración, no solo dibujándola.
+
+Vista del gemelo (`/gemelo`): recorre la jerarquía de la maqueta como un explorador y dibuja la estación completa
+(rack, atleta, barra, discos, marcador y sensor). Seleccionar un elemento en el árbol lo resalta en la escena y
+muestra sus atributos y tags vinculados; así se ve que cada dato del gemelo cuelga de un elemento de la maqueta.

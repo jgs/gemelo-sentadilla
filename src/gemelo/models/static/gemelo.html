@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gemelo · Estación de sentadilla</title>
+<style>
+  :root { --bg:#0b1220; --panel:#111a2b; --panel2:#16213a; --line:#22304d; --ink:#e6ecf7; --quiet:#8d9ab3; --acc:#3fb7f0;
+          --ok:#4cc38a; --warn:#f0b429; --bad:#ef5350; --truth:#7aa7ff; }
+  * { box-sizing:border-box; }
+  html, body { height:100%; margin:0; }
+  body { font:14px/1.4 system-ui, sans-serif; background:var(--bg); color:var(--ink); display:grid;
+         grid-template-rows:48px 1fr auto; grid-template-columns:280px 1fr 320px; grid-template-areas:"top top top" "left main right" "bottom bottom bottom"; }
+  header { grid-area:top; display:flex; align-items:center; gap:14px; padding:0 14px; background:#0e1627; border-bottom:1px solid var(--line); }
+  header .title b { font-size:15px; } header .title small { display:block; color:var(--quiet); font-size:11px; }
+  .tabs { display:flex; gap:2px; margin-left:12px; }
+  .tabs a, .tabs span { padding:6px 12px; border-radius:6px; color:var(--quiet); text-decoration:none; font-size:13px; }
+  .tabs .on { background:#1c64b8; color:#fff; }
+  .grow { flex:1; }
+  .kpi { text-align:right; font-size:11px; color:var(--quiet); text-transform:uppercase; letter-spacing:.04em; }
+  .kpi b { display:block; font-size:14px; color:var(--ink); text-transform:none; letter-spacing:0; }
+  .pill { padding:4px 10px; border-radius:6px; font-size:12px; font-weight:600; border:1px solid; }
+  .pill.ok { color:var(--ok); border-color:#235c42; background:#0f2a1f; } .pill.warn { color:var(--warn); border-color:#6a5216; background:#2b2209; }
+  .pill.bad { color:#ff8a87; border-color:#7a2a2a; background:#2f1214; }
+  aside, .right { background:var(--panel); border-right:1px solid var(--line); overflow:auto; }
+  .right { grid-area:right; border-right:0; border-left:1px solid var(--line); padding:14px; }
+  aside { grid-area:left; padding:12px; }
+  h3 { font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--quiet); margin:0 0 10px; }
+  input.search { width:100%; background:#0c1424; border:1px solid var(--line); color:var(--ink); border-radius:6px; padding:7px 9px; margin-bottom:10px; }
+  .node { display:flex; align-items:center; gap:6px; padding:5px 6px; border-radius:6px; cursor:pointer; }
+  .node:hover { background:var(--panel2); } .node.sel { background:#1b3156; }
+  .node .sw { width:9px; height:9px; border-radius:2px; flex:none; }
+  .node .name { flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .badge { min-width:20px; text-align:center; font-size:11px; padding:0 5px; border-radius:4px; border:1px solid var(--line); color:var(--quiet); }
+  .badge.bad { color:#ff8a87; border-color:#7a2a2a; } .badge.warn { color:var(--warn); border-color:#6a5216; }
+  .eye { opacity:.7; font-size:12px; width:18px; text-align:center; } .eye.off { opacity:.25; }
+  .calc { font-size:11px; color:var(--quiet); margin:0 0 6px 21px; }
+  main { grid-area:main; position:relative; overflow:hidden; }
+  canvas#scene { width:100%; height:100%; display:block; cursor:grab; }
+  .lab { position:absolute; transform:translate(-50%, -100%); background:rgba(10,18,32,.9); border:1px solid var(--line); border-radius:6px;
+         padding:3px 8px; font-size:12px; white-space:nowrap; pointer-events:none; }
+  .lab b { font-size:13px; } .lab.parar { border-color:var(--bad); } .lab.seguir { border-color:var(--ok); } .lab.dim { opacity:.45; }
+  .legend { position:absolute; left:12px; bottom:12px; background:rgba(10,18,32,.9); border:1px solid var(--line); border-radius:8px; padding:8px 10px; font-size:12px; color:var(--quiet); max-width:420px; }
+  .mode { position:absolute; right:12px; top:12px; display:flex; gap:6px; }
+  button { background:#1a2540; color:var(--ink); border:1px solid var(--line); border-radius:6px; padding:6px 10px; font-size:13px; cursor:pointer; }
+  button.on { background:#1c64b8; border-color:#1c64b8; }
+  .bottom { grid-area:bottom; background:#0e1627; border-top:1px solid var(--line); padding:10px 14px; }
+  .tl { display:flex; align-items:center; gap:10px; }
+  .track { flex:1; position:relative; height:34px; }
+  .ticks { position:absolute; inset:8px 0 auto 0; height:18px; display:flex; gap:2px; }
+  .tick { flex:1; border-radius:2px; cursor:pointer; position:relative; }
+  .tick.seguir { background:#2f7d57; } .tick.parar { background:#a83b39; } .tick.none { background:#3b4660; } .tick.sel { outline:2px solid #fff; }
+  .tick.gap { flex:.6; background:transparent; cursor:default; }
+  .tlinfo { min-width:230px; font-size:13px; } .tlinfo small { color:var(--quiet); display:block; }
+  .strip { display:flex; gap:18px; margin-top:8px; font-size:12px; color:var(--quiet); flex-wrap:wrap; }
+  .strip b { color:var(--ink); }
+  .kv { display:grid; grid-template-columns:auto 1fr; gap:4px 12px; font-size:13px; margin-bottom:14px; }
+  .kv span:nth-child(odd) { color:var(--quiet); }
+  table { width:100%; border-collapse:collapse; font-size:12px; margin-bottom:14px; }
+  td, th { padding:4px 4px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; } th { color:var(--quiet); font-weight:600; }
+  td.q0 { color:var(--ok); } td.q1 { color:var(--bad); }
+  .insp-title { font-size:18px; font-weight:700; margin:2px 0 2px; } .insp-sub { color:var(--quiet); font-size:12px; margin-bottom:10px; }
+  .sec { font-size:13px; font-weight:700; margin:16px 0 8px; }
+  .alert { font-size:12px; padding:6px 8px; border-radius:6px; margin:4px 0; } .alert.aviso { background:#2b2209; } .alert.alarma { background:#2f1214; }
+  #spark { width:260px; height:40px; vertical-align:middle; }
+  a { color:var(--acc); }
+</style>
+</head>
+<body>
+<header>
+  <div class="title"><b>Estación EST1 · sentadilla</b><small>Gemelo digital · vista del gemelo</small></div>
+  <div class="tabs"><span class="on">3D</span><a href="/">Panel de decisión</a><a href="http://localhost:3000" target="_blank">Históricos (Grafana)</a></div>
+  <div class="grow"></div>
+  <div class="kpi">Atleta<b id="k-ath">–</b></div>
+  <div class="kpi">Serie<b id="k-set">–</b></div>
+  <div class="kpi">Veredicto<b><span id="k-verdict" class="pill ok">En criterio</span></b></div>
+  <div class="kpi">Sesión<b id="k-ses">–</b></div>
+</header>
+
+<aside>
+  <h3>Explorador · maqueta</h3>
+  <input class="search" id="q" placeholder="Buscar: barra, discos, BAR1…" oninput="drawTree()">
+  <div id="tree"></div>
+  <p class="calc" style="margin-top:14px">Cálculo: MOD-002 (reserva), MOD-001 (1RM), MOD-003 (diagnóstico) sobre BAR1 y ATL1.</p>
+</aside>
+
+<main>
+  <canvas id="scene"></canvas>
+  <div id="labels"></div>
+  <div class="mode"><button id="b-labels" class="on" onclick="toggle('labels')">Etiquetas</button><button id="b-rot" class="on" onclick="toggle('rot')">Girar solo</button></div>
+  <div class="legend" id="legend">Altura de la barra medida por el sensor (10 Hz) · color del atleta = consejo del gemelo · arrastra para girar</div>
+</main>
+
+<section class="right" id="insp"></section>
+
+<section class="bottom">
+  <div class="tl">
+    <button id="b-live" class="on" onclick="goLive()">En vivo</button>
+    <button onclick="step(-1)">‹</button><button onclick="step(1)">›</button>
+    <button onclick="replay()">Reproducir</button>
+    <div class="track"><div class="ticks" id="ticks"></div></div>
+    <div class="tlinfo" id="tlinfo">Sin repeticiones todavía<small>Pulsa Simular en el panel de decisión</small></div>
+  </div>
+  <div class="strip" id="strip"></div>
+</section>
+
+<script>
+const $ = id => document.getElementById(id);
+const fmt = (v, d = 2) => v == null || Number.isNaN(v) ? '–' : Number(v).toFixed(d).replace('.', ',');
+const COLORS = {ATL1: '#4cc38a', BAR1: '#3fb7f0', DSC: '#e8c21f', RACK1: '#8d9ab3', CAM1: '#c084fc', MRK1: '#f472b6'};
+const PLATE = {25: '#d33', 20: '#2b6fd6', 15: '#e8c21f', 10: '#2f9e4f', 5: '#ddd', 2.5: '#b33', 1.25: '#aaa'};
+let maq = null, catalog = {}, models = null, st = null, valid = null;
+let tagv = {};            // último valor de cada tag: {v, q, k, ts}
+let sets = {};            // n → {load, reps:[{v, advice, rir, tags}], truth}
+let alerts = [], sel = null, hidden = {}, opts = {labels: true, rot: true};
+let barY = 1.40, live = true, cursor = null, anim = null, yaw = -0.7, session = null, athlete = null;
+
+// ------------------------------------------------------------------ datos
+async function init() {
+  [maq, catalog] = await Promise.all([fetch('/maqueta').then(r => r.json()), fetch('/tags').then(r => r.json())]);
+  catalog = Object.fromEntries(catalog.tags.map(t => [t.t, t]));
+  await refresh();
+  const es = new EventSource('/events');
+  es.onmessage = e => onMsg(JSON.parse(e.data));
+  drawTree(); inspect(); loop();
+}
+async function refresh() {
+  st = await fetch('/state').then(r => r.json());
+  models = await fetch('/models').then(r => r.ok ? r.json() : null).catch(() => null);
+  valid = st.validation;
+  if (st.session !== session || st.athlete !== athlete) { sets = {}; alerts = []; }
+  session = st.session; athlete = st.athlete;
+  for (const s of st.sets || []) {
+    const S = sets[s.number] = sets[s.number] || {load: s.load, reps: [], truth: null};
+    S.load = s.load;
+    const ad = Object.fromEntries(s.advice.map(a => [a.rep, a]));
+    S.reps = s.vmeans.map((v, i) => ({...(S.reps[i] || {}), v, advice: ad[i + 1]?.action, rir: ad[i + 1]?.rir_estimate}));
+    if (st.truth && st.truth[s.number]) S.truth = st.truth[s.number];
+  }
+  alerts = st.alerts || alerts;
+  header(); drawTree(); drawTimeline(); inspect();
+}
+function setTag(t) { tagv[t.t] = {v: t.v, q: t.q, k: t.k, ts: Date.now()}; }
+function onMsg({topic, msg}) {
+  if (topic === 'state') return;
+  const b = msg.body || {};
+  if (b.session && session && b.session !== session && msg.type !== 'position') { session = b.session; sets = {}; alerts = []; tagv = {}; cursor = null; }
+  (b.tags || []).forEach(setTag);
+  switch (msg.type) {
+    case 'position': { const y = b.tags?.[0]; if (y && y.q === 0 && live && !anim) barY = y.v; break; }
+    case 'input': if (b.athlete && b.athlete !== athlete) { athlete = b.athlete; sets = {}; alerts = []; tagv = {}; refresh(); } break;
+    case 'set': {
+      const S = sets[b.set] = sets[b.set] || {reps: [], truth: null};
+      if (tagv['BAR1.set.load']) S.load = tagv['BAR1.set.load'].v;
+      if (b.tags?.some(t => t.t === 'BAR1.set.state' && t.v !== 'in_set')) setTimeout(refresh, 400);
+      break; }
+    case 'rep': {
+      const S = sets[b.set] = sets[b.set] || {reps: [], truth: null};
+      const tg = Object.fromEntries(b.tags.map(t => [t.t, t]));
+      S.reps[b.rep - 1] = {...(S.reps[b.rep - 1] || {}), v: tg['BAR1.rep.vmean']?.v, tags: tg};
+      break; }
+    case 'advice':
+      if (b.rep > 0) { const S = sets[b.set]; if (S && S.reps[b.rep - 1]) Object.assign(S.reps[b.rep - 1], {advice: b.detail.action, rir: b.detail.rir_estimate}); }
+      break;
+    case 'truth': if (sets[b.set]) sets[b.set].truth = b; break;
+    case 'alert': alerts.push(b); break;
+  }
+  if (['rep', 'advice', 'set', 'alert', 'truth'].includes(msg.type)) { header(); drawTimeline(); drawTree(); inspect(); }
+}
+function lastRep() {
+  const ns = Object.keys(sets).map(Number).sort((a, b) => a - b);
+  for (let i = ns.length - 1; i >= 0; i--) { const r = sets[ns[i]].reps; if (r.length) return [ns[i], r.length]; }
+  return null;
+}
+function current() {  // repetición que se muestra: la del cursor o la última
+  const c = live ? lastRep() : cursor;
+  if (!c) return null;
+  const S = sets[c[0]]; return S ? {set: c[0], rep: c[1], S, R: S.reps[c[1] - 1] || {}} : null;
+}
+
+// ------------------------------------------------------------------ cabecera, árbol, inspector
+function elementAlerts(id) { return id === 'EST1.BAR1' ? alerts : id === 'EST1.ATL1' ? alerts.filter(a => a.mode === 'DOLOR') : []; }
+function header() {
+  $('k-ath').textContent = athlete ? `${athlete} · 1RM ${fmt(st?.one_rm_kg, 0)} kg` : '–';
+  const c = current(); $('k-set').textContent = c ? `${c.set} · ${fmt(c.S.load, 1)} kg` : '–';
+  $('k-ses').textContent = session ? session.replace(/^(\w+)-D(\d)-.*/, '$1 · día $2') : '–';
+  const nA = alerts.filter(a => a.severity === 'alarma').length, nW = alerts.length - nA;
+  const p = $('k-verdict');
+  p.className = 'pill ' + (nA ? 'bad' : nW ? 'warn' : 'ok');
+  p.textContent = nA ? `Fuera de criterio: ${nA}` : nW ? `Avisos: ${nW}` : 'En criterio';
+}
+function nodes(n, d = 0, out = []) { out.push({n, d}); (n.hijos || []).forEach(h => nodes(h, d + 1, out)); return out; }
+function key(id) { return id.split('.')[1] || 'EST1'; }
+function drawTree() {
+  if (!maq) return;
+  const q = ($('q').value || '').toLowerCase();
+  $('tree').innerHTML = nodes(maq.raiz).filter(({n}) => !q || (n.nombre + n.id).toLowerCase().includes(q)).map(({n, d}) => {
+    const k = key(n.id), al = elementAlerts(n.id), nA = al.filter(a => a.severity === 'alarma').length, nW = al.length - nA;
+    const nt = (n.tags || []).length, vis = !hidden[k];
+    return `<div class="node ${sel === n.id ? 'sel' : ''}" style="padding-left:${6 + d * 14}px" onclick="select('${n.id}')">
+      <i class="sw" style="background:${COLORS[k] || '#5b6270'}"></i><span class="name">${n.nombre}</span>
+      ${nA ? `<span class="badge bad">${nA}</span>` : ''}${nW ? `<span class="badge warn">${nW}</span>` : ''}${nt ? `<span class="badge">${nt}</span>` : ''}
+      ${d === 1 ? `<span class="eye ${vis ? '' : 'off'}" title="Mostrar u ocultar en 3D" onclick="event.stopPropagation(); hidden['${k}'] = !hidden['${k}']; drawTree()">👁</span>` : ''}</div>`;
+  }).join('');
+}
+function select(id) { sel = sel === id ? null : id; drawTree(); inspect(); }
+function findNode(id) { return nodes(maq.raiz).find(x => x.n.id === id)?.n; }
+function age(ts) { return ts ? `${Math.round((Date.now() - ts) / 1000)} s` : '–'; }
+function tagRows(list) {
+  const cur = live ? null : current();  // en una repetición pasada, sus propios valores
+  return `<table><tr><th>Tag</th><th>Valor</th><th>Q</th><th>K</th><th>${cur ? 'Origen' : 'Edad'}</th></tr>${list.map(t => {
+    const h = cur?.R.tags?.[t], x = h || tagv[t], c = catalog[t] || {};
+    return `<tr title="${c.descripcion || ''}"><td>${t}</td><td>${x ? (typeof x.v === 'number' ? fmt(x.v, Math.abs(x.v) >= 10 ? 1 : 2) : x.v) + ' ' + (c.unidad && c.unidad !== '-' ? c.unidad : '') : '–'}</td>
+      <td class="q${x ? x.q : ''}">${x ? x.q : '–'}</td><td>${x ? x.k : '–'}</td><td>${h ? `rep. ${cur.rep}` : x ? age(x.ts) : '–'}</td></tr>`; }).join('')}</table>`;
+}
+function inspect() {
+  if (!maq) return;
+  const c = current();
+  if (!sel) {
+    const t = valid;
+    $('insp').innerHTML = `<h3>Inspector · sin selección</h3>
+      <div class="insp-title">Estación de sentadilla</div><div class="insp-sub">Activo: atleta del estudio de Jukic et al. (2024) reproducido por el simulador</div>
+      <span class="pill ${alerts.some(a => a.severity === 'alarma') ? 'bad' : 'ok'}">${alerts.some(a => a.severity === 'alarma') ? 'Fuera de criterio' : 'En criterio'}</span>
+      <div class="sec">Atleta</div><div class="kv"><span>ID</span><span>${athlete || '–'}</span><span>1RM calibrado</span><span>${fmt(st?.one_rm_kg, 0)} kg</span>
+        <span>1RM hoy (MOD-001)</span><span>${st?.e1rm_today ? fmt(st.e1rm_today, 0) + ' kg' : '–'}</span><span>MVT</span><span>${fmt(st?.mvt, 2)} m/s</span>
+        <span>Error cerca del fallo</span><span>${t ? fmt(t.rir_mae_near, 1) + ' rep.' : '–'}</span></div>
+      <div class="sec">En este instante</div><div class="kv">${c ? `<span>Serie</span><span>${c.set} · ${fmt(c.S.load, 1)} kg</span><span>Repetición</span><span>${c.rep}</span>
+        <span>Velocidad</span><span>${fmt(c.R.v)} m/s</span><span>Reserva estimada</span><span>${fmt(c.R.rir, 1)}</span><span>Consejo</span><span>${c.R.advice || '–'}</span>
+        <span>Reserva real</span><span>${c.S.truth ? c.S.truth.rir[c.rep - 1] : 'al acabar la serie'}</span>` : '<span>Sin datos</span><span>Pulsa Simular en el panel</span>'}</div>
+      <div class="sec">Alertas (${alerts.length})</div>${alerts.slice(-6).reverse().map(a => `<div class="alert ${a.severity}">Serie ${a.set}${a.rep ? ', rep. ' + a.rep : ''}: ${a.message}</div>`).join('') || '<p style="color:var(--quiet)">Sin alertas.</p>'}`;
+    return;
+  }
+  const n = findNode(sel), k = key(sel), al = elementAlerts(sel);
+  const attrs = Object.entries(n.atributos || {}).map(([a, v]) => `<span>${a.replace(/_/g, ' ')}</span><span>${Array.isArray(v) ? v.map(x => x ?? '–').join(', ') : v ?? '–'}</span>`).join('');
+  const mods = (n.modelos || []).map(id => {
+    const m = models && models[id]; if (!m) return `<div class="kv"><span>${id}</span><span>–</span></div>`;
+    const p = m.parametros || m.umbrales || {};
+    const pick = Object.entries(p).filter(([, v]) => typeof v === 'number').slice(0, 6);
+    return `<div class="kv"><span><b>${id}</b></span><span>v${m.version} · ${m.tipo}</span>${pick.map(([a, v]) => `<span>${a}</span><span>${fmt(v, Math.abs(v) >= 10 ? 1 : 3)}</span>`).join('')}</div>`;
+  }).join('');
+  $('insp').innerHTML = `<h3>Inspector · ${n.id}</h3><div class="insp-title">${n.nombre}</div><div class="insp-sub">${n.tipo || ''}${n.nota ? ' · ' + n.nota : ''}</div>
+    <span class="pill ${al.some(a => a.severity === 'alarma') ? 'bad' : al.length ? 'warn' : 'ok'}">${al.some(a => a.severity === 'alarma') ? 'Fuera de criterio' : al.length ? 'Con avisos' : 'En criterio'}</span>
+    ${attrs ? `<div class="sec">Atributos (maqueta)</div><div class="kv">${attrs}</div>` : ''}
+    ${n.geometria ? `<div class="kv"><span>Geometría</span><span>${n.geometria.fichero} · nodo ${n.geometria.nodo}</span></div>` : ''}
+    ${(n.tags || []).length ? `<div class="sec">Tags vinculados</div>${tagRows(n.tags)}` : ''}
+    ${mods ? `<div class="sec">Modelos</div>${mods}` : ''}
+    ${al.length ? `<div class="sec">Alertas</div>${al.slice(-5).reverse().map(a => `<div class="alert ${a.severity}">Serie ${a.set}${a.rep ? ', rep. ' + a.rep : ''}: ${a.message}</div>`).join('')}` : ''}`;
+}
+
+// ------------------------------------------------------------------ línea de tiempo
+function drawTimeline() {
+  const ns = Object.keys(sets).map(Number).sort((a, b) => a - b), c = current(), parts = [];
+  ns.forEach((n, i) => {
+    if (i) parts.push('<i class="tick gap"></i>');
+    sets[n].reps.forEach((r, j) => parts.push(`<i class="tick ${r.advice || 'none'} ${c && c.set === n && c.rep === j + 1 ? 'sel' : ''}"
+      title="Serie ${n} · rep. ${j + 1} · ${fmt(r.v)} m/s" onclick="seek(${n}, ${j + 1})"></i>`));
+  });
+  $('ticks').innerHTML = parts.join('');
+  if (c) {
+    const real = c.S.truth ? c.S.truth.rir[c.rep - 1] : null;
+    $('tlinfo').innerHTML = `Serie ${c.set} · repetición ${c.rep}${live ? ' · en vivo' : ''}<small>${fmt(c.R.v)} m/s · reserva estimada ${fmt(c.R.rir, 1)}${real != null ? ' · real ' + real : ''}</small>`;
+    const S = c.S, v = S.reps.map(r => r.v).filter(x => x != null);
+    const vl = v.length > 1 ? 100 * (Math.max(...v) - v[v.length - 1]) / Math.max(...v) : null;
+    $('strip').innerHTML = `<span>Velocidad de la serie <canvas id="spark" width="520" height="80"></canvas></span>
+      <span>Pérdida de velocidad <b>${fmt(vl, 0)} %</b></span><span>Carga <b>${fmt(S.load, 1)} kg</b></span>
+      <span>Previsión hasta el fallo <b>${tagv['GD.BAR1.capacity.forecast'] ? fmt(tagv['GD.BAR1.capacity.forecast'].v, 0) : '–'}</b></span>
+      <span>Sensor <b>${tagv['CAM1.fps'] ? fmt(tagv['CAM1.fps'].v, 0) + ' fps' : '–'}</b></span>`;
+    spark(S, c.rep);
+  }
+}
+function spark(S, mark) {
+  const cv = $('spark'); if (!cv) return; const g = cv.getContext('2d'), W = cv.width, H = cv.height, v = S.reps.map(r => r.v);
+  const lo = Math.min(...v) - 0.05, hi = Math.max(...v) + 0.05, X = i => 8 + i * (W - 16) / Math.max(1, v.length - 1), Y = x => H - 8 - (x - lo) / (hi - lo) * (H - 16);
+  g.clearRect(0, 0, W, H); g.strokeStyle = '#3fb7f0'; g.lineWidth = 3; g.beginPath(); v.forEach((x, i) => i ? g.lineTo(X(i), Y(x)) : g.moveTo(X(i), Y(x))); g.stroke();
+  v.forEach((x, i) => { g.fillStyle = S.reps[i].advice === 'parar' ? '#ef5350' : '#4cc38a'; g.beginPath(); g.arc(X(i), Y(x), i === mark - 1 ? 8 : 5, 0, 7); g.fill(); });
+}
+function seek(s, r) { live = false; $('b-live').classList.remove('on'); cursor = [s, r]; header(); drawTimeline(); inspect(); replay(); }
+function goLive() { live = true; cursor = null; anim = null; $('b-live').classList.add('on'); header(); drawTimeline(); inspect(); }
+function step(d) {
+  const flat = []; Object.keys(sets).map(Number).sort((a, b) => a - b).forEach(n => sets[n].reps.forEach((_, j) => flat.push([n, j + 1])));
+  if (!flat.length) return;
+  const c = current(), i = c ? flat.findIndex(x => x[0] === c.set && x[1] === c.rep) : flat.length - 1;
+  const t = flat[Math.max(0, Math.min(flat.length - 1, i + d))]; seek(t[0], t[1]);
+}
+function replay() {  // revive la repetición: bajada a 0,5 m/s y subida a su velocidad media real
+  const c = current(); if (!c || c.R.v == null) return;
+  const rom = c.R.tags?.['BAR1.rep.rom']?.v || 0.55, down = rom / 0.5, up = rom / c.R.v;
+  anim = {t0: performance.now(), down, up, rom, top: 1.40};
+}
+
+// ------------------------------------------------------------------ escena 3D (canvas, sin librerías)
+function toggle(k) { opts[k] = !opts[k]; $('b-' + k).classList.toggle('on', opts[k]); }
+let drag = null;
+document.addEventListener('pointerdown', e => { if (e.target.id === 'scene') { drag = e.clientX; opts.rot = false; $('b-rot').classList.remove('on'); } });
+document.addEventListener('pointermove', e => { if (drag != null) { yaw += (e.clientX - drag) / 200; drag = e.clientX; } });
+document.addEventListener('pointerup', () => drag = null);
+
+function plates(load) {
+  const inv = []; (function w(n) { if (n.id.startsWith('EST1.DSC.') && n.atributos) inv.push({kg: n.atributos.masa_nominal_kg, d: n.atributos.diametro_mm / 1000, u: n.atributos.unidades}); (n.hijos || []).forEach(w); })(maq.raiz);
+  inv.sort((a, b) => b.kg - a.kg); let side = Math.max(0, ((load || 20) - 20) / 2); const out = [];
+  for (const d of inv) { let n = Math.floor(d.u / 2); while (n-- > 0 && side >= d.kg - 1e-6) { out.push(d); side -= d.kg; } }
+  return out;
+}
+function ik(ax, ay, hx, hy, l1, l2) {  // rodilla a partir de tobillo y cadera (dos segmentos)
+  const dx = hx - ax, dy = hy - ay, d = Math.min(Math.hypot(dx, dy), l1 + l2 - 1e-3);
+  const a = Math.atan2(dy, dx), b = Math.acos((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d));
+  return [ax + l1 * Math.cos(a - b), ay + l1 * Math.sin(a - b)];
+}
+function loop() {
+  const cv = $('scene'), r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  if (cv.width !== Math.round(r.width * dpr)) { cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); }
+  const g = cv.getContext('2d'), W = cv.width, H = cv.height; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H);
+  if (opts.rot && drag == null) yaw += 0.002;
+  if (anim) {  // repetición revivida
+    const t = (performance.now() - anim.t0) / 1000, T = anim.down + 0.3 + anim.up;
+    barY = t < anim.down ? anim.top - anim.rom * t / anim.down : t < anim.down + 0.3 ? anim.top - anim.rom : t < T ? anim.top - anim.rom + anim.rom * (t - anim.down - 0.3) / anim.up : anim.top;
+    if (t > T + 0.8) anim = null;
+  }
+  const pitch = 0.30, S = Math.min(W, H) / 3.3;
+  const P = (x, y, z) => {
+    const x1 = x * Math.cos(yaw) - z * Math.sin(yaw), z1 = x * Math.sin(yaw) + z * Math.cos(yaw);
+    const y1 = y * Math.cos(pitch) - z1 * Math.sin(pitch), z2 = y * Math.sin(pitch) + z1 * Math.cos(pitch);
+    const f = 4 / (4 + z2); return [W / 2 + x1 * S * f, H * 0.80 - (y1 - 0.25) * S * f, z2, f];
+  };
+  const prims = [];
+  const line = (a, b, color, w, k) => { if (hidden[k]) return; const A = P(...a), B = P(...b); prims.push({z: (A[2] + B[2]) / 2, k, draw() { g.strokeStyle = color; g.lineWidth = w * S / 140 * (A[3] + B[3]) / 2; g.lineCap = 'round'; g.beginPath(); g.moveTo(A[0], A[1]); g.lineTo(B[0], B[1]); g.stroke(); }}); };
+  const ball = (c, rad, color, k) => { if (hidden[k]) return; const A = P(...c); prims.push({z: A[2], k, draw() { g.fillStyle = color; g.beginPath(); g.arc(A[0], A[1], rad * S * A[3], 0, 7); g.fill(); }}); };
+  const disc = (x0, x1, rad, color, k, y, axis = 'z') => {
+    if (hidden[k]) return; const N = 24;
+    const ring = c => Array.from({length: N}, (_, i) => { const u = rad * Math.cos(2 * Math.PI * i / N), v = rad * Math.sin(2 * Math.PI * i / N); return P(v, y + u, c); });
+    const A = ring(x0), B = ring(x1); const zc = P(0, y, (x0 + x1) / 2)[2];
+    prims.push({z: zc, k, draw() {
+      const poly = (pts, f) => { g.fillStyle = f; g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.fill(); };
+      const fr = P(0, y, x0)[2] < P(0, y, x1)[2]; poly(fr ? B : A, shade(color, .55));
+      for (let i = 0; i < N; i++) { const j = (i + 1) % N; poly([A[i], A[j], B[j], B[i]], shade(color, .4 + .35 * Math.abs(Math.cos(2 * Math.PI * i / N)))); }
+      poly(fr ? A : B, color);
+      if (sel && sel.includes(k)) { g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); (fr ? A : B).forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.stroke(); }
+    }});
+  };
+  // suelo
+  g.strokeStyle = '#1b2742'; g.lineWidth = 1;
+  for (let i = -5; i <= 5; i++) { let a = P(i * 0.3, 0, -1.6), b = P(i * 0.3, 0, 1.6); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); a = P(-1.5, 0, i * 0.32); b = P(1.5, 0, i * 0.32); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); }
+  const c = current(), adv = c?.R.advice, hl = id => sel && sel.endsWith(id);
+  const y = barY, rackC = hl('RACK1') ? '#fff' : '#6b7894';
+  // rack con barras de seguridad
+  for (const z of [-0.6, 0.6]) { line([-0.25, 0, z], [-0.25, 2.1, z], rackC, 6, 'RACK1'); line([0.35, 0, z], [0.35, 2.1, z], rackC, 6, 'RACK1'); line([-0.25, 2.1, z], [0.35, 2.1, z], rackC, 5, 'RACK1'); }
+  for (const z of [-0.6, 0.6]) line([-0.45, 0.75, z], [0.6, 0.75, z], '#b45309', 5, 'RACK1');
+  // atleta (de perfil, mira a +x; cadera y rodillas por cinemática a partir de la altura de la barra)
+  const depth = Math.max(0, Math.min(0.75, 1.40 - y)), lean = 0.08 + 0.6 * depth / 0.75;
+  const sh = [-0.02, y - 0.04], hip = [sh[0] - 0.44 * Math.sin(lean), sh[1] - 0.44 * Math.cos(lean)];
+  const ank = [0.04, 0.09], kn = ik(ank[0], ank[1], hip[0], hip[1], 0.45, 0.45);
+  const kneeFwd = kn[0] < Math.min(ank[0], hip[0]) ? [ank[0] + (ank[0] - kn[0]), kn[1]] : kn;
+  const ac = hl('ATL1') ? '#ffffff' : adv === 'parar' ? '#ef5350' : adv === 'seguir' ? '#4cc38a' : '#9fb3d9';
+  for (const z of [-0.16, 0.16]) {
+    line([ank[0], ank[1], z], [kneeFwd[0], kneeFwd[1], z], ac, 11, 'ATL1'); line([kneeFwd[0], kneeFwd[1], z], [hip[0], hip[1], z * 0.8], ac, 13, 'ATL1');
+    line([0.0, 0.02, z], [0.2, 0.02, z], ac, 9, 'ATL1');
+    line([sh[0], sh[1] - 0.05, z * 1.4], [sh[0] + 0.12, sh[1] - 0.22, z * 2.2], ac, 8, 'ATL1'); line([sh[0] + 0.12, sh[1] - 0.22, z * 2.2], [-0.03, y, z * 3.0], ac, 7, 'ATL1');
+  }
+  line([hip[0], hip[1], 0], [sh[0], sh[1], 0], ac, 22, 'ATL1');
+  ball([sh[0] + 0.06 * Math.sin(lean) + 0.03, sh[1] + 0.2, 0], 0.1, ac, 'ATL1');
+  // barra y discos
+  const bc = hl('BAR1') ? '#ffffff' : '#c7d2e5';
+  line([-0.03, y, -1.1], [-0.03, y, 1.1], bc, 5, 'BAR1');
+  const pl = plates(c?.S.load || tagv['BAR1.set.load']?.v);
+  for (const sgn of [-1, 1]) {
+    disc(sgn * 0.64, sgn * 0.66, 0.03, '#c0c6d0', 'BAR1', y);
+    let x = 0.665; for (const d of pl) { const w = d.kg >= 10 ? 0.045 : 0.025; disc(sgn * x, sgn * (x + w), d.d / 2, PLATE[d.kg] || '#888', 'DSC', y); x += w + 0.004; }
+  }
+  // marcador y sensor (cámara en trípode al lado)
+  ball([-0.03, y, 0.665 + (pl.length ? 0.06 : 0)], 0.025, hl('MRK1') ? '#fff' : '#f472b6', 'MRK1');
+  const cc = hl('CAM1') ? '#ffffff' : '#c084fc';
+  line([0.3, 0, 2.3], [0.3, 1.0, 2.3], cc, 4, 'CAM1'); line([0.15, 0, 2.45], [0.3, 1.0, 2.3], cc, 3, 'CAM1'); line([0.45, 0, 2.45], [0.3, 1.0, 2.3], cc, 3, 'CAM1');
+  line([0.3, 1.05, 2.3], [0.3, 1.05, 2.1], cc, 14, 'CAM1');
+  prims.sort((a, b) => b.z - a.z).forEach(p => p.draw());
+  // etiquetas
+  const L = [];
+  if (opts.labels) {
+    const at = (p3, html, cls = '') => { const p = P(...p3); L.push(`<div class="lab ${cls}" style="left:${p[0] / dpr}px;top:${p[1] / dpr}px">${html}</div>`); };
+    if (c && !hidden.ATL1) at([sh[0], sh[1] + 0.42, 0], `<b>${adv ? adv.toUpperCase() : '–'}</b> · reserva ${fmt(c.R.rir, 1)}${c.S.truth ? ` · real ${c.S.truth.rir[c.rep - 1]}` : ''}`, adv || '');
+    if (c && !hidden.BAR1) at([-0.03, y + 0.05, -1.1], `<b>${fmt(c.R.v)} m/s</b> · rep. ${c.rep}`);
+    if (!hidden.BAR1) at([-0.03, y + 0.05, 1.1], `altura ${fmt(y, 2)} m`, 'dim');
+    if (!hidden.DSC && (c?.S.load || tagv['BAR1.set.load'])) at([-0.03, y + 0.28, 0.75], `<b>${fmt(c?.S.load || tagv['BAR1.set.load'].v, 1)} kg</b>`);
+    if (!hidden.CAM1) at([0.3, 1.25, 2.2], `Sensor ${tagv['CAM1.fps'] ? fmt(tagv['CAM1.fps'].v, 0) + ' fps' : 'sin latido'}`, tagv['CAM1.status.on']?.v === 1 ? '' : 'dim');
+    if (!hidden.RACK1) at([0.6, 0.8, -0.6], 'Barras de seguridad', 'dim');
+  }
+  $('labels').innerHTML = L.join('');
+  requestAnimationFrame(loop);
+}
+function shade(hex, k) {
+  const n = parseInt(hex.slice(1).replace(/^(.)(.)(.)$/, '$1$1$2$2$3$3'), 16);
+  return `rgb(${(n >> 16 & 255) * k | 0},${(n >> 8 & 255) * k | 0},${(n & 255) * k | 0})`;
+}
+init();
+</script>
+</body>
+</html>

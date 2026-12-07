@@ -94,3 +94,8 @@ def test_roles_and_health(monkeypatch):
     assert c.get("/incidents", auth=("administrador", "administrador")).status_code == 200
     h = c.get("/health").json()  # abierto: lo usa la comprobación de salud de Docker
     assert set(h["components"]) == {"sensor", "bus", "db", "models"}
+    # vista del gemelo y catálogo de tags (REQ de visualización del modelo)
+    assert c.get("/gemelo").status_code == 401
+    assert "vista del gemelo" in c.get("/gemelo", auth=("observador", "observador")).text
+    tags = c.get("/tags", auth=("observador", "observador")).json()
+    assert "BAR1.rep.vmean" in str(tags)

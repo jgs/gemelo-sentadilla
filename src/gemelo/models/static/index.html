@@ -53,6 +53,7 @@
   canvas { width:100%; height:220px; background:#11141a; border-radius:8px; cursor:grab; }
   .inc { font-size:13px; padding:4px 0; border-bottom:1px solid var(--line); } .inc.alarma b { color:var(--bad); } .inc.info b { color:var(--acc); }
   table { border-collapse:collapse; width:100%; font-size:14px; } td, th { padding:4px 6px; border-bottom:1px solid var(--line); text-align:left; }
+.btn-link{color:inherit;text-decoration:none;border:1px solid #2b3a5c;border-radius:6px;padding:3px 9px;font-size:12px}.btn-link:hover{border-color:#4b6cb7}
 </style>
 </head>
 <body>
@@ -66,6 +67,7 @@
     <span id="st-clk" title="Diferencia entre la hora de los mensajes y la de llegada (p95)"></span>
     <span id="role"></span>
     <button id="blind" onclick="toggleBlind()" title="Oculta el consejo y la realidad hasta que respondas dónde habrías parado (adiestramiento y contraste)">A ciegas: no</button>
+    <a class="btn-link" href="/gemelo" title="Explorador de la maqueta, escena 3D, inspector y línea de tiempo">Vista 3D</a>
     <button id="voice" class="on" onclick="toggleVoice()" title="Aviso hablado al llegar a PARAR">Voz: sí</button>
   </div>
 </header>

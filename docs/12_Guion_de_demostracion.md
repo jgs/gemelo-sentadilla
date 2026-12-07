@@ -67,6 +67,8 @@ A03.
 6. **Lazo de retorno (1 min).** Al cerrar la serie aparece la propuesta de carga como rango, con sus razones.
    Pulsar **Ajustar**: la decisión queda registrada y la próxima propuesta tiene en cuenta el rendimiento del día.
    Señalar en la cabecera el 1RM estimado hoy.
+   Opcional (30 s, si sobra tiempo): botón **Vista 3D** del panel. Pulsar «Barra olímpica» en el árbol y una
+   repetición en la línea de tiempo: la escena la reproduce y el inspector enseña sus tags con Q y K.
 7. **Grafana (30 s).** RIR estimado frente al real de todas las series.
 
 Si algo falla en directo: decirlo sin dramatizar, pulsar **Simular** con A03 y, si tampoco va, poner el vídeo
