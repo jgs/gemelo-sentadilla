@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gemelo · Sentadilla</title>
+<style>
+  :root { --bg:#0f1115; --card:#181b22; --ink:#e8eaf0; --quiet:#9aa3b2; --acc:#4cc38a; --warn:#f0b429; --bad:#ef5350; --line:#2a2f3a; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.4 system-ui, sans-serif; background:var(--bg); color:var(--ink); }
+  header { display:flex; justify-content:space-between; align-items:center; padding:12px 16px; border-bottom:1px solid var(--line); }
+  header h1 { font-size:18px; margin:0; }
+  .status span { margin-left:12px; font-size:13px; color:var(--quiet); }
+  .dot { display:inline-block; width:9px; height:9px; border-radius:50%; background:var(--bad); margin-right:4px; }
+  .dot.ok { background:var(--acc); }
+  main { display:grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap:16px; padding:16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; }
+  .card h2 { font-size:14px; text-transform:uppercase; letter-spacing:.04em; color:var(--quiet); margin:0 0 12px; }
+  .big { font-size:40px; font-weight:700; }
+  .rec-action { font-size:28px; font-weight:700; }
+  .rec-action.subir { color:var(--acc); } .rec-action.bajar { color:var(--warn); }
+  ul { padding-left:18px; margin:8px 0; } li { margin:4px 0; }
+  .bars { display:flex; align-items:flex-end; gap:6px; height:140px; border-bottom:1px solid var(--line); }
+  .bar { flex:1; background:var(--acc); border-radius:4px 4px 0 0; position:relative; min-width:18px; }
+  .bar.warn { background:var(--warn); } .bar.bad { background:var(--bad); }
+  .bar small { position:absolute; top:-18px; left:0; right:0; text-align:center; font-size:11px; color:var(--quiet); }
+  button { background:#252a35; color:var(--ink); border:1px solid var(--line); border-radius:8px; padding:10px 12px; font-size:15px; cursor:pointer; }
+  button.on { background:var(--acc); color:#06120c; border-color:var(--acc); }
+  .row { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0; align-items:center; }
+  input, select { background:#11141a; color:var(--ink); border:1px solid var(--line); border-radius:8px; padding:9px; font-size:15px; width:100px; }
+  .alert { padding:8px 10px; border-radius:8px; margin:6px 0; font-size:14px; }
+  .alert.aviso { background:#3a2f0b; } .alert.alarma { background:#3d1414; }
+  .muted { color:var(--quiet); font-size:13px; }
+  .badge { font-size:12px; padding:2px 8px; border-radius:99px; background:#3a2f0b; color:var(--warn); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Gemelo digital · sentadilla</h1>
+  <div class="status">
+    <span id="st-cam"><i class="dot"></i>cámara</span>
+    <span id="st-bus"><i class="dot"></i>gemelo</span>
+    <span id="st-model"></span>
+  </div>
+</header>
+<main>
+  <section class="card">
+    <h2>Serie en curso <span id="set-n" class="muted"></span></h2>
+    <div class="bars" id="bars"></div>
+    <p><span class="big" id="last-v">–</span> <span class="muted">m/s última repetición</span></p>
+    <p class="muted">Pérdida de velocidad: <b id="vloss">–</b> · Carga: <b id="cur-load">–</b> kg</p>
+  </section>
+
+  <section class="card">
+    <h2>Recomendación para la siguiente serie</h2>
+    <div id="rec"><p class="muted">Aún no hay recomendación. Termina una serie con la carga introducida.</p></div>
+  </section>
+
+  <section class="card">
+    <h2>Antes de la serie</h2>
+    <div class="row">Carga (kg) <input id="in-load" type="number" step="2.5" min="20" value="60">
+      <select id="in-type"><option value="aproximacion">Aproximación</option><option value="trabajo" selected>Trabajo</option><option value="test">Test</option></select>
+      <button onclick="sendPre()">Fijar</button></div>
+    <div class="row">Repeticiones objetivo <input id="in-reps" type="number" min="1" max="20" value="5"></div>
+    <h2 style="margin-top:16px">Después de la serie</h2>
+    <div class="row" id="rpe"></div>
+    <div class="row"><button id="pain" onclick="togglePain()">Dolor: no</button></div>
+    <div class="row">Qué hago con la recomendación:
+      <button onclick="decide('seguir')">Seguir</button><button onclick="decide('ajustar')">Ajustar</button><button onclick="decide('anular')">Anular</button></div>
+    <p class="muted" id="sent"></p>
+  </section>
+
+  <section class="card">
+    <h2>Alertas</h2>
+    <div id="alerts"><p class="muted">Sin alertas.</p></div>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const fmt = (v, d=2) => v == null ? '–' : Number(v).toFixed(d).replace('.', ',');
+let curSet = null, lastEnded = null, reps = [], pain = 0, mvt = 0.30, lastHb = 0;
+
+for (let i = 1; i <= 10; i++) { const b = document.createElement('button'); b.textContent = i; b.onclick = () => rpe(i, b); $('rpe').appendChild(b); }
+
+async function post(body) {
+  await fetch('/input', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
+  $('sent').textContent = 'Registrado ' + new Date().toLocaleTimeString('es-ES');
+}
+function sendPre() { post({load: parseFloat($('in-load').value), set_type: $('in-type').value, goal_reps: parseInt($('in-reps').value)}); $('cur-load').textContent = fmt($('in-load').value, 1); }
+function rpe(i, b) { document.querySelectorAll('#rpe button').forEach(x => x.classList.remove('on')); b.classList.add('on'); post({set: lastEnded, rpe: i}); }
+function togglePain() { pain = 1 - pain; $('pain').textContent = 'Dolor: ' + (pain ? 'sí' : 'no'); $('pain').classList.toggle('on', !!pain); post({set: lastEnded, pain}); }
+function decide(d) { post({set: lastEnded, decision: d}); }
+
+function drawBars() {
+  const max = Math.max(1.2, ...reps.map(r => r.v));
+  $('bars').innerHTML = reps.map(r => {
+    const cls = r.bad ? 'bad' : r.v < mvt + 0.05 ? 'warn' : '';
+    return `<div class="bar ${cls}" style="height:${100 * r.v / max}%"><small>${fmt(r.v)}</small></div>`;
+  }).join('');
+}
+function showRec(d) {
+  if (!d) return;
+  const rest = d.rest_s / 60, p = d.prediction;
+  $('rec').innerHTML = `<div class="rec-action ${d.action}">${d.action[0].toUpperCase() + d.action.slice(1)} a ${fmt(d.load, 1)} kg</div>
+    <p>Descanso <b>${fmt(rest, 0)} min</b> · serie ${d.for_set}</p>
+    <p class="muted">Prevista: ${fmt(p.v_first)} → ${fmt(p.v_last)} m/s · pérdida ${fmt(p.velocity_loss_pct, 0)} % · riesgo ${fmt(100 * p.risk_below_mvt, 0)} %</p>
+    <ul>${d.reasons.map(r => `<li>${r}</li>`).join('')}</ul>
+    ${d.blocked_increase.length ? `<p class="muted">No se sube carga porque ${d.blocked_increase.join('; ')}.</p>` : ''}
+    ${d.based_on && !d.based_on.models_validated ? '<span class="badge">Modelo aún no validado</span>' : ''}`;
+}
+function addAlert(a) {
+  if ($('alerts').querySelector('p')) $('alerts').innerHTML = '';
+  const div = document.createElement('div');
+  div.className = 'alert ' + a.severity;
+  div.textContent = `Serie ${a.set}${a.rep ? ', rep. ' + a.rep : ''}: ${a.message}`;
+  $('alerts').prepend(div);
+}
+function onMsg({topic, msg}) {
+  const b = msg.body || msg;
+  if (topic === 'state') {
+    mvt = msg.profile?.mvt ?? mvt; showRec(msg.last_recommendation);
+    $('st-model').textContent = 'modelos ' + (msg.models_version || '') + (msg.models_validated ? '' : ' (sin validar)');
+    (msg.alerts || []).forEach(addAlert); return;
+  }
+  const tags = Object.fromEntries((b.tags || []).map(t => [t.t, t]));
+  switch (msg.type) {
+    case 'heartbeat': lastHb = Date.now(); $('st-cam').querySelector('.dot').classList.toggle('ok', tags['CAM1.status.on']?.v === 1); break;
+    case 'set':
+      if (tags['BAR1.set.state'].v === 'in_set') { curSet = b.set; reps = []; drawBars(); $('set-n').textContent = '#' + b.set; $('vloss').textContent = '–'; }
+      else { lastEnded = b.set; $('vloss').textContent = fmt(tags['BAR1.set.vloss']?.v, 0) + ' %'; pain = 0; $('pain').textContent = 'Dolor: no'; $('pain').classList.remove('on'); }
+      break;
+    case 'rep': {
+      const v = tags['BAR1.rep.vmean'];
+      reps.push({v: v.v, bad: v.q !== 0 || v.k !== 0}); drawBars(); $('last-v').textContent = fmt(v.v); break; }
+    case 'input': if (tags['BAR1.set.load']) $('cur-load').textContent = fmt(tags['BAR1.set.load'].v, 1); break;
+    case 'recommendation': showRec(b.detail); break;
+    case 'alert': addAlert(b); break;
+  }
+}
+function connect() {
+  const es = new EventSource('/events');
+  es.onopen = () => $('st-bus').querySelector('.dot').classList.add('ok');
+  es.onerror = () => $('st-bus').querySelector('.dot').classList.remove('ok');
+  es.onmessage = e => onMsg(JSON.parse(e.data));
+}
+setInterval(() => { if (Date.now() - lastHb > 12000) $('st-cam').querySelector('.dot').classList.remove('ok'); }, 2000);
+connect();
+</script>
+</body>
+</html>

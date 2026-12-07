@@ -45,10 +45,10 @@ def check_rep(tags: dict[str, dict], mvt: float, xdev_mean: float | None = None)
     v = tags.get("BAR1.rep.vmean", {}).get("v")
     if v is not None:
         if v < mvt:
-            out.append(Finding("REP_LENTA", "alarma", f"Repetición a {v:.2f} m/s, por debajo del umbral mínimo ({mvt:.2f})",
+            out.append(Finding("REP_LENTA", "alarma", f"Repetición a {v:.2f} m/s, por debajo del umbral mínimo ({mvt:.2f})".replace(".", ","),
                                {"vmean": v, "mvt": mvt}))
         elif v < mvt + SLOW_MARGIN:
-            out.append(Finding("REP_LENTA", "aviso", f"Repetición a {v:.2f} m/s, cerca del umbral mínimo ({mvt:.2f})",
+            out.append(Finding("REP_LENTA", "aviso", f"Repetición a {v:.2f} m/s, cerca del umbral mínimo ({mvt:.2f})".replace(".", ","),
                                {"vmean": v, "mvt": mvt}))
     x = tags.get("BAR1.rep.xdev", {}).get("v")
     if x is not None and xdev_mean is not None:

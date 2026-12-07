@@ -77,4 +77,5 @@ def fit(points: list[ProfilePoint], half_life_days: float = 14.0, mvt: float = D
     resid = vs - (a + b * loads)
     dof = max(len(points) - 2, 1)
     sd = float(math.sqrt(np.sum(w * resid**2) / np.sum(w) * len(points) / dof))
+    sd = max(sd, 0.02)  # suelo: la resolución de la medida por visión no permite afirmar menos incertidumbre
     return LoadVelocityProfile(a, b, sd, float(min(loads)), float(max(loads)), len(points), mvt)

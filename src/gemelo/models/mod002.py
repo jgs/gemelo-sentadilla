@@ -81,6 +81,7 @@ class FatigueState:
 
     carry: float = 0.0
     last_generated: float = 0.0
+    rate_factor: float = 1.0  # factor adaptativo (guía 4.7.4): pérdida por repetición observada / prevista hoy
     history: list[float] = field(default_factory=list)
 
 
@@ -129,12 +130,17 @@ def advance(state: FatigueState, params: FatigueParams, profile: LoadVelocityPro
         observed_carry = 1 - max(s.vmeans[:2]) / expected_fresh
         carry = 0.5 * carry + 0.5 * max(0.0, observed_carry)
     n = len(s.vmeans)
+    predicted_rate = _rate(p, profile.relative_load(s.load), carry) * state.rate_factor
+    factor = state.rate_factor
     if n >= 2:
         best = max(s.vmeans)
         generated = max(0.0, (best - s.vmeans[-1]) / best)
+        if predicted_rate > 0:
+            observed_rate = generated / (n - 1)
+            factor = min(3.0, max(0.5, 0.5 * factor + 0.5 * factor * observed_rate / predicted_rate))
     else:
-        generated = _rate(p, profile.relative_load(s.load), carry) * max(n - 1, 0)
-    return FatigueState(carry=carry, last_generated=generated, history=state.history + [carry])
+        generated = predicted_rate * max(n - 1, 0)
+    return FatigueState(carry=carry, last_generated=generated, rate_factor=factor, history=state.history + [carry])
 
 
 def predict_next(state: FatigueState, params: FatigueParams, profile: LoadVelocityProfile, load: float,
@@ -142,7 +148,7 @@ def predict_next(state: FatigueState, params: FatigueParams, profile: LoadVeloci
     p = params.vector()
     carry = (state.carry + p[3] * state.last_generated) * math.exp(-rest_s / p[4])
     v0 = profile.predict(load) * (1 - carry)
-    r = _rate(p, profile.relative_load(load), carry)
+    r = _rate(p, profile.relative_load(load), carry) * state.rate_factor
     vm = [v0 * (1 - r * i) for i in range(reps)]
     vl = (vm[0] - vm[-1]) / vm[0] * 100 if reps > 1 and vm[0] > 0 else 0.0
     mvt = profile.mvt

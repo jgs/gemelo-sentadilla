@@ -1,0 +1,7 @@
+apiVersion: 1
+providers:
+  - name: gemelo
+    folder: Gemelo digital
+    type: file
+    options:
+      path: /etc/grafana/provisioning/dashboards

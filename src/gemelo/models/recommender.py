@@ -58,9 +58,13 @@ class Recommendation:
         return d
 
 
+def _n(v: float, d: int = 2) -> str:
+    return f"{v:.{d}f}".replace(".", ",")
+
+
 def recommend(profile: LoadVelocityProfile, params: FatigueParams, state: FatigueState, last_load: float,
               goal: Goal, pain: bool = False, last_set_slow: bool = False, data_invalid: bool = False,
-              based_on: dict | None = None) -> Recommendation:
+              last_set_vl: float | None = None, based_on: dict | None = None) -> Recommendation:
     blocked = []
     if pain:
         blocked.append("el atleta ha marcado dolor")
@@ -68,6 +72,8 @@ def recommend(profile: LoadVelocityProfile, params: FatigueParams, state: Fatigu
         blocked.append("la serie anterior tuvo una repetición bajo el umbral mínimo de velocidad")
     if data_invalid:
         blocked.append("la serie anterior tiene datos no fiables (Q o K distintos de 0)")
+    if last_set_vl is not None and last_set_vl > goal.vl_target_pct:
+        blocked.append(f"la serie anterior perdió un {last_set_vl:.0f} % de velocidad, por encima del objetivo")
 
     options: list[Option] = []
     for step in LOAD_STEPS:
@@ -100,13 +106,13 @@ def recommend(profile: LoadVelocityProfile, params: FatigueParams, state: Fatigu
     if feasible:
         best = max(feasible, key=lambda o: (o.load, -o.rest_s))
         reasons.append(f"Es la mayor carga que mantiene la pérdida prevista bajo el {goal.vl_target_pct:.0f} % "
-                       f"y la última repetición por encima de {profile.mvt + goal.mvt_margin:.2f} m/s.")
+                       f"y la última repetición por encima de {_n(profile.mvt + goal.mvt_margin)} m/s.")
     else:
         # Nada cumple: la opción más conservadora disponible (menor carga, mayor descanso).
         best = min(options, key=lambda o: (o.load, -o.rest_s))
         reasons.append("Ninguna opción cumple todos los objetivos; se propone la más conservadora. "
                        f"Considera hacer menos de {goal.reps} repeticiones.")
-    reasons.append(f"Velocidad prevista {best.v_first:.2f} → {best.v_last:.2f} m/s, pérdida "
+    reasons.append(f"Velocidad prevista {_n(best.v_first)} → {_n(best.v_last)} m/s, pérdida "
                    f"{best.velocity_loss_pct:.0f} %, riesgo de bajar del umbral {100 * best.risk_below_mvt:.0f} %.")
     if state.carry > 0.02:
         reasons.append(f"Fatiga residual estimada: {100 * state.carry:.0f} % de velocidad perdida respecto a fresco.")

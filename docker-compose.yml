@@ -1,0 +1,105 @@
+# Gemelo digital atleta–barra. Arranque: docker compose up -d   ·   Parada: docker compose down
+# Orden de arranque (guía 4.4.4): base de datos y bus → backend → interfaz, con comprobaciones de salud.
+name: gemelo-sentadilla
+
+x-python: &python
+  build: .
+  image: gemelo-sentadilla:0.1
+  restart: unless-stopped
+  env_file: [{path: .env, required: false}]
+  environment:
+    MQTT_HOST: mosquitto
+    DATABASE_URL: postgresql://gemelo:${POSTGRES_PASSWORD:-gemelo}@timescaledb:5432/gemelo
+  volumes:
+    - ./data:/data
+  logging: &logging
+    driver: json-file
+    options: {max-size: "10m", max-file: "5"}
+
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2
+    restart: unless-stopped
+    ports: ["1883:1883"]
+    volumes:
+      - ./infra/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - mosquitto-data:/mosquitto/data
+    healthcheck:
+      test: ["CMD", "mosquitto_sub", "-t", "$$SYS/broker/uptime", "-C", "1", "-W", "3"]
+      interval: 10s
+      retries: 5
+    logging: *logging
+
+  timescaledb:
+    image: timescale/timescaledb:latest-pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: gemelo
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-gemelo}
+      POSTGRES_DB: gemelo
+    ports: ["5432:5432"]
+    volumes:
+      - ./infra/timescale/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - timescale-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gemelo -d gemelo"]
+      interval: 10s
+      retries: 10
+    logging: *logging
+
+  ingest:
+    <<: *python
+    command: python -m gemelo.ingest
+    depends_on:
+      mosquitto: {condition: service_healthy}
+      timescaledb: {condition: service_healthy}
+
+  models:
+    <<: *python
+    command: uvicorn gemelo.models.service:app --host 0.0.0.0 --port 8000
+    ports: ["8000:8000"]
+    depends_on:
+      mosquitto: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      retries: 5
+
+  grafana:
+    image: grafana/grafana:11.3.0
+    restart: unless-stopped
+    ports: ["3000:3000"]
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-gemelo}
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/provisioning/dashboards/gemelo.json
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-gemelo}
+    volumes:
+      - ./infra/grafana/provisioning:/etc/grafana/provisioning:ro
+    depends_on:
+      timescaledb: {condition: service_healthy}
+    logging: *logging
+
+  # Conector de visión. Solo con perfil «camera»: necesita CAMERA_URL en .env.
+  edge_vision:
+    <<: *python
+    profiles: [camera]
+    command: python -m gemelo.vision.connector
+    depends_on:
+      mosquitto: {condition: service_healthy}
+
+  # Simulador del activo (réplica). Ejemplos:
+  #   docker compose run --rm replay --synthetic --speed 10
+  #   docker compose run --rm replay --session S20261209T181500Z --speed 5
+  replay:
+    <<: *python
+    profiles: [replay]
+    restart: "no"
+    entrypoint: ["python", "-m", "gemelo.replay"]
+    depends_on:
+      mosquitto: {condition: service_healthy}
+
+volumes:
+  mosquitto-data:
+  timescale-data:
