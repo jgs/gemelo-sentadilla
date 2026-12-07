@@ -41,6 +41,7 @@ class SetState:
     rpe: int | None = None
     pain: int = 0
     decision: str | None = None
+    stop_perceived: int | None = None
     tracking: SetTracking | None = None
     advice: list[dict] = field(default_factory=list)
     recommendation: dict | None = None  # la que se dio ANTES de esta serie
@@ -150,6 +151,8 @@ class Session:
                     self._recommend_after(target)
             if "ATL1.set.decision" in tags:
                 target.decision = tags["ATL1.set.decision"]
+            if "ATL1.set.stop_perceived" in tags:
+                target.stop_perceived = int(tags["ATL1.set.stop_perceived"])
 
     def _on_rep(self, msg: dict) -> None:
         body = msg["body"]
@@ -243,11 +246,13 @@ class Session:
             "athlete": m.athlete if m else None,
             "one_rm_kg": m.one_rm if m else None,
             "mvt": round(m.rir.mvt, 3) if m else None,
+            "validation": m.validation if m else None,
             "capacity_factor": round(self.capacity_factor, 2),
             "pending_load": self.pending_load,
             "goal": self.goal.__dict__,
             "sets": [{"number": s.number, "load": s.load, "vmeans": s.valid_vmeans(), "vloss": s.vloss,
                       "advice": s.advice, "rpe": s.rpe, "pain": s.pain, "decision": s.decision,
+                      "stop_perceived": s.stop_perceived,
                       "recommendation_before": s.recommendation} for s in self.sets.values()],
             "last_recommendation": self.last_recommendation,
             "last_forecast": self.last_forecast,

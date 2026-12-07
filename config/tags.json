@@ -315,6 +315,22 @@
       "consumidores": [
         "panel"
       ]
+    },
+    {
+      "t": "ATL1.set.stop_perceived",
+      "elemento": "EST1.ATL1",
+      "tipo": "INTEGER",
+      "unidad": "rep",
+      "min": 1,
+      "max": 40,
+      "disparo": "por serie",
+      "sentido": "lectura",
+      "origen": "panel (entrada manual)",
+      "descripcion": "Repetición en la que el atleta cree que habría parado para dejar el RIR objetivo",
+      "consumidores": [
+        "panel",
+        "verificación del lazo"
+      ]
     }
   ]
 }

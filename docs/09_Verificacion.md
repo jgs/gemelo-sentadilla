@@ -49,6 +49,8 @@ Estado: **Cumple**, **Parcial** (cumple con reservas explicadas), **No cumple**,
 | REQ-0061 | T | `test_twin_advises_stopping_with_reps_in_reserve`: un consejo por repetición, en el mismo ciclo | Cumple |
 | REQ-0062 | T | `test_forecast_before_each_set_and_recommendation_after` | Cumple |
 | REQ-0063 | T | `test_twin_never_receives_the_true_rir` | Cumple |
+| REQ-0064 | D | Captura del panel del 7-12-2026: error medio del atleta junto al consejo; aviso sonoro y hablado con interruptor «Voz» | Cumple |
+| REQ-0065 | D | Captura del panel: pregunta antes de revelar la serie y comparación de tres cifras | Cumple |
 | REQ-0044 | D | Panel por SSE: cada repetición aparece al instante en la demostración | Cumple |
 | REQ-0045 | D | Alertas de MOD-003 en el panel durante la demostración | Cumple |
 | REQ-0046 | D | Carga, dolor y decisión con un toque cada una | Cumple |
@@ -63,7 +65,7 @@ Estado: **Cumple**, **Parcial** (cumple con reservas explicadas), **No cumple**,
 | REQ-0055 | I, D | `.github/workflows/ci.yml`: pruebas y construcción de Compose en cada cambio; primera ejecución en GitHub el 2026-12-07, correcta | Cumple |
 | REQ-0056 | — | Fuera del alcance de esta entrega | No implementado |
 
-**Resumen:** de los 41 requisitos en vigor (45 menos 2 retirados y 2 de fase 2), 34 cumplen, 4 parcialmente, 1 no
+**Resumen:** de los 43 requisitos en vigor (47 menos 2 retirados y 2 de fase 2), 36 cumplen, 4 parcialmente, 1 no
 cumple (REQ-0037, deseable) y 2 deseables no están implementados (REQ-0048 y REQ-0056). Ningún imprescindible
 queda sin cumplir; los parciales tienen la reserva explicada en su fila.
 
@@ -76,8 +78,10 @@ La validación responde a si el gemelo sirve para su usuario (guía, cap. 5), no
   repeticiones del fallo frente a 4,1.
 - **Valor no demostrado:** si seguir el consejo mejora el entrenamiento. Los atletas del estudio no lo siguieron;
   para medirlo haría falta un estudio con el gemelo en uso (fase 2).
-- **Contraste con usuarios:** pendiente. Hay que enseñar el panel a un entrenador y anotar sus comentarios en el
-  anexo B del CONOPS.
+- **Contraste con usuarios (7-12-2026):** tres personas (entrenadora, deportista con años de experiencia y
+  principiante). Entienden la pantalla (3,7 de 5) y les serviría (3,7), pero se fían poco del consejo (2,7). Sus
+  comentarios produjeron siete cambios (anexo B del CONOPS), entre ellos mostrar el margen de error, el aviso
+  por voz y el lenguaje llano. Falta repetir el contraste tras los cambios para ver si sube la confianza.
 
 ## 4. Registro de pruebas
 
@@ -88,4 +92,5 @@ La validación responde a si el gemelo sirve para su usuario (guía, cap. 5), no
 | 2026-12-07 | Cadena completa con los 92 días | 2.601 de 2.601 repeticiones, todas con Q = 0 y K = 0 |
 | 2026-12-07 | Caída de TimescaleDB durante una simulación (REQ-0023) | Sin pérdida: 27 de 27 repeticiones en la base tras recuperarla |
 | 2026-12-07 | GitHub Actions, primera ejecución | Pruebas y construcción correctas |
+| 2026-12-07 | Contraste con tres usuarios | Ver anexo B del CONOPS |
 | 2026-12-07 | Despliegue en el PC de Anxo (Windows, Docker Desktop) y simulación de A08 | Correcto, tras corregir la construcción en paralelo de las imágenes |

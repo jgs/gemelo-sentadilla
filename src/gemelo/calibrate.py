@@ -109,7 +109,7 @@ def summarise(rows: list[dict]) -> dict:
         "vl20_in_1_3_pct": float(100 * np.mean((vl20 >= 1) & (vl20 <= 3))),
         "vl20_at_failure_pct": float(100 * np.mean(vl20 == 0)), "vl20_mean_rir": float(vl20.mean()),
         "capacity_mae_reps": float(np.mean(np.abs(cap))), "capacity_bias_reps": float(cap.mean()),
-        "first_mv_mae": float(np.mean(np.abs(mv))), "first_mv_n": int(mv.size),
+        "first_mv_mae": float(np.mean(np.abs(mv))) if mv.size else None, "first_mv_n": int(mv.size),
     }
 
 
@@ -225,6 +225,10 @@ def main() -> None:
         inst = calibrate(measured(athletes[a][1]), w_best)  # mismo instrumento que en vivo (ver measured)
         doc = inst.to_dict()
         doc["mod002"]["margin"] = m_best
+        # Error de este atleta en su día 2 (medido por la misma cadena): lo que el panel enseña junto al consejo.
+        v = summarise(replay_day(inst, measured(athletes[a][2]), m_best))
+        doc["validation_day2"] = {"rir_mae_near": round(v["rir_mae_near"], 2), "stop_mean_rir": round(v["stop_mean_rir"], 2),
+                                  "role": "prueba" if a in [d[0].athlete for d in test] else "desarrollo"}
         (out_dir / f"{a}.json").write_text(json.dumps(doc, indent=2, ensure_ascii=False), encoding="utf-8")
 
     result = {"created": datetime.now(timezone.utc).isoformat(timespec="seconds"), "dataset_sha256": dataset.SHA256,

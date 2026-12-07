@@ -21,6 +21,8 @@
   .verdict { font-size:44px; font-weight:800; padding:6px 22px; border-radius:12px; background:#252a35; }
   .verdict.seguir { background:#12331f; color:var(--acc); } .verdict.parar { background:#3d1414; color:var(--bad); }
   .big { font-size:40px; font-weight:700; }
+  .plain { font-size:24px; font-weight:600; margin:0 0 4px; }
+  header button { padding:4px 10px; font-size:13px; margin-left:12px; }
   .rec-action { font-size:28px; font-weight:700; }
   .rec-action.subir { color:var(--acc); } .rec-action.bajar { color:var(--warn); }
   ul { padding-left:18px; margin:8px 0; } li { margin:4px 0; }
@@ -48,6 +50,7 @@
   <div class="status">
     <span id="st-cam"><i class="dot"></i>sensor</span>
     <span id="st-bus"><i class="dot"></i>gemelo</span>
+    <button id="voice" class="on" onclick="toggleVoice()" title="Aviso hablado al llegar a PARAR">Voz: sí</button>
   </div>
 </header>
 <main>
@@ -55,7 +58,9 @@
     <h2>Serie en curso <span id="set-n" class="muted"></span> · <span id="cur-load">–</span> kg</h2>
     <div class="advice">
       <div class="verdict" id="verdict">–</div>
-      <div><span class="big" id="rir">–</span> <span class="muted">repeticiones en reserva estimadas</span>
+      <div><p class="plain" id="plain">Esperando la primera repetición.</p>
+        <p><span class="big" id="rir">–</span> <span class="muted">repeticiones en reserva estimadas</span></p>
+        <p class="muted" id="errline"></p>
         <p class="muted" id="forecast">Fija la carga para ver cuántas repeticiones se esperan.</p></div>
     </div>
     <div class="bars" id="bars"></div>
@@ -75,6 +80,7 @@
     <div class="row">Carga (kg) <input id="in-load" type="number" step="2.5" min="20" value="100"><button onclick="sendPre()">Fijar</button></div>
     <div class="row">Repeticiones objetivo <input id="in-reps" type="number" min="1" max="30" value="5"></div>
     <h2 style="margin-top:16px">Después de la serie</h2>
+    <div class="row">¿En qué repetición habrías parado tú para dejar 2? <input id="in-stop" type="number" min="1" max="40" style="width:70px"><button onclick="sendStop()">Guardar</button></div>
     <div class="row"><button id="pain" onclick="togglePain()">Dolor: no</button></div>
     <div class="row">Qué hago con la recomendación:
       <button onclick="decide('seguir')">Seguir</button><button onclick="decide('ajustar')">Ajustar</button><button onclick="decide('anular')">Anular</button></div>
@@ -94,7 +100,7 @@
 <script>
 const $ = id => document.getElementById(id);
 const fmt = (v, d=2) => v == null ? '–' : Number(v).toFixed(d).replace('.', ',');
-let curSet = null, lastEnded = null, reps = {}, advice = {}, truth = {}, pain = 0, lastHb = 0;
+let curSet = null, lastEnded = null, reps = {}, advice = {}, truth = {}, perceived = {}, revealed = {}, pain = 0, lastHb = 0, voice = true, spoken = {}, valid = null;
 
 async function post(body) {
   await fetch('/input', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
@@ -104,6 +110,20 @@ async function simulate() {
   const r = await fetch('/demo', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({athlete: $('in-ath').value, day: 2, speed: 20})});
   $('sent').textContent = r.ok ? 'Simulación en marcha: día 2 de ' + $('in-ath').value + ' a ×20' : 'No se pudo simular: ' + (await r.json()).detail;
 }
+function toggleVoice() { voice = !voice; $('voice').textContent = 'Voz: ' + (voice ? 'sí' : 'no'); $('voice').classList.toggle('on', voice); }
+function say(text) {
+  if (!voice) return;
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)(), o = ctx.createOscillator();
+    o.frequency.value = 880; o.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + 0.25);
+  } catch (e) {}
+  if ('speechSynthesis' in window) { const u = new SpeechSynthesisUtterance(text); u.lang = 'es-ES'; speechSynthesis.speak(u); }
+}
+function sendStop() {
+  const v = parseInt($('in-stop').value); if (!v || !lastEnded) return;
+  perceived[lastEnded] = v; revealed[lastEnded] = true; post({set: lastEnded, stop_perceived: v}); draw();
+}
+function reveal() { revealed[curSet] = true; draw(); }
 function sendPre() { post({load: parseFloat($('in-load').value), goal_reps: parseInt($('in-reps').value)}); }
 function togglePain() { pain = 1 - pain; $('pain').textContent = 'Dolor: ' + (pain ? 'sí' : 'no'); $('pain').classList.toggle('on', !!pain); post({set: lastEnded, pain}); }
 function decide(d) { post({set: lastEnded, decision: d}); }
@@ -120,16 +140,29 @@ function draw() {
   $('rir').textContent = last ? fmt(last.rir_estimate, 1) : '–';
   $('verdict').textContent = last ? last.action.toUpperCase() : '–';
   $('verdict').className = 'verdict ' + (last ? last.action : '');
-  if (tr) {
+  const n = last ? Math.max(0, Math.round(last.rir_estimate)) : null;
+  const first = Object.values(ad).find(a => a.action === 'parar');
+  $('plain').textContent = !last ? 'Esperando la primera repetición.'
+    : last.action !== 'parar' ? `Sigue: creemos que te quedan unas ${n}.`
+    : first && first.rep < last.rep ? `Ya tocaba parar: el gemelo lo aconsejó tras la repetición ${first.rep}.`
+    : `Para aquí: creemos que te quedan unas ${n}.`;
+  $('errline').textContent = valid ? `Con este atleta, cerca del fallo el gemelo se equivoca de media en ${fmt(valid.rir_mae_near, 1)} repeticiones (comprobado con su día 2).` : '';
+  if (last && last.action === 'parar' && !spoken[curSet]) { spoken[curSet] = true; say(`Para. Te quedan unas ${n}.`); }
+  if (tr && !revealed[curSet]) {
+    $('truth').innerHTML = `<div class="truthbox">Serie terminada. Antes de ver la realidad: ¿en qué repetición habrías parado tú para dejar 2? Escríbelo en «Después de la serie» o <button onclick="reveal()">ver sin responder</button></div>`;
+  } else if (tr) {
     const stop = Object.values(ad).find(a => a.action === 'parar');
-    const rirAtStop = stop ? tr.rir[stop.rep - 1] : null;
+    const rirAtStop = stop ? tr.rir[stop.rep - 1] : null, you = perceived[curSet];
     $('truth').innerHTML = `<div class="truthbox">En el estudio, el atleta siguió hasta el fallo: <b>${tr.n_reps}</b> repeticiones a ${fmt(100 * tr.pct_1rm, 0)} % de 1RM.
-      ${stop ? `El gemelo aconsejó parar tras la repetición <b>${stop.rep}</b>, cuando de verdad le quedaban <b>${rirAtStop}</b> (objetivo: 2).` : 'El gemelo no llegó a aconsejar parar.'}</div>`;
+      ${stop ? `El gemelo aconsejó parar tras la repetición <b>${stop.rep}</b>, cuando de verdad le quedaban <b>${rirAtStop}</b> (objetivo: 2).` : 'El gemelo no llegó a aconsejar parar.'}
+      ${you ? `<br>Tú habrías parado tras la <b>${you}</b>: ${you <= tr.n_reps ? `le habrían quedado <b>${tr.rir[you - 1]}</b>` : 'más allá del fallo'}.` : ''}
+      <br>Lo ideal para dejar 2 era parar tras la <b>${Math.max(1, tr.n_reps - 2)}</b>.</div>`;
   } else $('truth').innerHTML = '';
 }
 function showRec(d) {
   if (!d) return;
-  $('rec').innerHTML = `<div class="rec-action ${d.action}">${d.action[0].toUpperCase() + d.action.slice(1)}: ${fmt(d.load, 1)} kg × ${d.reps}</div>
+  $('rec').innerHTML = `<div class="rec-action ${d.action}">${d.action[0].toUpperCase() + d.action.slice(1)}: entre ${fmt(Math.max(20, d.load - 5), 1)} y ${fmt(d.load, 1)} kg × ${d.reps}</div>
+    <p class="muted">Orientativo: el límite alto es lo máximo que el modelo cree razonable; elige dentro del rango según cómo te notes.</p>
     <p class="muted">Para la próxima serie de ${d.reps} repeticiones dejando ${fmt(2, 0)} en reserva · reserva esperada ${fmt(d.expected_rir, 1)}</p>
     <ul>${d.reasons.map(r => `<li>${r}</li>`).join('')}</ul>
     ${d.blocked_increase.length ? `<p class="muted">No se sube carga porque ${d.blocked_increase.join('; ')}.</p>` : ''}
@@ -151,7 +184,7 @@ function addAlert(a) {
   $('alerts').prepend(div);
   while ($('alerts').children.length > 6) $('alerts').lastChild.remove();
 }
-function reset() { reps = {}; advice = {}; truth = {}; curSet = null; $('alerts').innerHTML = '<p class="muted">Sin alertas.</p>'; draw(); }
+function reset() { reps = {}; advice = {}; truth = {}; perceived = {}; revealed = {}; spoken = {}; curSet = null; $('alerts').innerHTML = '<p class="muted">Sin alertas.</p>'; draw(); }
 function onMsg({topic, msg}) {
   const b = msg.body || msg;
   if (topic === 'state') {
@@ -159,7 +192,8 @@ function onMsg({topic, msg}) {
     if (msg.athlete) $('in-ath').value = msg.athlete;
     showRec(msg.last_recommendation);
     if (msg.last_forecast) showForecast(msg.last_forecast);
-    for (const s of msg.sets || []) { reps[s.number] = s.vmeans.map(v => ({v})); advice[s.number] = Object.fromEntries(s.advice.map(a => [a.rep, a])); curSet = s.number; $('cur-load').textContent = fmt(s.load, 1); $('set-n').textContent = '#' + s.number; }
+    valid = msg.validation;
+    for (const s of msg.sets || []) { reps[s.number] = s.vmeans.map(v => ({v})); advice[s.number] = Object.fromEntries(s.advice.map(a => [a.rep, a])); curSet = s.number; $('cur-load').textContent = fmt(s.load, 1); $('set-n').textContent = '#' + s.number; if (s.stop_perceived) { perceived[s.number] = s.stop_perceived; revealed[s.number] = true; } }
     Object.assign(truth, msg.truth || {});
     (msg.alerts || []).forEach(addAlert); draw(); return;
   }
@@ -167,7 +201,7 @@ function onMsg({topic, msg}) {
   switch (msg.type) {
     case 'heartbeat': lastHb = Date.now(); $('st-cam').querySelector('.dot').classList.toggle('ok', tags['CAM1.status.on']?.v === 1); break;
     case 'input':
-      if (b.athlete) { $('who').textContent = '· ' + b.athlete; $('in-ath').value = b.athlete; }
+      if (b.athlete) { $('who').textContent = '· ' + b.athlete; $('in-ath').value = b.athlete; fetch('/state').then(r => r.json()).then(st => { valid = st.validation; draw(); }); }
       if (b.source && b.set == null && !Object.keys(reps).length) reset();
       break;
     case 'set':

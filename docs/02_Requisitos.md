@@ -94,6 +94,8 @@ el conjunto público (`docs/07_Validacion.md`); **Lab** = sala con el activo rea
 | REQ-0061 | El servicio publicará tras cada repetición el RIR estimado y el consejo «seguir» o «parar» en menos de 1 s desde que recibe la repetición. | Imprescindible | OPE-02 | T | Dev | SW-MOD |
 | REQ-0062 | Al fijar la carga de una serie, el servicio publicará las repeticiones previstas hasta el fallo y la repetición en la que se aconseja parar. | Imprescindible | OPE-02 | T | Dev | SW-MOD |
 | REQ-0063 | El gemelo no recibirá en ningún mensaje de entrada el RIR real de los datos; el simulador lo publicará solo al cerrar la serie y en un tema propio. | Imprescindible | OPE-02, ADI-01 | T | Dev | SW-SIM, SW-MOD |
+| REQ-0064 | El panel mostrará junto al consejo el error medio de RIR de ese atleta en su día de validación y avisará con sonido y voz, desactivables, al pasar a «parar». | Imprescindible | OPE-02, OPE-03 | D | Dev | SW-UI, SW-CAL |
+| REQ-0065 | Al cerrar cada serie, el panel pedirá al atleta en qué repetición habría parado antes de mostrar la realidad, y comparará su percepción, el consejo y el RIR real. | Deseable | OPE-05, ADI-01 | D | Dev | SW-UI |
 | REQ-0044 | El panel mostrará cada repetición en menos de 2 s desde su final. | Imprescindible | OPE-01 | T | Lab | SW-UI |
 | REQ-0045 | El sistema generará una alerta visible en el panel en menos de 2 s cuando una repetición caiga bajo el umbral mínimo de velocidad o la pérdida de la serie supere el 20 %. | Imprescindible | OPE-04 | T | Lab | SW-MOD, SW-UI |
 | REQ-0046 | El panel permitirá al atleta fijar la carga, marcar dolor (sí/no) y registrar su decisión en no más de dos toques cada una. | Imprescindible | OPE-05 | D | Dev | SW-UI |
@@ -113,7 +115,7 @@ el conjunto público (`docs/07_Validacion.md`); **Lab** = sala con el activo rea
 | REQ-0055 | Las pruebas automáticas se ejecutarán en cada cambio del repositorio sin necesitar el conjunto de datos y deberán pasar antes de etiquetar una versión. | Imprescindible | SGD-04 | I | Dev | SW-OPS |
 | REQ-0056 | El bus y el panel exigirán usuario y contraseña, con roles operador, administrador y observador. | Deseable | PLA-08 | T | Dev | SW-BUS, SW-UI |
 
-Total: 45 requisitos: 37 imprescindibles, 4 deseables, 2 de fase 2 y 2 retirados.
+Total: 47 requisitos: 38 imprescindibles, 5 deseables, 2 de fase 2 y 2 retirados.
 
 ## 5. Requisitos de calificación
 
@@ -126,15 +128,15 @@ manuales registradas en la matriz de verificación (`docs/09_Verificacion.md`).
 | Capacidad | Requisitos |
 | --- | --- |
 | OPE-01 | REQ-0011, REQ-0012, REQ-0013, REQ-0018, REQ-0044, REQ-0048 |
-| OPE-02 | REQ-0032, REQ-0036, REQ-0040, REQ-0041, REQ-0042, REQ-0060, REQ-0061, REQ-0062, REQ-0063 |
-| OPE-03 | REQ-0043 |
+| OPE-02 | REQ-0032, REQ-0036, REQ-0040, REQ-0041, REQ-0042, REQ-0060, REQ-0061, REQ-0062, REQ-0063, REQ-0064 |
+| OPE-03 | REQ-0043, REQ-0064 |
 | OPE-04 | REQ-0034, REQ-0045 |
-| OPE-05 | REQ-0046, REQ-0047 |
+| OPE-05 | REQ-0046, REQ-0047, REQ-0065 |
 | OPE-06 | REQ-0049 |
 | SEG-01 | REQ-0022, REQ-0030, REQ-0039 |
 | SEG-02 | REQ-0037 |
 | SEG-03 | REQ-0038 |
-| ADI-01 | REQ-0052, REQ-0063 |
+| ADI-01 | REQ-0052, REQ-0063, REQ-0065 |
 | MON-01 | REQ-0017, REQ-0050 |
 | MON-02 | REQ-0014, REQ-0015, REQ-0016 |
 | PLA-01 | REQ-0010, REQ-0011, REQ-0014 |

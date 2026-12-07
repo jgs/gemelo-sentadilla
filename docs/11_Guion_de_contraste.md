@@ -73,3 +73,7 @@ por usuarios reales.
 | R4 | La propuesta de carga parecía validada y no lo está | Cambiado: rotulada como orientativa |
 | R5 | El punto «sensor» se pone rojo al terminar la simulación y puede parecer un fallo | Se mantiene: es el comportamiento correcto (MON-01); se explica en la demostración |
 | R6 | La tarjeta «¿Cuánto acierta?» es lo que más credibilidad da y está abajo a la derecha | Pendiente de lo que digan los usuarios |
+
+## Estado (2026-12-07)
+
+El contraste se hizo con tres personas reales (anexo B del CONOPS). Los cambios que salieron se aplicaron: error medio junto al consejo, texto en lenguaje llano, aviso por voz, comparación con la repetición en la que el usuario habría parado (REQ-0064, REQ-0065) y carga siguiente como rango orientativo. Queda repetir el contraste con la versión nueva.

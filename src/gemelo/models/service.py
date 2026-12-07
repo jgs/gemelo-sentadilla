@@ -34,8 +34,21 @@ _bus = None
 def _broadcast(topic: str, msg: dict[str, Any]) -> None:
     if _loop is None:
         return
+    item = {"topic": topic, "msg": msg}
     for q in list(_listeners):
-        _loop.call_soon_threadsafe(q.put_nowait, {"topic": topic, "msg": msg})
+        _loop.call_soon_threadsafe(_offer, q, item)
+
+
+def _offer(q: asyncio.Queue, item: dict) -> None:
+    """Cola por cliente: si un navegador va lento, se descartan primero las posiciones (10 Hz) y nunca se bloquea."""
+    if q.full():
+        if item["msg"].get("type") == "position":
+            return
+        try:
+            q.get_nowait()
+        except asyncio.QueueEmpty:
+            pass
+    q.put_nowait(item)
 
 
 def _emit(topic: str, msg: dict[str, Any]) -> None:
@@ -90,6 +103,7 @@ class InputBody(BaseModel):
     rpe: int | None = Field(None, ge=1, le=10)
     pain: int | None = Field(None, ge=0, le=1)
     decision: str | None = Field(None, pattern="^(seguir|ajustar|anular)$")
+    stop_perceived: int | None = Field(None, ge=1, le=40)
 
 
 def _models() -> repository.AthleteModels:
@@ -179,6 +193,8 @@ def post_input(b: InputBody) -> dict:
         tags.append(tag_value("ATL1.set.pain", b.pain))
     if b.decision is not None:
         tags.append(tag_value("ATL1.set.decision", b.decision))
+    if b.stop_perceived is not None:
+        tags.append(tag_value("ATL1.set.stop_perceived", b.stop_perceived))
     body: dict[str, Any] = {"session": session.session_id, "set": b.set, "tags": tags}
     if b.athlete:
         body["athlete"] = b.athlete

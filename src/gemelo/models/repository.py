@@ -31,6 +31,7 @@ class AthleteModels:
     margin: float
     calibrated: str
     source: str
+    validation: dict | None = None
 
     @classmethod
     def from_dict(cls, d: dict) -> AthleteModels:
@@ -38,13 +39,14 @@ class AthleteModels:
         rir = dict(d["mod002"])
         margin = float(rir.pop("margin", 0.0))
         return cls(d["athlete"], float(d["one_rm_kg"]), LoadVelocityProfile(**prof) if prof else None, RirModel.from_dict(rir),
-                   margin, d.get("calibrated", ""), d.get("source", ""))
+                   margin, d.get("calibrated", ""), d.get("source", ""), d.get("validation_day2"))
 
     def to_dict(self) -> dict:
         rir = self.rir.to_dict()
         rir["margin"] = self.margin
         return {"athlete": self.athlete, "one_rm_kg": self.one_rm, "profile": self.profile.to_dict() if self.profile else None,
-                "mod002": rir, "calibrated": self.calibrated, "source": self.source}
+                "mod002": rir, "calibrated": self.calibrated, "source": self.source,
+                "validation_day2": self.validation}
 
 
 def athletes() -> list[str]:

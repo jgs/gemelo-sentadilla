@@ -40,6 +40,11 @@
     "calibrated_on": "A48 día 1",
     "margin": 1.0
   },
-  "calibrated": "2026-12-07T15:20:38+00:00",
-  "source": "Jukic et al. (2024), día 1"
+  "calibrated": "2026-12-07T16:19:46+00:00",
+  "source": "Jukic et al. (2024), día 1",
+  "validation_day2": {
+    "rir_mae_near": 0.8,
+    "stop_mean_rir": 3.0,
+    "role": "desarrollo"
+  }
 }

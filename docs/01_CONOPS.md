@@ -253,9 +253,29 @@ el documento de diseño (`03_Diseno.md`).
 
 ## Anexo B. Contraste con personas ajenas al proyecto
 
-| Fecha | Persona (rol) | Comentarios | Cambios realizados |
-| --- | --- | --- | --- |
-| TBD | TBD (entrenador) | TBD | TBD |
+Contraste del 7 de diciembre de 2026 con el guion de `docs/11_Guion_de_contraste.md`: demostración con el
+atleta A08 y preguntas de 1 (nada) a 5 (mucho). Se registran solo los roles.
+
+| Persona (rol) | P1 Entiende la pantalla | P2 Se fiaría al parar | P3 Le serviría | P4 La carga le cuadra | P5 Dedicaría tiempo o dinero |
+| --- | :-: | :-: | :-: | :-: | :-: |
+| Entrenadora de fuerza | 4 | 3 | 4 | 3 | 4 |
+| Persona que entrena por su cuenta desde hace años | 5 | 3 | 3 | 4 | 2 |
+| Persona que lleva tres meses haciendo sentadilla | 2 | 2 | 4 | 2 | 3 |
+| **Media** | **3,7** | **2,7** | **3,7** | **3,0** | **3,0** |
+
+| Persona | Comentario principal | Cambio realizado |
+| --- | --- | --- |
+| Entrenadora | Quiere saber cuánto se suele equivocar el consejo («¿por una repetición o por tres?»), junto al propio consejo | El panel muestra, junto al consejo, el error medio de ese atleta en su día de validación |
+| Entrenadora | Lo usaría preguntando primero al atleta cuántas cree que le quedan y comparando después | Al cerrar la serie, el panel pregunta «¿en qué repetición habrías parado tú?» antes de enseñar la realidad, y compara las tres |
+| Entrena por su cuenta | El «sigue / para» grande; los números, después. Al acabar, ver juntos lo calculado y lo real | Se mantiene el indicador grande; el resumen de la serie pone juntos consejo, percepción y realidad |
+| Entrena por su cuenta | Montar el móvil cada sesión le cansaría (P5 = 2) | Sin cambio: es una limitación de la fase 2 con cámara; se anota como riesgo de adopción |
+| Tres meses | «Dos en reserva» se entiende como «haz dos más» | Texto en lenguaje llano: «Para aquí: creemos que te quedan unas 2» |
+| Tres meses | Un número de carga se toma como una orden | La carga se propone como rango orientativo, con una frase que dice que elija según cómo se note |
+| Tres meses | Con la barra encima no va a girar la cabeza para leer | Aviso sonoro y hablado al llegar a PARAR (se puede desactivar) |
+
+**Lectura:** la confianza en el consejo es la nota más baja (2,7), sobre todo en la persona novata, y coincide con lo
+que pedía la entrenadora: ver el margen de error. Ninguna puntuación es alta en P5: el valor percibido es mayor
+con un entrenador al lado que entrenando solo. Con tres personas, esto orienta el diseño pero no lo valida.
 
 ## Anexo C. Trazabilidad de capacidades a necesidades
 
