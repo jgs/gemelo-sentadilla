@@ -40,8 +40,8 @@ unos segundos. Debe dar exactamente las mismas cifras que `docs/07_Validacion.md
 
 ## 5. Demostración
 
-1. En el panel, elige un atleta (por ejemplo, A08).
-2. Lanza el simulador con ese atleta y su día 2, que el gemelo no ha visto:
+1. En el panel, elige un atleta (por ejemplo, A08) y pulsa **Simular**: reproduce su día 2, que el gemelo no ha
+   visto, a ×20. También se puede lanzar desde la terminal:
 
    ```bash
    docker compose run --rm replay --athlete A08 --day 2 --speed 20

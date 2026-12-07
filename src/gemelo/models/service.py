@@ -192,6 +192,53 @@ def post_input(b: InputBody) -> dict:
     return {"ok": True}
 
 
+class DemoBody(BaseModel):
+    athlete: str = Field(pattern="^A[0-9]{2}$")
+    day: int = Field(2, ge=1, le=2)
+    speed: float = Field(20, ge=1, le=200)
+
+
+_demo = {"running": False}
+
+
+def _run_demo(b: DemoBody) -> None:
+    import time
+
+    from gemelo import dataset
+    from gemelo.replay import dataset_session, retimed
+
+    try:
+        days = dataset.by_athlete(dataset.load())
+        msgs = dataset_session(days[b.athlete][b.day], rest_s=600)
+        start = time.monotonic()
+        for wait, topic, m in retimed(msgs, b.speed):
+            delay = wait - (time.monotonic() - start)
+            if delay > 0:
+                time.sleep(delay)
+            if _bus is not None:
+                _bus.publish(topic, m, qos=0 if m["type"] == "position" else 1)
+            else:
+                _on_bus(topic, m)
+    except Exception:  # noqa: BLE001 - la demo no debe tumbar el servicio
+        log.exception("Fallo en la simulación lanzada desde el panel")
+    finally:
+        _demo["running"] = False
+
+
+@app.post("/demo")
+def demo(b: DemoBody) -> dict:
+    """Lanza el simulador desde el panel (mismo camino que ``gemelo.replay``): útil para demostraciones."""
+    from gemelo import dataset
+
+    if _demo["running"]:
+        raise HTTPException(409, "Ya hay una simulación en marcha")
+    if not dataset.default_path().exists():
+        raise HTTPException(409, "Falta data/publico/Dataset.xlsx (ver data/publico/LEEME.md)")
+    _demo["running"] = True
+    threading.Thread(target=_run_demo, args=(b,), daemon=True).start()
+    return {"ok": True, "athlete": b.athlete, "day": b.day, "speed": b.speed}
+
+
 @app.get("/events")
 async def events() -> StreamingResponse:
     q: asyncio.Queue = asyncio.Queue(maxsize=500)

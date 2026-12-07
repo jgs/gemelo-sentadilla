@@ -63,3 +63,14 @@ def test_published_tags_are_in_the_catalog_and_coherent(day1, day2):
             assert t["t"] in cat, t["t"]
             if m["type"] in {"advice", "recommendation"}:
                 assert coherence(t["t"], t["v"]) == K_OK, t
+
+
+def test_demo_endpoint_refuses_without_dataset(monkeypatch, tmp_path):
+    monkeypatch.setenv("GEMELO_NO_BUS", "1")
+    monkeypatch.setenv("GEMELO_DATASET", str(tmp_path / "no.xlsx"))
+    from fastapi.testclient import TestClient
+
+    from gemelo.models import service
+
+    r = TestClient(service.app).post("/demo", json={"athlete": "A08"})
+    assert r.status_code == 409

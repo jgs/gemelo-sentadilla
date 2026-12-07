@@ -70,7 +70,8 @@
 
   <section class="card">
     <h2>Antes de la serie</h2>
-    <div class="row">Atleta <select id="in-ath" onchange="post({athlete: this.value})"></select></div>
+    <div class="row">Atleta <select id="in-ath" onchange="post({athlete: this.value})"></select>
+      <button onclick="simulate()" title="Reproduce el día 2 del atleta (no usado para calibrar) a ×20">Simular</button></div>
     <div class="row">Carga (kg) <input id="in-load" type="number" step="2.5" min="20" value="100"><button onclick="sendPre()">Fijar</button></div>
     <div class="row">Repeticiones objetivo <input id="in-reps" type="number" min="1" max="30" value="5"></div>
     <h2 style="margin-top:16px">Después de la serie</h2>
@@ -98,6 +99,10 @@ let curSet = null, lastEnded = null, reps = {}, advice = {}, truth = {}, pain = 
 async function post(body) {
   await fetch('/input', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
   $('sent').textContent = 'Registrado ' + new Date().toLocaleTimeString('es-ES');
+}
+async function simulate() {
+  const r = await fetch('/demo', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({athlete: $('in-ath').value, day: 2, speed: 20})});
+  $('sent').textContent = r.ok ? 'Simulación en marcha: día 2 de ' + $('in-ath').value + ' a ×20' : 'No se pudo simular: ' + (await r.json()).detail;
 }
 function sendPre() { post({load: parseFloat($('in-load').value), goal_reps: parseInt($('in-reps').value)}); }
 function togglePain() { pain = 1 - pain; $('pain').textContent = 'Dolor: ' + (pain ? 'sí' : 'no'); $('pain').classList.toggle('on', !!pain); post({set: lastEnded, pain}); }
@@ -137,11 +142,14 @@ function showForecast(d) {
 }
 function addAlert(a) {
   if ($('alerts').querySelector('p')) $('alerts').innerHTML = '';
+  const key = `${a.set}-${a.mode}`;
+  $('alerts').querySelector(`[data-key="${key}"]`)?.remove();  // una línea por serie y modo de fallo
   const div = document.createElement('div');
+  div.dataset.key = key;
   div.className = 'alert ' + a.severity;
   div.textContent = `Serie ${a.set}${a.rep ? ', rep. ' + a.rep : ''}: ${a.message}`;
   $('alerts').prepend(div);
-  while ($('alerts').children.length > 8) $('alerts').lastChild.remove();
+  while ($('alerts').children.length > 6) $('alerts').lastChild.remove();
 }
 function reset() { reps = {}; advice = {}; truth = {}; curSet = null; $('alerts').innerHTML = '<p class="muted">Sin alertas.</p>'; draw(); }
 function onMsg({topic, msg}) {

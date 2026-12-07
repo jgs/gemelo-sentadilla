@@ -145,6 +145,7 @@ la red local del gimnasio. Endurecimiento previsto (REQ-0056, deseable):
 | `POST /simulate` | «¿Qué pasa si…?»: con `{"load", "reps"}`, repeticiones previstas hasta el fallo, reserva esperada y repetición en que parar, sin registrar nada (REQ-0049) |
 | `GET /state` | Estado de la sesión en curso, con el RIR real ya publicado por el simulador |
 | `POST /input` | Entradas del usuario (`athlete`, `load`, `goal_reps`, `pain`, `decision`); se publican en `gd/est1/input` |
+| `POST /demo` | Lanza el simulador desde el panel con `{"athlete", "day", "speed"}`; 409 si ya hay una simulación o falta el conjunto |
 | `GET /events` | Flujo SSE para el panel |
 
 Documentación interactiva generada: `http://localhost:8000/docs`.
@@ -275,6 +276,7 @@ la red local del gimnasio. Endurecimiento previsto (REQ-0056, deseable):
 | `POST /simulate` | «¿Qué pasa si…?»: con `{"load", "reps"}`, repeticiones previstas hasta el fallo, reserva esperada y repetición en que parar, sin registrar nada (REQ-0049) |
 | `GET /state` | Estado de la sesión en curso, con el RIR real ya publicado por el simulador |
 | `POST /input` | Entradas del usuario (`athlete`, `load`, `goal_reps`, `pain`, `decision`); se publican en `gd/est1/input` |
+| `POST /demo` | Lanza el simulador desde el panel con `{"athlete", "day", "speed"}`; 409 si ya hay una simulación o falta el conjunto |
 | `GET /events` | Flujo SSE para el panel |
 
 Documentación interactiva generada: `http://localhost:8000/docs`.
