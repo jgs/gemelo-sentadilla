@@ -36,7 +36,7 @@ CONOPS) cambió la forma de varias de ellas: lo recogen las secciones 5 y 7.
 | S4 | 1RM del día | ¿Cómo estoy hoy de fuerza? | Al cerrar cada serie | MOD-001 v0.2 | Diagnóstico | REQ-0037 |
 | S5 | Alertas | ¿Hay algo que deba saber ya? | Tras cada repetición o serie | MOD-003 | Diagnóstico | REQ-0045 |
 | S6 | ¿Qué pasa si…? | ¿Y si pongo 120 kg × 5? | A demanda (`POST /simulate`) | MOD-002 | Predictivo | REQ-0049 |
-| S7 | Comparación con la percepción | ¿Acierto yo más o menos que el gemelo? | Al cerrar la serie | RIR real del simulador | Adiestramiento | REQ-0065 |
+| S7 | Comparación con la percepción (modo «A ciegas») | ¿Acierto yo más o menos que el gemelo? | Al cerrar la serie | RIR real del simulador | Adiestramiento | REQ-0065 |
 | S8 | Vigilancia del gemelo | ¿Puedo fiarme del sistema ahora? | Cada 5 s | — | Monitorización | REQ-0024, REQ-0050, REQ-0053 |
 
 Los servicios S1 a S3 son el lazo de retorno del gemelo: dato → modelo → consejo → decisión de la persona →
@@ -116,7 +116,8 @@ propio gemelo (sensor, bus, base de datos) no se mezclan con las del atleta: van
 | Lo que hay que hacer, en una palabra y muy grande | Deportista con experiencia: «quiero ver sigue o para en grande» |
 | Lenguaje llano en vez de jerga («te quedan unas 2» y no «RIR 2») | Principiante: «dos en reserva» le confundía |
 | El margen de error, al lado del consejo | Entrenadora: «¿cuánto acierta?» |
-| Preguntar antes de enseñar la realidad | Entrenadora: preguntaría primero al atleta; es además el mejor ejercicio de adiestramiento |
+| Preguntar antes de enseñar la realidad, sin pistas | Entrenadora: preguntaría primero al atleta. En la prueba de Anxo del 7-12-2026 el panel enseñaba el consejo y la reserva real antes de que respondiera: el modo «A ciegas» oculta ambos hasta la respuesta |
+| No mezclar sesiones | Prueba del 7-12-2026: al cambiar de atleta se veían datos del anterior. Ahora todo se limpia al cambiar de atleta o de sesión |
 | Avisos por voz, desactivables | Principiante: no iba a girar la cabeza |
 | Propuestas como rango y marcadas como orientativas | Principiante: tomaba la cifra exacta como orden |
 | Sin dependencias externas, funciona sin Internet | Gimnasio sin buena conexión (DD-11) |

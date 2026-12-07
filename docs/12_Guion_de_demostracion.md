@@ -45,8 +45,10 @@ A03.
 3. **El modelo aporta lo que el dato no da (1 min).** Cada barra es una repetición: la velocidad es el dato; el
    número dentro, las repeticiones que quedan, es el modelo. Pasa de SEGUIR a PARAR y suena el aviso. Señalar la
    línea de error del atleta y la de confianza a esa carga.
-4. **Adiestramiento y verdad (1 min).** Al acabar la serie, el panel pregunta en qué repetición habría parado
-   yo. Responder, y ver la comparación con el consejo y con el RIR real del estudio.
+4. **Adiestramiento a ciegas (1 min).** Antes de la segunda serie, activar **A ciegas** en la cabecera. Durante
+   la serie solo se ven las velocidades: ni consejo ni reserva real. Al acabar, el panel pregunta en qué
+   repetición habría parado yo; respondo y entonces aparecen el consejo del gemelo, mi respuesta y la realidad.
+   Desactivar **A ciegas** para la tercera serie.
 5. **Anomalía provocada (1 min 30 s).** Durante la segunda serie, en la terminal:
 
    ```bash

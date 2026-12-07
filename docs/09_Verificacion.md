@@ -97,4 +97,5 @@ La validación responde a si el gemelo sirve para su usuario (guía, cap. 5), no
 | 2026-12-07 | `pytest` tras los cambios de cierre | 36 pruebas superadas |
 | 2026-12-07 | Pila completa en Docker con usuarios y ACL en el bus | Simulación de A03 y A08: 29 repeticiones en la base; anónimo rechazado; deriva p95 12,9 ms |
 | 2026-12-07 | Parada de TimescaleDB con el panel abierto (REQ-0050, REQ-0053) | Incidencia «db caído» y «db recuperado» registradas con marca UTC |
+| 2026-12-07 | Prueba de Anxo con A08 (día 2, ×20) | Encontró cuatro fallos de interfaz (pistas antes de responder, datos del atleta anterior, «Serie en curso» al terminar y propuesta poco clara). Corregidos y comprobados con A20 → A08 en modo «A ciegas» |
 | 2026-12-07 | Despliegue en el PC de Anxo (Windows, Docker Desktop) y simulación de A08 | Correcto, tras corregir la construcción en paralelo de las imágenes |

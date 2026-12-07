@@ -84,9 +84,10 @@ def _on_bus(topic: str, msg: dict[str, Any]) -> None:
     monitor.on_message(msg)
     with _lock:
         sid_before = session.session_id
+        ath_before = session.models.athlete if session.models else None
         session.handle(topic, msg)
-        if session.session_id != sid_before:
-            truth.clear()
+        if session.session_id != sid_before or (session.models.athlete if session.models else None) != ath_before:
+            truth.clear()  # otra sesión u otro atleta: el RIR real anterior ya no corresponde
         if kind == "truth" and msg["body"].get("session") == session.session_id:
             truth[msg["body"]["set"]] = msg["body"]
     if kind in {"rep", "set", "position", "heartbeat", "input", "truth"}:

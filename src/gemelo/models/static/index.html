@@ -24,11 +24,12 @@
   .plain { font-size:24px; font-weight:600; margin:0 0 4px; }
   header button { padding:4px 10px; font-size:13px; margin-left:12px; }
   .rec-action { font-size:28px; font-weight:700; }
+  .why { background:#3a2f0b; border-radius:8px; padding:8px 10px; font-size:15px; margin:8px 0; }
   .rec-action.subir { color:var(--acc); } .rec-action.bajar { color:var(--warn); }
   ul { padding-left:18px; margin:8px 0; } li { margin:4px 0; }
   .bars { display:flex; align-items:flex-end; gap:6px; height:160px; border-bottom:1px solid var(--line); margin-top:26px; }
   .bar { flex:1; background:var(--acc); border-radius:4px 4px 0 0; position:relative; min-width:20px; max-width:56px; }
-  .bar.stop { background:var(--bad); } .bar.bad { background:#555; }
+  .bar.stop { background:var(--bad); } .bar.blind { background:#6b7686; } .bar.bad { background:#555; }
   .bar small { position:absolute; top:-18px; left:-4px; right:-4px; text-align:center; font-size:11px; color:var(--quiet); }
   .bar .rir { position:absolute; bottom:4px; left:0; right:0; text-align:center; font-size:12px; font-weight:700; color:#06120c; }
   .bar .truth { position:absolute; bottom:-20px; left:0; right:0; text-align:center; font-size:12px; color:var(--truth); }
@@ -64,12 +65,13 @@
     <span id="st-bus" title="Este panel recibe el flujo del gemelo"><i class="dot"></i>gemelo</span>
     <span id="st-clk" title="Diferencia entre la hora de los mensajes y la de llegada (p95)"></span>
     <span id="role"></span>
+    <button id="blind" onclick="toggleBlind()" title="Oculta el consejo y la realidad hasta que respondas dónde habrías parado (adiestramiento y contraste)">A ciegas: no</button>
     <button id="voice" class="on" onclick="toggleVoice()" title="Aviso hablado al llegar a PARAR">Voz: sí</button>
   </div>
 </header>
 <main>
   <section class="card wide">
-    <h2>Serie en curso <span id="set-n" class="muted"></span> · <span id="cur-load">–</span> kg <span id="rest" class="rest"></span></h2>
+    <h2><span id="set-label">Serie</span> <span id="set-n" class="muted"></span> · <span id="cur-load">–</span> kg <span id="rest" class="rest"></span></h2>
     <div class="live"><div class="live-main">
     <div class="advice">
       <div class="verdict" id="verdict">–</div>
@@ -126,7 +128,7 @@
 <script>
 const $ = id => document.getElementById(id);
 const fmt = (v, d=2) => v == null ? '–' : Number(v).toFixed(d).replace('.', ',');
-let restStart = null;
+let restStart = null, blind = false, endedSets = {}, curSession = null, curAth = null;
 setInterval(() => { if (restStart) { const t = Math.round((Date.now() - restStart) / 1000); $('rest').textContent = `descanso ${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; } }, 1000);
 let curSet = null, lastEnded = null, reps = {}, advice = {}, truth = {}, perceived = {}, revealed = {}, pain = 0, lastHb = 0, voice = true, spoken = {}, valid = null,
     byLoad = null, curPct = null, e1rmToday = null, oneRm = null, barY = 0, yaw = -0.55, inventory = [], plates = [], missing = 0;
@@ -168,45 +170,57 @@ function decide(d) { post({set: lastEnded, decision: d}); }
 
 function draw() {
   const rs = reps[curSet] || [], ad = advice[curSet] || {}, tr = truth[curSet];
+  // A ciegas (adiestramiento y contraste): ni consejo ni realidad hasta que la persona responda.
+  const hide = blind && !revealed[curSet];
+  const showTruth = tr && revealed[curSet];
   const max = Math.max(1.0, ...rs.map(r => r.v));
   $('bars').innerHTML = rs.map((r, i) => {
-    const a = ad[i + 1], cls = r.bad ? 'bad' : a && a.action === 'parar' ? 'stop' : '';
-    return `<div class="bar ${cls}" style="height:${100 * r.v / max}%"><small>${fmt(r.v)}</small>
-      ${a ? `<span class="rir">${fmt(a.rir_estimate, 1)}</span>` : ''}${tr ? `<span class="truth">${tr.rir[i] ?? ''}</span>` : ''}</div>`;
+    const a = ad[i + 1], cls = r.bad ? 'bad' : !hide && a && a.action === 'parar' ? 'stop' : hide ? 'blind' : '';
+    return `<div class="bar ${cls}" style="height:${100 * r.v / max}%"><small>${hide ? '#' + (i + 1) + ' · ' : ''}${fmt(r.v)}</small>
+      ${a && !hide ? `<span class="rir">${fmt(a.rir_estimate, 1)}</span>` : ''}${showTruth ? `<span class="truth">${tr.rir[i] ?? ''}</span>` : ''}</div>`;
   }).join('');
-  const last = ad[rs.length];
-  $('rir').textContent = last ? fmt(last.rir_estimate, 1) : '–';
-  $('verdict').textContent = last ? last.action.toUpperCase() : '–';
-  $('verdict').className = 'verdict ' + (last ? last.action : '');
-  const n = last ? Math.max(0, Math.round(last.rir_estimate)) : null;
+  const last = ad[rs.length], ended = !!endedSets[curSet];
+  $('set-label').textContent = curSet == null ? 'Serie' : ended ? 'Serie terminada' : 'Serie en curso';
   const first = Object.values(ad).find(a => a.action === 'parar');
-  $('plain').textContent = !last ? 'Esperando la primera repetición.'
-    : last.action !== 'parar' ? `Sigue: creemos que te quedan unas ${n}.`
-    : first && first.rep < last.rep ? `Ya tocaba parar: el gemelo lo aconsejó tras la repetición ${first.rep}.`
-    : `Para aquí: creemos que te quedan unas ${n}.`;
-  $('conf').innerHTML = confidence();
-  $('errline').textContent = valid ? `Con este atleta, cerca del fallo el gemelo se equivoca de media en ${fmt(valid.rir_mae_near, 1)} repeticiones (comprobado con su día 2).` : '';
-  if (last && last.action === 'parar' && !spoken[curSet]) { spoken[curSet] = true; say(`Para. Te quedan unas ${n}.`); }
-  if (tr && !revealed[curSet]) {
-    if (!$('in-stop2')) $('truth').innerHTML = `<div class="truthbox">Serie terminada. Antes de ver la realidad: ¿en qué repetición habrías parado tú para dejar 2?
+  const n = last ? Math.max(0, Math.round(last.rir_estimate)) : null;
+  if (hide) {
+    $('rir').textContent = '?'; $('verdict').textContent = 'A CIEGAS'; $('verdict').className = 'verdict';
+    $('plain').textContent = ended ? 'Serie terminada. Responde abajo antes de ver el consejo y la realidad.'
+      : 'Modo a ciegas: mira la velocidad y decide tú cuándo pararías.';
+    $('conf').innerHTML = ''; $('errline').textContent = ''; $('forecast').style.visibility = 'hidden';
+  } else {
+    $('forecast').style.visibility = '';
+    $('rir').textContent = last ? fmt(last.rir_estimate, 1) : '–';
+    $('verdict').textContent = last ? (ended ? 'FIN' : last.action.toUpperCase()) : '–';
+    $('verdict').className = 'verdict ' + (last && !ended ? last.action : '');
+    $('plain').textContent = !last ? 'Esperando la primera repetición.'
+      : ended ? (first ? `Serie terminada: el gemelo aconsejó parar tras la repetición ${first.rep}.` : 'Serie terminada sin consejo de parar.')
+      : last.action !== 'parar' ? `Sigue: creemos que te quedan unas ${n}.`
+      : first && first.rep < last.rep ? `Ya tocaba parar: el gemelo lo aconsejó tras la repetición ${first.rep}.`
+      : `Para aquí: creemos que te quedan unas ${n}.`;
+    $('conf').innerHTML = confidence();
+    $('errline').textContent = valid ? `Con este atleta, cerca del fallo el gemelo se equivoca de media en ${fmt(valid.rir_mae_near, 1)} repeticiones (comprobado con su día 2).` : '';
+    if (last && last.action === 'parar' && !spoken[curSet] && !ended) { spoken[curSet] = true; say(`Para. Te quedan unas ${n}.`); }
+  }
+  if (tr && hide) {
+    if (!$('in-stop2')) $('truth').innerHTML = `<div class="truthbox">¿En qué repetición habrías parado tú para dejar 2 en reserva?
       <input id="in-stop2" type="number" min="1" max="40" onkeydown="if (event.key === 'Enter') sendStop('in-stop2')"><button onclick="sendStop('in-stop2')">Responder</button> <button onclick="reveal()">Ver sin responder</button></div>`;
-  } else if (tr) {
-    const stop = Object.values(ad).find(a => a.action === 'parar');
-    const rirAtStop = stop ? tr.rir[stop.rep - 1] : null, you = perceived[curSet];
+  } else if (showTruth) {
+    const rirAtStop = first ? tr.rir[first.rep - 1] : null, you = perceived[curSet];
     $('truth').innerHTML = `<div class="truthbox">En el estudio, el atleta siguió hasta el fallo: <b>${tr.n_reps}</b> repeticiones a ${fmt(100 * tr.pct_1rm, 0)} % de 1RM.
-      ${stop ? `El gemelo aconsejó parar tras la repetición <b>${stop.rep}</b>, cuando de verdad le quedaban <b>${rirAtStop}</b> (objetivo: 2).` : 'El gemelo no llegó a aconsejar parar.'}
+      ${first ? `El gemelo aconsejó parar tras la repetición <b>${first.rep}</b>, cuando de verdad le quedaban <b>${rirAtStop}</b> (objetivo: 2).` : 'El gemelo no llegó a aconsejar parar.'}
       ${you ? `<br>Tú habrías parado tras la <b>${you}</b>: ${you <= tr.n_reps ? `le habrían quedado <b>${tr.rir[you - 1]}</b>` : 'más allá del fallo'}.` : ''}
       <br>Lo ideal para dejar 2 era parar tras la <b>${Math.max(1, tr.n_reps - 2)}</b>.</div>`;
   } else $('truth').innerHTML = '';
 }
 function showRec(d) {
   if (!d) return;
-  $('rec').innerHTML = `<div class="rec-action ${d.action}">${d.action[0].toUpperCase() + d.action.slice(1)}: entre ${fmt(Math.max(20, d.load - 5), 1)} y ${fmt(d.load, 1)} kg × ${d.reps}</div>
-    <p class="muted">Orientativo: el límite alto es lo máximo que el modelo cree razonable; elige dentro del rango según cómo te notes.</p>
-    <p class="muted">Para la próxima serie de ${d.reps} repeticiones dejando ${fmt(2, 0)} en reserva · reserva esperada ${fmt(d.expected_rir, 1)}</p>
+  const verb = d.action[0].toUpperCase() + d.action.slice(1);
+  $('rec').innerHTML = `<div class="rec-action ${d.action}">${verb}: entre ${fmt(Math.max(20, d.load - 5), 1)} y ${fmt(d.load, 1)} kg × ${d.reps}</div>
+    ${d.blocked_increase.length ? `<p class="why">No se propone subir porque ${d.blocked_increase.join('; ')}.</p>` : ''}
+    <p class="muted">Objetivo: ${d.reps} repeticiones dejando <b>al menos 2</b> en reserva. Con ${fmt(d.load, 1)} kg se esperan unas ${fmt(d.expected_rir, 1)} en reserva.</p>
     <ul>${d.reasons.map(r => `<li>${r}</li>`).join('')}</ul>
-    ${d.blocked_increase.length ? `<p class="muted">No se sube carga porque ${d.blocked_increase.join('; ')}.</p>` : ''}
-    <p class="muted">En el estudio las cargas eran fijas (90 → 80 → 70 %), así que esta propuesta no se ha podido validar con datos reales: es orientativa.</p>`;
+    <p class="muted">Orientativo: elige dentro del rango según cómo te notes. En el estudio las cargas eran fijas (90 → 80 → 70 %), así que esta propuesta no se ha podido validar con datos reales.</p>`;
 }
 function showForecast(d) {
   $('cur-load').textContent = fmt(d.load, 1); curPct = d.pct; loadPlates(d.load); draw();
@@ -305,30 +319,46 @@ function addAlert(a) {
   $('alerts').prepend(div);
   while ($('alerts').children.length > 6) $('alerts').lastChild.remove();
 }
-function reset() { reps = {}; advice = {}; truth = {}; perceived = {}; revealed = {}; spoken = {}; curSet = null; $('alerts').innerHTML = '<p class="muted">Sin alertas.</p>'; draw(); }
+function reset() {
+  reps = {}; advice = {}; truth = {}; perceived = {}; revealed = {}; spoken = {}; endedSets = {};
+  curSet = null; lastEnded = null; restStart = null; e1rmToday = null; curPct = null; barY = 0;
+  $('rest').textContent = ''; $('set-n').textContent = ''; $('cur-load').textContent = '–'; $('truth').innerHTML = '';
+  $('forecast').textContent = 'Fija la carga para ver cuántas repeticiones se esperan.';
+  $('rec').innerHTML = '<p class="muted">Aún no hay recomendación. Termina una serie con la carga fijada.</p>';
+  $('alerts').innerHTML = '<p class="muted">Sin alertas.</p>'; loadPlates(0); draw();
+}
+// Otra sesión u otro atleta: no se mezcla nada de lo anterior.
+function follow(session, athlete) {
+  if ((session && curSession && session !== curSession) || (athlete && curAth && athlete !== curAth)) reset();
+  if (session) curSession = session;
+  if (athlete) curAth = athlete;
+}
+function toggleBlind() { blind = !blind; $('blind').textContent = 'A ciegas: ' + (blind ? 'sí' : 'no'); $('blind').classList.toggle('on', blind); draw(); }
 function onMsg({topic, msg}) {
   const b = msg.body || msg;
   if (topic === 'state') {
+    curSession = msg.session; curAth = msg.athlete;
     oneRm = msg.one_rm_kg; e1rmToday = msg.e1rm_today; showWho(msg.athlete);
     if (msg.athlete) $('in-ath').value = msg.athlete;
     showRec(msg.last_recommendation);
     if (msg.last_forecast) showForecast(msg.last_forecast);
     valid = msg.validation;
-    for (const s of msg.sets || []) { reps[s.number] = s.vmeans.map(v => ({v})); advice[s.number] = Object.fromEntries(s.advice.map(a => [a.rep, a])); curSet = s.number; $('cur-load').textContent = fmt(s.load, 1); if (s.load && oneRm) { curPct = s.load / oneRm; loadPlates(s.load); } $('set-n').textContent = '#' + s.number; if (s.stop_perceived) { perceived[s.number] = s.stop_perceived; revealed[s.number] = true; } }
+    for (const s of msg.sets || []) { reps[s.number] = s.vmeans.map(v => ({v})); advice[s.number] = Object.fromEntries(s.advice.map(a => [a.rep, a])); curSet = s.number; $('cur-load').textContent = fmt(s.load, 1); if (s.load && oneRm) { curPct = s.load / oneRm; loadPlates(s.load); } $('set-n').textContent = '#' + s.number; if (s.vloss) { endedSets[s.number] = true; if (!blind) revealed[s.number] = true; } if (s.stop_perceived) { perceived[s.number] = s.stop_perceived; revealed[s.number] = true; } }
     Object.assign(truth, msg.truth || {});
     (msg.alerts || []).forEach(addAlert); draw(); return;
   }
   const tags = Object.fromEntries((b.tags || []).map(t => [t.t, t]));
+  if (msg.type !== 'input' && msg.type !== 'heartbeat') follow(b.session, null);
   switch (msg.type) {
     case 'position': { const y = tags['BAR1.position.vertical']; if (y && y.q === 0) { barY = y.v; } break; }
     case 'heartbeat': lastHb = Date.now(); break;
     case 'input':
+      follow(b.session, b.athlete);
       if (b.athlete) { $('who').textContent = '· ' + b.athlete; $('in-ath').value = b.athlete; fetch('/state').then(r => r.json()).then(st => { valid = st.validation; draw(); }); }
-      if (b.source && b.set == null && !Object.keys(reps).length) reset();
       break;
     case 'set':
-      if (tags['BAR1.set.state'].v === 'in_set') { restStart = null; $('rest').textContent = ''; curSet = b.set; reps[b.set] = []; draw(); $('set-n').textContent = '#' + b.set; }
-      else { lastEnded = b.set; restStart = Date.now(); setTimeout(refreshState, 500); pain = 0; $('pain').textContent = 'Dolor: no'; $('pain').classList.remove('on'); }
+      if (tags['BAR1.set.state'].v === 'in_set') { endedSets[b.set] = false; restStart = null; $('rest').textContent = ''; curSet = b.set; reps[b.set] = []; draw(); $('set-n').textContent = '#' + b.set; }
+      else { lastEnded = b.set; endedSets[b.set] = true; if (!blind) revealed[b.set] = true; draw(); restStart = Date.now(); setTimeout(refreshState, 500); pain = 0; $('pain').textContent = 'Dolor: no'; $('pain').classList.remove('on'); }
       break;
     case 'rep': {
       const v = tags['BAR1.rep.vmean'];
