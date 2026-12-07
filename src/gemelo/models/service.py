@@ -158,7 +158,7 @@ def simulate(q: WhatIf) -> dict:
         cap = m.rir.capacity(pct) * session.capacity_factor
     return {"load": q.load, "pct_1rm": round(pct, 3), "capacity": round(cap, 1),
             "expected_rir_after_reps": round(cap - q.reps, 1),
-            "suggested_stop_rep": max(1, int(cap - session.goal.target_rir - m.margin + 0.5)),
+            "suggested_stop_rep": max(1, int(cap - session.goal.target_rir + 0.5)),
             "in_validated_range": m.rir.in_validated_range(pct), "capacity_factor": round(session.capacity_factor, 2)}
 
 

@@ -189,7 +189,7 @@ class Session:
             return
         p = self.pct(self.pending_load)
         cap = self.models.rir.capacity(p) * self.capacity_factor
-        stop_rep = max(1, int(cap - self.goal.target_rir - self.models.margin + 0.5))
+        stop_rep = max(1, int(cap - self.goal.target_rir + 0.5))  # el margen solo compensa el retraso del consejo en vivo
         n = set_n or (max(self.sets) + 1 if self.sets else 1)
         self.emit(topic_for("advice"), envelope("advice", {
             "session": self.session_id, "set": n, "rep": 0,
