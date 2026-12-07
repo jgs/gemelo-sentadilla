@@ -85,8 +85,9 @@ def recommend(profile: LoadVelocityProfile, params: FatigueParams, state: Fatigu
                   and in_range)
             if step > 0 and blocked:
                 ok = False
-            options.append(Option(load, rest, pr.v_first, pr.v_last, pr.velocity_loss_pct, pr.risk_below_mvt,
-                                  pr.reps_to_mvt, ok, in_range))
+            options.append(Option(float(load), float(rest), float(pr.v_first), float(pr.v_last),
+                                  float(pr.velocity_loss_pct), float(pr.risk_below_mvt), int(pr.reps_to_mvt),
+                                  bool(ok), bool(in_range)))
 
     if any(o.load > last_load and not o.in_validated_range for o in options):
         blocked.append("las cargas superiores salen del rango validado del perfil")
