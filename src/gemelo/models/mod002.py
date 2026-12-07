@@ -1,161 +1,139 @@
-"""MOD-002 · Fatiga intra-sesión y efecto del descanso (nivel 2, semifísico basado en datos).
+"""MOD-002 · Repeticiones en reserva (RIR) a partir de la velocidad (nivel 2, híbrido basado en datos).
 
-Estado: fatiga residual C (fracción de velocidad perdida respecto al perfil fresco) que se acumula con cada
-serie y se recupera exponencialmente durante el descanso:
+Responde en cada repetición a «¿cuántas repeticiones me quedan antes del fallo?». Combina dos estimadores
+calibrados para cada atleta con una sesión de calibración (series hasta el fallo a varias cargas):
 
-    C_k       = (C_{k-1} + λ · D_{k-1}) · exp(−R_k / τ)            fatiga al empezar la serie k
-    v_start,k = P(L_k) · (1 − C_k)                                  P = perfil de MOD-001
-    r_k       = r0 + r1 · I_k + r2 · C_k                            pérdida por repetición (I = L / 1RM)
-    v_i,k     = v_start,k · (1 − r_k · (i − 1))                     repetición i de la serie k
-    D_k       = r_k · (n_k − 1)                                     fatiga generada por la serie k
+1. **Relación velocidad–RIR individual** (como Jukic et al., 2024, pero con un único modelo para todas las
+   cargas, de modo que interpola a cargas no ensayadas):
 
-Parámetros a calibrar: r0, r1, r2, λ, τ. Se ajustan por mínimos cuadrados sobre la velocidad de cada
-repetición, con una prior débil que estabiliza el ajuste cuando hay pocas sesiones.
+       MV = a0 + a1·p + (b0 + b1·p)·RIR          p = carga relativa (fracción de 1RM)
+
+   y se invierte con la media de las dos últimas repeticiones: RIR_v = (MV − a(p)) / b(p).
+
+2. **Capacidad de repeticiones** N(p): repeticiones hasta el fallo a la carga relativa p en la calibración
+   (interpolación lineal entre cargas ensayadas). RIR_n = N(p) · f − i, con un factor adaptativo f que
+   corrige N con lo observado hoy (guía 4.7.4, factores adaptativos).
+
+Estimación final: RIR = w·RIR_v + (1 − w)·RIR_n, con w elegido en los atletas de desarrollo (ver
+``gemelo.calibrate`` y docs/07_Fichas_de_modelo.md).
 """
 
 from __future__ import annotations
 
-import math
 from dataclasses import asdict, dataclass, field
 
 import numpy as np
-from scipy.optimize import least_squares
-
-from gemelo.models.mod001 import LoadVelocityProfile
 
 MODEL_ID = "MOD-002"
-VERSION = "0.1"
-
-PARAM_NAMES = ("r0", "r1", "r2", "lam", "tau")
-PRIOR = np.array([0.01, 0.04, 0.10, 0.5, 120.0])
-PRIOR_SD = np.array([0.02, 0.05, 0.20, 0.5, 120.0])
-LOWER = np.array([0.0, 0.0, 0.0, 0.0, 20.0])
-UPPER = np.array([0.10, 0.30, 1.0, 2.0, 900.0])
+VERSION = "1.0"
 
 
 @dataclass
-class SetRecord:
-    load: float  # kg
-    rest_before_s: float  # descanso desde el final de la serie anterior (s); grande si es la primera
-    vmeans: list[float]  # velocidad media de cada repetición
+class CalibrationSet:
+    pct: float  # fracción de 1RM
+    mvs: list[float]  # velocidad de cada repetición hasta el fallo
 
 
 @dataclass
-class SessionData:
-    profile: LoadVelocityProfile
-    sets: list[SetRecord]
-
-
-@dataclass
-class FatigueParams:
-    r0: float = float(PRIOR[0])
-    r1: float = float(PRIOR[1])
-    r2: float = float(PRIOR[2])
-    lam: float = float(PRIOR[3])
-    tau: float = float(PRIOR[4])
-    residual_sd: float = 0.05
-    n_reps: int = 0
-    n_sessions: int = 0
-
-    def vector(self) -> np.ndarray:
-        return np.array([self.r0, self.r1, self.r2, self.lam, self.tau])
+class RirModel:
+    a0: float
+    a1: float
+    b0: float
+    b1: float
+    n_points: list[tuple[float, float]]  # (p, repeticiones hasta el fallo)
+    mvt: float  # umbral mínimo de velocidad individual: media de las repeticiones con RIR 0
+    weight_velocity: float = 0.5
+    residual_sd: float = 0.0
+    pct_range: tuple[float, float] = (0.0, 1.0)
+    calibrated_on: str = ""
 
     def to_dict(self) -> dict:
         return asdict(self)
 
+    @classmethod
+    def from_dict(cls, d: dict) -> RirModel:
+        d = dict(d)
+        d["n_points"] = [tuple(x) for x in d["n_points"]]
+        d["pct_range"] = tuple(d["pct_range"])
+        return cls(**d)
+
+    def a(self, p: float) -> float:
+        return self.a0 + self.a1 * p
+
+    def b(self, p: float) -> float:
+        return self.b0 + self.b1 * p
+
+    def capacity(self, p: float) -> float:
+        """Repeticiones hasta el fallo previstas a la carga relativa p (sin fatiga previa)."""
+        pts = sorted(self.n_points)
+        ps = [x[0] for x in pts]
+        ns = [x[1] for x in pts]
+        if len(pts) == 1:
+            return ns[0]
+        if ps[0] <= p <= ps[-1]:
+            return float(np.interp(p, ps, ns))
+        i, j = (0, 1) if p < ps[0] else (-2, -1)
+        slope = (ns[j] - ns[i]) / (ps[j] - ps[i])
+        ref = i if p < ps[0] else j
+        return max(1.0, ns[ref] + slope * (p - ps[ref]))
+
+    def in_validated_range(self, p: float) -> bool:
+        lo, hi = self.pct_range
+        return lo - 0.05 <= p <= hi + 0.05
+
+    def rir_from_velocity(self, p: float, mvs: list[float]) -> float:
+        b = self.b(p)
+        recent = float(np.mean(mvs[-2:]))
+        return max(0.0, (recent - self.a(p)) / b) if b > 0 else 0.0
+
+    def estimate(self, p: float, mvs: list[float], capacity_factor: float = 1.0) -> float:
+        """RIR estimado tras la repetición ``len(mvs)``."""
+        rir_n = max(0.0, self.capacity(p) * capacity_factor - len(mvs))
+        rir_v = self.rir_from_velocity(p, mvs)
+        w = self.weight_velocity
+        return w * rir_v + (1 - w) * rir_n
+
+
+def fit(sets: list[CalibrationSet], label: str = "", weight_velocity: float = 0.5) -> RirModel:
+    """Calibra con series llevadas hasta el fallo (el RIR de cada repetición se conoce a posteriori)."""
+    if len({s.pct for s in sets}) < 2:
+        raise ValueError("MOD-002 necesita series hasta el fallo a al menos dos cargas")
+    rows, y, n_points, at_failure = [], [], [], []
+    for s in sets:
+        n = len(s.mvs)
+        n_points.append((s.pct, float(n)))
+        for i, mv in enumerate(s.mvs, start=1):
+            rir = n - i
+            rows.append([1.0, s.pct, rir, rir * s.pct])
+            y.append(mv)
+            if rir == 0:
+                at_failure.append(mv)
+    X = np.array(rows)
+    coef, *_ = np.linalg.lstsq(X, np.array(y), rcond=None)
+    resid = np.array(y) - X @ coef
+    pcts = [s.pct for s in sets]
+    return RirModel(*map(float, coef), n_points=n_points, mvt=float(np.mean(at_failure)),
+                    weight_velocity=weight_velocity, residual_sd=float(np.sqrt(np.mean(resid**2))),
+                    pct_range=(min(pcts), max(pcts)), calibrated_on=label)
+
 
 @dataclass
-class SetPrediction:
-    v_first: float
-    v_last: float
-    vmeans: list[float]
-    velocity_loss_pct: float
-    carry: float
-    reps_to_mvt: int
-    risk_below_mvt: float
+class SetTracking:
+    """Seguimiento en vivo de una serie: estimación de RIR tras cada repetición y consejo de parar."""
 
+    model: RirModel
+    pct: float
+    target_rir: float = 2.0
+    margin: float = 0.0
+    capacity_factor: float = 1.0
+    mvs: list[float] = field(default_factory=list)
+    estimates: list[float] = field(default_factory=list)
+    stop_at: int | None = None  # repetición tras la que el gemelo aconseja parar
 
-@dataclass
-class FatigueState:
-    """Fatiga residual de la sesión en curso, tras las series ya hechas."""
-
-    carry: float = 0.0
-    last_generated: float = 0.0
-    rate_factor: float = 1.0  # factor adaptativo (guía 4.7.4): pérdida por repetición observada / prevista hoy
-    history: list[float] = field(default_factory=list)
-
-
-def _rate(p: np.ndarray, rel: float, carry: float) -> float:
-    return max(0.0, p[0] + p[1] * rel + p[2] * carry)
-
-
-def simulate_session(p: np.ndarray, data: SessionData) -> list[list[float]]:
-    """Velocidad prevista de cada repetición de cada serie de la sesión."""
-    carry, generated = 0.0, 0.0
-    out = []
-    for s in data.sets:
-        carry = (carry + p[3] * generated) * math.exp(-s.rest_before_s / p[4])
-        v0 = data.profile.predict(s.load) * (1 - carry)
-        r = _rate(p, data.profile.relative_load(s.load), carry)
-        n = len(s.vmeans)
-        out.append([v0 * (1 - r * i) for i in range(n)])
-        generated = r * (n - 1)
-    return out
-
-
-def fit(sessions: list[SessionData], prior_weight: float = 1.0) -> FatigueParams:
-    observed = [v for d in sessions for s in d.sets for v in s.vmeans]
-    if not observed:
-        raise ValueError("MOD-002 necesita al menos una sesión con repeticiones")
-
-    def residuals(p: np.ndarray) -> np.ndarray:
-        pred = [v for d in sessions for s in simulate_session(p, d) for v in s]
-        data_res = np.array(observed) - np.array(pred)
-        prior_res = prior_weight * (p - PRIOR) / PRIOR_SD * 0.05  # en «unidades» de 0,05 m/s
-        return np.concatenate([data_res, prior_res])
-
-    res = least_squares(residuals, PRIOR.copy(), bounds=(LOWER, UPPER))
-    data_part = res.fun[: len(observed)]
-    sd = float(np.sqrt(np.mean(data_part**2)))
-    return FatigueParams(*map(float, res.x), residual_sd=sd, n_reps=len(observed), n_sessions=len(sessions))
-
-
-def advance(state: FatigueState, params: FatigueParams, profile: LoadVelocityProfile, s: SetRecord) -> FatigueState:
-    """Actualiza el estado con una serie realizada (asimilación de lo observado)."""
-    p = params.vector()
-    carry = (state.carry + p[3] * state.last_generated) * math.exp(-s.rest_before_s / p[4])
-    # Corrección con lo observado: la primera repetición real revela la fatiga real al empezar.
-    if s.vmeans:
-        expected_fresh = profile.predict(s.load)
-        observed_carry = 1 - max(s.vmeans[:2]) / expected_fresh
-        carry = 0.5 * carry + 0.5 * max(0.0, observed_carry)
-    n = len(s.vmeans)
-    predicted_rate = _rate(p, profile.relative_load(s.load), carry) * state.rate_factor
-    factor = state.rate_factor
-    if n >= 2:
-        best = max(s.vmeans)
-        generated = max(0.0, (best - s.vmeans[-1]) / best)
-        if predicted_rate > 0:
-            observed_rate = generated / (n - 1)
-            factor = min(3.0, max(0.5, 0.5 * factor + 0.5 * factor * observed_rate / predicted_rate))
-    else:
-        generated = predicted_rate * max(n - 1, 0)
-    return FatigueState(carry=carry, last_generated=generated, rate_factor=factor, history=state.history + [carry])
-
-
-def predict_next(state: FatigueState, params: FatigueParams, profile: LoadVelocityProfile, load: float,
-                 rest_s: float, reps: int) -> SetPrediction:
-    p = params.vector()
-    carry = (state.carry + p[3] * state.last_generated) * math.exp(-rest_s / p[4])
-    v0 = profile.predict(load) * (1 - carry)
-    r = _rate(p, profile.relative_load(load), carry) * state.rate_factor
-    vm = [v0 * (1 - r * i) for i in range(reps)]
-    vl = (vm[0] - vm[-1]) / vm[0] * 100 if reps > 1 and vm[0] > 0 else 0.0
-    mvt = profile.mvt
-    to_mvt = 0
-    while to_mvt < 50 and v0 * (1 - r * to_mvt) >= mvt:
-        to_mvt += 1
-    sd = math.hypot(params.residual_sd, profile.residual_sd)
-    z = (mvt - vm[-1]) / sd
-    risk = 0.5 * (1 + math.erf(z / math.sqrt(2)))
-    return SetPrediction(vm[0], vm[-1], vm, vl, carry, to_mvt, risk)
+    def add(self, mv: float) -> float:
+        self.mvs.append(mv)
+        est = self.model.estimate(self.pct, self.mvs, self.capacity_factor)
+        self.estimates.append(est)
+        if self.stop_at is None and est <= self.target_rir + self.margin:
+            self.stop_at = len(self.mvs)
+        return est

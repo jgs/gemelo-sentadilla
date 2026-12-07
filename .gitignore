@@ -6,3 +6,6 @@ data/raw/*
 data/backups/*
 !data/raw/.gitkeep
 !data/backups/.gitkeep
+data/publico/*
+!data/publico/LEEME.md
+data/sessions/

@@ -10,7 +10,6 @@ import json
 import logging
 import os
 import threading
-from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
@@ -18,15 +17,14 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
-from gemelo.models import mod001, mod002, mod003
-from gemelo.models.mod002 import predict_next
+from gemelo.models import mod001, mod002, mod003, repository
 from gemelo.models.session import Session
 from gemelo.tags import envelope, tag_value, topic_for, utc_now_iso
 
 log = logging.getLogger("models")
 STATIC = Path(__file__).parent / "static"
 
-app = FastAPI(title="Gemelo digital atleta–barra · servicio de modelos", version="0.1")
+app = FastAPI(title="Gemelo digital atleta–barra · servicio de modelos", version="0.2")
 _lock = threading.Lock()
 _listeners: list[asyncio.Queue] = []
 _loop: asyncio.AbstractEventLoop | None = None
@@ -47,12 +45,19 @@ def _emit(topic: str, msg: dict[str, Any]) -> None:
 
 
 session = Session(_emit)
+truth: dict[int, dict] = {}  # RIR real publicado por el simulador; solo para mostrar, el gemelo no lo usa
 
 
 def _on_bus(topic: str, msg: dict[str, Any]) -> None:
+    kind = msg.get("type")
     with _lock:
+        sid_before = session.session_id
         session.handle(topic, msg)
-    if msg.get("type") in {"rep", "set", "position", "heartbeat", "input"}:
+        if session.session_id != sid_before:
+            truth.clear()
+        if kind == "truth" and msg["body"].get("session") == session.session_id:
+            truth[msg["body"]["set"]] = msg["body"]
+    if kind in {"rep", "set", "position", "heartbeat", "input", "truth"}:
         _broadcast(topic, msg)
 
 
@@ -64,7 +69,7 @@ async def _startup() -> None:
         from gemelo.bus import Bus
 
         _bus = Bus("models", on_message=_on_bus, subscriptions=[topic_for(k) for k in
-                                                                ("rep", "set", "input", "position", "heartbeat")])
+                                                                ("rep", "set", "input", "position", "heartbeat", "truth")])
 
 
 # ------------------------------------------------------------------------------------------------- API
@@ -72,70 +77,95 @@ class LoadQuery(BaseModel):
     load: float = Field(gt=0, description="kg")
 
 
-class SetQuery(BaseModel):
+class WhatIf(BaseModel):
     load: float = Field(gt=0, description="kg")
-    rest_s: float = Field(ge=0, description="s de descanso antes de la serie")
-    reps: int = Field(ge=1, le=20)
+    reps: int = Field(5, ge=1, le=30)
 
 
 class InputBody(BaseModel):
     set: int | None = None
+    athlete: str | None = Field(None, pattern="^A[0-9]{2}$")
     load: float | None = None
-    set_type: str | None = Field(None, pattern="^(aproximacion|trabajo|test)$")
-    goal_reps: int | None = Field(None, ge=1, le=20)
+    goal_reps: int | None = Field(None, ge=1, le=30)
     rpe: int | None = Field(None, ge=1, le=10)
     pain: int | None = Field(None, ge=0, le=1)
     decision: str | None = Field(None, pattern="^(seguir|ajustar|anular)$")
 
 
+def _models() -> repository.AthleteModels:
+    if session.models is None:
+        raise HTTPException(503, "No hay modelos calibrados: ejecuta python -m gemelo.calibrate")
+    return session.models
+
+
 @app.get("/health")
 def health() -> dict:
+    m = session.models
     return {"status": "ok", "bus": bool(_bus and _bus.connected), "ts": utc_now_iso(),
-            "models_version": session.models.get("version")}
+            "athlete": m.athlete if m else None, "athletes_calibrated": len(repository.athletes())}
+
+
+@app.get("/athletes")
+def athletes() -> list[str]:
+    return repository.athletes()
+
+
+@app.get("/validation")
+def validation() -> dict:
+    """Resultados de la validación independiente (día 2) generados por ``gemelo.calibrate``."""
+    return repository.validation()
 
 
 @app.get("/models")
 def models() -> dict:
-    """REQ-0035: entradas, salidas, parámetros y rango validado de cada modelo."""
-    p = session.profile
+    """REQ-0035: entradas, salidas, parámetros y rango validado de cada modelo del atleta activo."""
+    m = _models()
+    p = m.profile
+    lo, hi = m.rir.pct_range
     return {
-        mod001.MODEL_ID: {"version": mod001.VERSION, "nivel": 3, "tipo": "analítico",
-                          "entradas": {"load": "kg"}, "salidas": {"v": "m/s (BAR1.rep.vmean prevista)"},
-                          "parametros": p.to_dict(),
-                          "rango_validado_kg": [round(p.load_min * 0.95, 1), round(p.load_max * 1.05, 1)]},
-        mod002.MODEL_ID: {"version": mod002.VERSION, "nivel": 2, "tipo": "semifísico basado en datos",
-                          "entradas": {"load": "kg", "rest_s": "s", "reps": "-", "estado": "fatiga residual"},
-                          "salidas": {"v_first": "m/s", "v_last": "m/s", "velocity_loss_pct": "%", "risk_below_mvt": "0–1"},
-                          "parametros": asdict(session.params)},
+        "athlete": m.athlete, "one_rm_kg": m.one_rm, "calibrated": m.calibrated, "source": m.source,
+        mod001.MODEL_ID: {"version": mod001.VERSION, "nivel": 3, "tipo": "analítico (regresión lineal)",
+                          "entradas": {"load": "kg"}, "salidas": {"v": "m/s (velocidad de la 1.ª repetición)"},
+                          "parametros": p.to_dict() if p else None,
+                          "rango_validado_kg": [round(p.load_min * 0.95, 1), round(p.load_max * 1.05, 1)] if p else None,
+                          "nota": None if p else "Los datos de calibración no dan pendiente negativa: modelo no disponible"},
+        mod002.MODEL_ID: {"version": mod002.VERSION, "nivel": 2, "tipo": "híbrido basado en datos",
+                          "entradas": {"load": "kg", "mv": "m/s de cada repetición", "capacity_factor": "-"},
+                          "salidas": {"rir": "repeticiones en reserva", "advice": "seguir | parar"},
+                          "parametros": {**m.rir.to_dict(), "margin": m.margin},
+                          "rango_validado_pct_1rm": [round(100 * (lo - 0.05)), round(100 * (hi + 0.05))]},
         mod003.MODEL_ID: {"version": mod003.VERSION, "nivel": 3, "tipo": "reglas (diagnóstico)",
                           "modos": ["REP_LENTA", "VL_EXCESIVA", "DESVIO", "DOLOR", "DATO_NO_VALIDO"],
                           "umbrales": {"vl_aviso": mod003.VL_WARN, "vl_alarma": mod003.VL_ALARM,
-                                       "mvt": p.mvt, "margen_lenta": mod003.SLOW_MARGIN}},
-        "validated": session.models.get("validated", False),
+                                       "mvt": m.rir.mvt, "margen_lenta": mod003.SLOW_MARGIN}},
     }
 
 
 @app.post("/mod001/predict")
 def mod001_predict(q: LoadQuery) -> dict:
-    p = session.profile
-    return {"v": round(p.predict(q.load), 3), "in_validated_range": p.in_validated_range(q.load),
-            "relative_load": round(p.relative_load(q.load), 3)}
+    p = _models().profile
+    if p is None:
+        raise HTTPException(409, "MOD-001 no disponible para este atleta")
+    return {"v": round(p.predict(q.load), 3), "in_validated_range": p.in_validated_range(q.load)}
 
 
 @app.post("/simulate")
-def simulate(q: SetQuery) -> dict:
-    """REQ-0049: «¿qué pasa si…?» sin registrar nada."""
+def simulate(q: WhatIf) -> dict:
+    """REQ-0049: «¿qué pasa si…?» sin registrar nada: con esta carga, ¿cuántas repeticiones y dónde parar?"""
     with _lock:
-        pr = predict_next(session.fatigue, session.params, session.profile, q.load, q.rest_s, q.reps)
-    out = asdict(pr)
-    out["in_validated_range"] = session.profile.in_validated_range(q.load)
-    return out
+        m = _models()
+        pct = q.load / m.one_rm
+        cap = m.rir.capacity(pct) * session.capacity_factor
+    return {"load": q.load, "pct_1rm": round(pct, 3), "capacity": round(cap, 1),
+            "expected_rir_after_reps": round(cap - q.reps, 1),
+            "suggested_stop_rep": max(1, int(cap - session.goal.target_rir - m.margin + 0.5)),
+            "in_validated_range": m.rir.in_validated_range(pct), "capacity_factor": round(session.capacity_factor, 2)}
 
 
 @app.get("/state")
 def state() -> dict:
     with _lock:
-        return session.snapshot()
+        return {**session.snapshot(), "truth": truth}
 
 
 @app.post("/input")
@@ -150,8 +180,8 @@ def post_input(b: InputBody) -> dict:
     if b.decision is not None:
         tags.append(tag_value("ATL1.set.decision", b.decision))
     body: dict[str, Any] = {"session": session.session_id, "set": b.set, "tags": tags}
-    if b.set_type:
-        body["set_type"] = b.set_type
+    if b.athlete:
+        body["athlete"] = b.athlete
     if b.goal_reps:
         body["goal_reps"] = b.goal_reps
     msg = envelope("input", body)
@@ -169,7 +199,7 @@ async def events() -> StreamingResponse:
 
     async def gen():
         try:
-            yield f"data: {json.dumps({'topic': 'state', 'msg': session.snapshot()}, ensure_ascii=False)}\n\n"
+            yield f"data: {json.dumps({'topic': 'state', 'msg': state()}, ensure_ascii=False)}\n\n"
             while True:
                 item = await q.get()
                 yield f"data: {json.dumps(item, ensure_ascii=False)}\n\n"

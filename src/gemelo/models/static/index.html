@@ -5,25 +5,32 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gemelo · Sentadilla</title>
 <style>
-  :root { --bg:#0f1115; --card:#181b22; --ink:#e8eaf0; --quiet:#9aa3b2; --acc:#4cc38a; --warn:#f0b429; --bad:#ef5350; --line:#2a2f3a; }
+  :root { --bg:#0f1115; --card:#181b22; --ink:#e8eaf0; --quiet:#9aa3b2; --acc:#4cc38a; --warn:#f0b429; --bad:#ef5350; --line:#2a2f3a; --truth:#7aa7ff; }
   * { box-sizing: border-box; }
   body { margin:0; font:16px/1.4 system-ui, sans-serif; background:var(--bg); color:var(--ink); }
-  header { display:flex; justify-content:space-between; align-items:center; padding:12px 16px; border-bottom:1px solid var(--line); }
+  header { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; padding:12px 16px; border-bottom:1px solid var(--line); }
   header h1 { font-size:18px; margin:0; }
   .status span { margin-left:12px; font-size:13px; color:var(--quiet); }
   .dot { display:inline-block; width:9px; height:9px; border-radius:50%; background:var(--bad); margin-right:4px; }
   .dot.ok { background:var(--acc); }
-  main { display:grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap:16px; padding:16px; }
+  main { display:grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap:16px; padding:16px; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; }
+  .card.wide { grid-column: 1 / -1; }
   .card h2 { font-size:14px; text-transform:uppercase; letter-spacing:.04em; color:var(--quiet); margin:0 0 12px; }
+  .advice { display:flex; align-items:center; gap:20px; }
+  .verdict { font-size:44px; font-weight:800; padding:6px 22px; border-radius:12px; background:#252a35; }
+  .verdict.seguir { background:#12331f; color:var(--acc); } .verdict.parar { background:#3d1414; color:var(--bad); }
   .big { font-size:40px; font-weight:700; }
   .rec-action { font-size:28px; font-weight:700; }
   .rec-action.subir { color:var(--acc); } .rec-action.bajar { color:var(--warn); }
   ul { padding-left:18px; margin:8px 0; } li { margin:4px 0; }
-  .bars { display:flex; align-items:flex-end; gap:6px; height:140px; border-bottom:1px solid var(--line); }
-  .bar { flex:1; background:var(--acc); border-radius:4px 4px 0 0; position:relative; min-width:18px; }
-  .bar.warn { background:var(--warn); } .bar.bad { background:var(--bad); }
-  .bar small { position:absolute; top:-18px; left:0; right:0; text-align:center; font-size:11px; color:var(--quiet); }
+  .bars { display:flex; align-items:flex-end; gap:6px; height:160px; border-bottom:1px solid var(--line); margin-top:26px; }
+  .bar { flex:1; background:var(--acc); border-radius:4px 4px 0 0; position:relative; min-width:20px; max-width:56px; }
+  .bar.stop { background:var(--bad); } .bar.bad { background:#555; }
+  .bar small { position:absolute; top:-18px; left:-4px; right:-4px; text-align:center; font-size:11px; color:var(--quiet); }
+  .bar .rir { position:absolute; bottom:4px; left:0; right:0; text-align:center; font-size:12px; font-weight:700; color:#06120c; }
+  .bar .truth { position:absolute; bottom:-20px; left:0; right:0; text-align:center; font-size:12px; color:var(--truth); }
+  .legend { display:flex; gap:14px; margin-top:26px; font-size:13px; color:var(--quiet); }
   button { background:#252a35; color:var(--ink); border:1px solid var(--line); border-radius:8px; padding:10px 12px; font-size:15px; cursor:pointer; }
   button.on { background:var(--acc); color:#06120c; border-color:var(--acc); }
   .row { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0; align-items:center; }
@@ -31,39 +38,42 @@
   .alert { padding:8px 10px; border-radius:8px; margin:6px 0; font-size:14px; }
   .alert.aviso { background:#3a2f0b; } .alert.alarma { background:#3d1414; }
   .muted { color:var(--quiet); font-size:13px; }
-  .badge { font-size:12px; padding:2px 8px; border-radius:99px; background:#3a2f0b; color:var(--warn); }
+  .truthbox { border-left:3px solid var(--truth); padding-left:10px; margin-top:10px; }
+  table { border-collapse:collapse; width:100%; font-size:14px; } td, th { padding:4px 6px; border-bottom:1px solid var(--line); text-align:left; }
 </style>
 </head>
 <body>
 <header>
-  <h1>Gemelo digital · sentadilla</h1>
+  <h1>Gemelo digital · sentadilla <span class="muted" id="who"></span></h1>
   <div class="status">
-    <span id="st-cam"><i class="dot"></i>cámara</span>
+    <span id="st-cam"><i class="dot"></i>sensor</span>
     <span id="st-bus"><i class="dot"></i>gemelo</span>
-    <span id="st-model"></span>
   </div>
 </header>
 <main>
-  <section class="card">
-    <h2>Serie en curso <span id="set-n" class="muted"></span></h2>
+  <section class="card wide">
+    <h2>Serie en curso <span id="set-n" class="muted"></span> · <span id="cur-load">–</span> kg</h2>
+    <div class="advice">
+      <div class="verdict" id="verdict">–</div>
+      <div><span class="big" id="rir">–</span> <span class="muted">repeticiones en reserva estimadas</span>
+        <p class="muted" id="forecast">Fija la carga para ver cuántas repeticiones se esperan.</p></div>
+    </div>
     <div class="bars" id="bars"></div>
-    <p><span class="big" id="last-v">–</span> <span class="muted">m/s última repetición</span></p>
-    <p class="muted">Pérdida de velocidad: <b id="vloss">–</b> · Carga: <b id="cur-load">–</b> kg</p>
+    <div class="legend"><span>Barra: velocidad media (m/s)</span><span>Número en la barra: RIR estimado</span><span style="color:var(--truth)">Debajo: RIR real del estudio (al acabar la serie)</span></div>
+    <div id="truth"></div>
   </section>
 
   <section class="card">
     <h2>Recomendación para la siguiente serie</h2>
-    <div id="rec"><p class="muted">Aún no hay recomendación. Termina una serie con la carga introducida.</p></div>
+    <div id="rec"><p class="muted">Aún no hay recomendación. Termina una serie con la carga fijada.</p></div>
   </section>
 
   <section class="card">
     <h2>Antes de la serie</h2>
-    <div class="row">Carga (kg) <input id="in-load" type="number" step="2.5" min="20" value="60">
-      <select id="in-type"><option value="aproximacion">Aproximación</option><option value="trabajo" selected>Trabajo</option><option value="test">Test</option></select>
-      <button onclick="sendPre()">Fijar</button></div>
-    <div class="row">Repeticiones objetivo <input id="in-reps" type="number" min="1" max="20" value="5"></div>
+    <div class="row">Atleta <select id="in-ath" onchange="post({athlete: this.value})"></select></div>
+    <div class="row">Carga (kg) <input id="in-load" type="number" step="2.5" min="20" value="100"><button onclick="sendPre()">Fijar</button></div>
+    <div class="row">Repeticiones objetivo <input id="in-reps" type="number" min="1" max="30" value="5"></div>
     <h2 style="margin-top:16px">Después de la serie</h2>
-    <div class="row" id="rpe"></div>
     <div class="row"><button id="pain" onclick="togglePain()">Dolor: no</button></div>
     <div class="row">Qué hago con la recomendación:
       <button onclick="decide('seguir')">Seguir</button><button onclick="decide('ajustar')">Ajustar</button><button onclick="decide('anular')">Anular</button></div>
@@ -74,39 +84,55 @@
     <h2>Alertas</h2>
     <div id="alerts"><p class="muted">Sin alertas.</p></div>
   </section>
+
+  <section class="card">
+    <h2>¿Cuánto acierta? (validación con atletas no vistos)</h2>
+    <div id="val"><p class="muted">Sin informe de validación.</p></div>
+  </section>
 </main>
 <script>
 const $ = id => document.getElementById(id);
 const fmt = (v, d=2) => v == null ? '–' : Number(v).toFixed(d).replace('.', ',');
-let curSet = null, lastEnded = null, reps = [], pain = 0, mvt = 0.30, lastHb = 0;
-
-for (let i = 1; i <= 10; i++) { const b = document.createElement('button'); b.textContent = i; b.onclick = () => rpe(i, b); $('rpe').appendChild(b); }
+let curSet = null, lastEnded = null, reps = {}, advice = {}, truth = {}, pain = 0, lastHb = 0;
 
 async function post(body) {
   await fetch('/input', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
   $('sent').textContent = 'Registrado ' + new Date().toLocaleTimeString('es-ES');
 }
-function sendPre() { post({load: parseFloat($('in-load').value), set_type: $('in-type').value, goal_reps: parseInt($('in-reps').value)}); $('cur-load').textContent = fmt($('in-load').value, 1); }
-function rpe(i, b) { document.querySelectorAll('#rpe button').forEach(x => x.classList.remove('on')); b.classList.add('on'); post({set: lastEnded, rpe: i}); }
+function sendPre() { post({load: parseFloat($('in-load').value), goal_reps: parseInt($('in-reps').value)}); }
 function togglePain() { pain = 1 - pain; $('pain').textContent = 'Dolor: ' + (pain ? 'sí' : 'no'); $('pain').classList.toggle('on', !!pain); post({set: lastEnded, pain}); }
 function decide(d) { post({set: lastEnded, decision: d}); }
 
-function drawBars() {
-  const max = Math.max(1.2, ...reps.map(r => r.v));
-  $('bars').innerHTML = reps.map(r => {
-    const cls = r.bad ? 'bad' : r.v < mvt + 0.05 ? 'warn' : '';
-    return `<div class="bar ${cls}" style="height:${100 * r.v / max}%"><small>${fmt(r.v)}</small></div>`;
+function draw() {
+  const rs = reps[curSet] || [], ad = advice[curSet] || {}, tr = truth[curSet];
+  const max = Math.max(1.0, ...rs.map(r => r.v));
+  $('bars').innerHTML = rs.map((r, i) => {
+    const a = ad[i + 1], cls = r.bad ? 'bad' : a && a.action === 'parar' ? 'stop' : '';
+    return `<div class="bar ${cls}" style="height:${100 * r.v / max}%"><small>${fmt(r.v)}</small>
+      ${a ? `<span class="rir">${fmt(a.rir_estimate, 1)}</span>` : ''}${tr ? `<span class="truth">${tr.rir[i] ?? ''}</span>` : ''}</div>`;
   }).join('');
+  const last = ad[rs.length];
+  $('rir').textContent = last ? fmt(last.rir_estimate, 1) : '–';
+  $('verdict').textContent = last ? last.action.toUpperCase() : '–';
+  $('verdict').className = 'verdict ' + (last ? last.action : '');
+  if (tr) {
+    const stop = Object.values(ad).find(a => a.action === 'parar');
+    const rirAtStop = stop ? tr.rir[stop.rep - 1] : null;
+    $('truth').innerHTML = `<div class="truthbox">En el estudio, el atleta siguió hasta el fallo: <b>${tr.n_reps}</b> repeticiones a ${fmt(100 * tr.pct_1rm, 0)} % de 1RM.
+      ${stop ? `El gemelo aconsejó parar tras la repetición <b>${stop.rep}</b>, cuando de verdad le quedaban <b>${rirAtStop}</b> (objetivo: 2).` : 'El gemelo no llegó a aconsejar parar.'}</div>`;
+  } else $('truth').innerHTML = '';
 }
 function showRec(d) {
   if (!d) return;
-  const rest = d.rest_s / 60, p = d.prediction;
-  $('rec').innerHTML = `<div class="rec-action ${d.action}">${d.action[0].toUpperCase() + d.action.slice(1)} a ${fmt(d.load, 1)} kg</div>
-    <p>Descanso <b>${fmt(rest, 0)} min</b> · serie ${d.for_set}</p>
-    <p class="muted">Prevista: ${fmt(p.v_first)} → ${fmt(p.v_last)} m/s · pérdida ${fmt(p.velocity_loss_pct, 0)} % · riesgo ${fmt(100 * p.risk_below_mvt, 0)} %</p>
+  $('rec').innerHTML = `<div class="rec-action ${d.action}">${d.action[0].toUpperCase() + d.action.slice(1)}: ${fmt(d.load, 1)} kg × ${d.reps}</div>
+    <p class="muted">Para la serie ${d.for_set} · reserva esperada ${fmt(d.expected_rir, 1)} repeticiones</p>
     <ul>${d.reasons.map(r => `<li>${r}</li>`).join('')}</ul>
-    ${d.blocked_increase.length ? `<p class="muted">No se sube carga porque ${d.blocked_increase.join('; ')}.</p>` : ''}
-    ${d.based_on && !d.based_on.models_validated ? '<span class="badge">Modelo aún no validado</span>' : ''}`;
+    ${d.blocked_increase.length ? `<p class="muted">No se sube carga porque ${d.blocked_increase.join('; ')}.</p>` : ''}`;
+}
+function showForecast(d) {
+  $('cur-load').textContent = fmt(d.load, 1);
+  $('forecast').textContent = `Con ${fmt(d.load, 1)} kg (${fmt(100 * d.pct, 0)} % de 1RM) se esperan unas ${fmt(d.capacity, 0)} repeticiones hasta el fallo: para hacia la repetición ${d.suggested_stop_rep}.`
+    + (d.in_validated_range ? '' : ' Carga fuera del rango calibrado: tómalo con cautela.');
 }
 function addAlert(a) {
   if ($('alerts').querySelector('p')) $('alerts').innerHTML = '';
@@ -114,28 +140,56 @@ function addAlert(a) {
   div.className = 'alert ' + a.severity;
   div.textContent = `Serie ${a.set}${a.rep ? ', rep. ' + a.rep : ''}: ${a.message}`;
   $('alerts').prepend(div);
+  while ($('alerts').children.length > 8) $('alerts').lastChild.remove();
 }
+function reset() { reps = {}; advice = {}; truth = {}; curSet = null; $('alerts').innerHTML = '<p class="muted">Sin alertas.</p>'; draw(); }
 function onMsg({topic, msg}) {
   const b = msg.body || msg;
   if (topic === 'state') {
-    mvt = msg.profile?.mvt ?? mvt; showRec(msg.last_recommendation);
-    $('st-model').textContent = 'modelos ' + (msg.models_version || '') + (msg.models_validated ? '' : ' (sin validar)');
-    (msg.alerts || []).forEach(addAlert); return;
+    $('who').textContent = msg.athlete ? `· ${msg.athlete} · 1RM ${fmt(msg.one_rm_kg, 0)} kg` : '· sin modelos calibrados';
+    if (msg.athlete) $('in-ath').value = msg.athlete;
+    showRec(msg.last_recommendation);
+    for (const s of msg.sets || []) { reps[s.number] = s.vmeans.map(v => ({v})); advice[s.number] = Object.fromEntries(s.advice.map(a => [a.rep, a])); curSet = s.number; $('cur-load').textContent = fmt(s.load, 1); $('set-n').textContent = '#' + s.number; }
+    Object.assign(truth, msg.truth || {});
+    (msg.alerts || []).forEach(addAlert); draw(); return;
   }
   const tags = Object.fromEntries((b.tags || []).map(t => [t.t, t]));
   switch (msg.type) {
     case 'heartbeat': lastHb = Date.now(); $('st-cam').querySelector('.dot').classList.toggle('ok', tags['CAM1.status.on']?.v === 1); break;
+    case 'input':
+      if (b.athlete) { $('who').textContent = '· ' + b.athlete; $('in-ath').value = b.athlete; }
+      if (b.source && b.set == null && !Object.keys(reps).length) reset();
+      break;
     case 'set':
-      if (tags['BAR1.set.state'].v === 'in_set') { curSet = b.set; reps = []; drawBars(); $('set-n').textContent = '#' + b.set; $('vloss').textContent = '–'; }
-      else { lastEnded = b.set; $('vloss').textContent = fmt(tags['BAR1.set.vloss']?.v, 0) + ' %'; pain = 0; $('pain').textContent = 'Dolor: no'; $('pain').classList.remove('on'); }
+      if (tags['BAR1.set.state'].v === 'in_set') { curSet = b.set; reps[b.set] = []; draw(); $('set-n').textContent = '#' + b.set; }
+      else { lastEnded = b.set; pain = 0; $('pain').textContent = 'Dolor: no'; $('pain').classList.remove('on'); }
       break;
     case 'rep': {
       const v = tags['BAR1.rep.vmean'];
-      reps.push({v: v.v, bad: v.q !== 0 || v.k !== 0}); drawBars(); $('last-v').textContent = fmt(v.v); break; }
-    case 'input': if (tags['BAR1.set.load']) $('cur-load').textContent = fmt(tags['BAR1.set.load'].v, 1); break;
+      (reps[b.set] = reps[b.set] || []).push({v: v.v, bad: v.q !== 0 || v.k !== 0}); curSet = b.set; draw(); break; }
+    case 'advice':
+      if (b.rep === 0) { showForecast(b.detail); $('set-n').textContent = '#' + b.set; $('rir').textContent = '–'; $('verdict').textContent = '–'; $('verdict').className = 'verdict'; $('truth').innerHTML = ''; $('bars').innerHTML = ''; }
+      else { (advice[b.set] = advice[b.set] || {})[b.rep] = b.detail; draw(); }
+      break;
+    case 'truth': truth[b.set] = b; draw(); break;
     case 'recommendation': showRec(b.detail); break;
     case 'alert': addAlert(b); break;
   }
+}
+async function init() {
+  const ids = await (await fetch('/athletes')).json();
+  $('in-ath').innerHTML = ids.map(a => `<option>${a}</option>`).join('');
+  const v = await (await fetch('/validation')).json();
+  if (v.test) {
+    const t = v.test.twin, c = v.chain_test;
+    $('val').innerHTML = `<table>
+      <tr><th></th><th>Gemelo</th><th>Regla 20 %</th></tr>
+      <tr><td>Consejo de parar con 1–3 en reserva</td><td>${fmt(t.stop_in_1_3_pct, 0)} %</td><td>${fmt(t.vl20_in_1_3_pct, 0)} %</td></tr>
+      <tr><td>Consejo en el fallo o sin consejo</td><td>${fmt(t.stop_at_failure_pct, 0)} %</td><td>${fmt(t.vl20_at_failure_pct, 0)} %</td></tr>
+      <tr><td>Reserva real media al parar (objetivo 2)</td><td>${fmt(t.stop_mean_rir, 1)}</td><td>${fmt(t.vl20_mean_rir, 1)}</td></tr></table>
+      <p class="muted">${v.test_athletes.length} atletas no usados para diseñar, ${t.n_sets} series, calibrados con su día 1 y evaluados en su día 2. Con la cadena de medida completa: ${fmt(c.stop_in_1_3_pct, 0)} % y ${fmt(c.stop_at_failure_pct, 0)} %.</p>`;
+  }
+  connect();
 }
 function connect() {
   const es = new EventSource('/events');
@@ -144,7 +198,7 @@ function connect() {
   es.onmessage = e => onMsg(JSON.parse(e.data));
 }
 setInterval(() => { if (Date.now() - lastHb > 12000) $('st-cam').querySelector('.dot').classList.remove('ok'); }, 2000);
-connect();
+init();
 </script>
 </body>
 </html>

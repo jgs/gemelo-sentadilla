@@ -4,7 +4,7 @@ name: gemelo-sentadilla
 
 x-python: &python
   build: .
-  image: gemelo-sentadilla:0.1
+  image: gemelo-sentadilla:0.2
   restart: unless-stopped
   env_file: [{path: .env, required: false}]
   environment:
@@ -89,9 +89,9 @@ services:
     depends_on:
       mosquitto: {condition: service_healthy}
 
-  # Simulador del activo (réplica). Ejemplos:
-  #   docker compose run --rm replay --synthetic --speed 10
-  #   docker compose run --rm replay --session S20261209T181500Z --speed 5
+  # Simulador del activo. Necesita data/publico/Dataset.xlsx (ver data/publico/LEEME.md). Ejemplos:
+  #   docker compose run --rm replay --athlete A08 --day 2 --speed 20
+  #   docker compose run --rm replay --session A08-D2-20261207T160000Z --speed 10
   replay:
     <<: *python
     profiles: [replay]
@@ -99,6 +99,14 @@ services:
     entrypoint: ["python", "-m", "gemelo.replay"]
     depends_on:
       mosquitto: {condition: service_healthy}
+
+  # Calibración (día 1) y validación (día 2) de los modelos de los 46 atletas:
+  #   docker compose run --rm calibrate
+  calibrate:
+    <<: *python
+    profiles: [tools]
+    restart: "no"
+    command: python -m gemelo.calibrate
 
 volumes:
   mosquitto-data:

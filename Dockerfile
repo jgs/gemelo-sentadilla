@@ -6,4 +6,5 @@ COPY pyproject.toml ./
 COPY src ./src
 RUN pip install --no-cache-dir .
 COPY config ./config
-ENV GEMELO_CONFIG_DIR=/app/config GEMELO_LAKE_DIR=/data/raw GEMELO_MODELS_DIR=/data/models
+ENV GEMELO_CONFIG_DIR=/app/config GEMELO_LAKE_DIR=/data/raw GEMELO_MODELS_DIR=/data/models \
+    GEMELO_DATASET=/data/publico/Dataset.xlsx

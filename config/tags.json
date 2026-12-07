@@ -1,5 +1,5 @@
 {
-  "version": "0.1",
+  "version": "0.2",
   "nomenclatura": "EQUIPO.magnitud.cualificador; EQUIPO procede de la maqueta (config/maqueta.json)",
   "codigos_q": {
     "0": "Comunicación correcta",
@@ -15,21 +15,306 @@
     "60": "Valor manual no confirmado"
   },
   "tags": [
-    {"t": "BAR1.rep.vmean", "elemento": "EST1.BAR1", "tipo": "FLOAT", "unidad": "m/s", "min": 0.1, "max": 2.0, "disparo": "por repetición", "sentido": "lectura", "origen": "visión (gemelo.vision)", "descripcion": "Velocidad media concéntrica de la repetición", "consumidores": ["MOD-001", "MOD-002", "MOD-003", "panel"]},
-    {"t": "BAR1.rep.vpeak", "elemento": "EST1.BAR1", "tipo": "FLOAT", "unidad": "m/s", "min": 0.1, "max": 3.0, "disparo": "por repetición", "sentido": "lectura", "origen": "visión", "descripcion": "Velocidad pico concéntrica", "consumidores": ["panel"]},
-    {"t": "BAR1.rep.rom", "elemento": "EST1.BAR1", "tipo": "FLOAT", "unidad": "m", "min": 0.25, "max": 0.9, "disparo": "por repetición", "sentido": "lectura", "origen": "visión", "descripcion": "Desplazamiento vertical de la fase concéntrica", "consumidores": ["MOD-003", "panel"]},
-    {"t": "BAR1.rep.duration", "elemento": "EST1.BAR1", "tipo": "FLOAT", "unidad": "s", "min": 0.2, "max": 6.0, "disparo": "por repetición", "sentido": "lectura", "origen": "visión", "descripcion": "Duración de la fase concéntrica", "consumidores": ["panel"]},
-    {"t": "BAR1.rep.xdev", "elemento": "EST1.BAR1", "tipo": "FLOAT", "unidad": "m", "min": 0.0, "max": 0.3, "disparo": "por repetición", "sentido": "lectura", "origen": "visión", "descripcion": "Desviación horizontal máxima de la barra durante la repetición", "consumidores": ["MOD-003"]},
-    {"t": "BAR1.position.vertical", "elemento": "EST1.BAR1", "tipo": "FLOAT", "unidad": "m", "min": -0.2, "max": 2.5, "disparo": "periodo 100 ms", "sentido": "lectura", "origen": "visión", "descripcion": "Altura de la barra respecto al inicio de la sesión (vista en directo)", "consumidores": ["panel"]},
-    {"t": "BAR1.set.load", "elemento": "EST1.BAR1", "tipo": "FLOAT", "unidad": "kg", "min": 20.0, "max": 300.0, "disparo": "por serie", "sentido": "lectura", "origen": "panel (entrada del atleta) + masas as-built de la maqueta", "descripcion": "Carga total en la barra", "consumidores": ["MOD-001", "MOD-002"]},
-    {"t": "BAR1.set.vloss", "elemento": "EST1.BAR1", "tipo": "FLOAT", "unidad": "%", "min": 0.0, "max": 100.0, "disparo": "por serie", "sentido": "lectura", "origen": "visión", "descripcion": "Pérdida de velocidad de la serie (mejor vs. peor repetición)", "consumidores": ["MOD-002", "MOD-003", "panel"]},
-    {"t": "BAR1.set.state", "elemento": "EST1.BAR1", "tipo": "STRING", "unidad": "-", "valores": ["idle", "in_set", "ended"], "disparo": "por cambio", "sentido": "lectura", "origen": "visión", "descripcion": "Estado de la serie", "consumidores": ["recomendador", "panel"]},
-    {"t": "ATL1.set.rpe", "elemento": "EST1.ATL1", "tipo": "INTEGER", "unidad": "-", "min": 1, "max": 10, "disparo": "por serie", "sentido": "lectura", "origen": "panel (entrada manual)", "descripcion": "Esfuerzo percibido", "consumidores": ["MOD-002", "panel"]},
-    {"t": "ATL1.set.pain", "elemento": "EST1.ATL1", "tipo": "BIT", "unidad": "-", "min": 0, "max": 1, "disparo": "por serie", "sentido": "lectura", "origen": "panel (entrada manual)", "descripcion": "El atleta declara dolor", "consumidores": ["MOD-003", "recomendador"]},
-    {"t": "ATL1.set.decision", "elemento": "EST1.ATL1", "tipo": "STRING", "unidad": "-", "valores": ["seguir", "ajustar", "anular"], "disparo": "por serie", "sentido": "lectura", "origen": "panel (entrada manual)", "descripcion": "Qué hizo el atleta con la recomendación", "consumidores": ["verificación del lazo"]},
-    {"t": "CAM1.status.on", "elemento": "EST1.CAM1", "tipo": "BIT", "unidad": "-", "min": 0, "max": 1, "disparo": "latido 5 s", "sentido": "lectura", "origen": "visión", "descripcion": "La cámara entrega fotogramas", "consumidores": ["panel de administración"]},
-    {"t": "CAM1.fps", "elemento": "EST1.CAM1", "tipo": "FLOAT", "unidad": "Hz", "min": 0.0, "max": 120.0, "disparo": "latido 5 s", "sentido": "lectura", "origen": "visión", "descripcion": "Tasa de fotogramas medida", "consumidores": ["panel de administración"]},
-    {"t": "GD.BAR1.recommendation", "elemento": "EST1.BAR1", "tipo": "STRING", "unidad": "-", "disparo": "por evento", "sentido": "escritura (lista blanca)", "origen": "recomendador", "descripcion": "Recomendación de carga y descanso para la serie siguiente (JSON)", "consumidores": ["panel"]},
-    {"t": "GD.BAR1.alert", "elemento": "EST1.BAR1", "tipo": "STRING", "unidad": "-", "disparo": "por evento", "sentido": "escritura (lista blanca)", "origen": "MOD-003", "descripcion": "Alerta de diagnóstico (modo de fallo y severidad)", "consumidores": ["panel"]}
+    {
+      "t": "BAR1.rep.vmean",
+      "elemento": "EST1.BAR1",
+      "tipo": "FLOAT",
+      "unidad": "m/s",
+      "min": 0.1,
+      "max": 2.0,
+      "disparo": "por repetición",
+      "sentido": "lectura",
+      "origen": "visión (gemelo.vision)",
+      "descripcion": "Velocidad media concéntrica de la repetición",
+      "consumidores": [
+        "MOD-001",
+        "MOD-002",
+        "MOD-003",
+        "panel"
+      ]
+    },
+    {
+      "t": "BAR1.rep.vpeak",
+      "elemento": "EST1.BAR1",
+      "tipo": "FLOAT",
+      "unidad": "m/s",
+      "min": 0.1,
+      "max": 3.0,
+      "disparo": "por repetición",
+      "sentido": "lectura",
+      "origen": "visión",
+      "descripcion": "Velocidad pico concéntrica",
+      "consumidores": [
+        "panel"
+      ]
+    },
+    {
+      "t": "BAR1.rep.rom",
+      "elemento": "EST1.BAR1",
+      "tipo": "FLOAT",
+      "unidad": "m",
+      "min": 0.25,
+      "max": 0.9,
+      "disparo": "por repetición",
+      "sentido": "lectura",
+      "origen": "visión",
+      "descripcion": "Desplazamiento vertical de la fase concéntrica",
+      "consumidores": [
+        "MOD-003",
+        "panel"
+      ]
+    },
+    {
+      "t": "BAR1.rep.duration",
+      "elemento": "EST1.BAR1",
+      "tipo": "FLOAT",
+      "unidad": "s",
+      "min": 0.2,
+      "max": 6.0,
+      "disparo": "por repetición",
+      "sentido": "lectura",
+      "origen": "visión",
+      "descripcion": "Duración de la fase concéntrica",
+      "consumidores": [
+        "panel"
+      ]
+    },
+    {
+      "t": "BAR1.rep.xdev",
+      "elemento": "EST1.BAR1",
+      "tipo": "FLOAT",
+      "unidad": "m",
+      "min": 0.0,
+      "max": 0.3,
+      "disparo": "por repetición",
+      "sentido": "lectura",
+      "origen": "visión",
+      "descripcion": "Desviación horizontal máxima de la barra durante la repetición",
+      "consumidores": [
+        "MOD-003"
+      ]
+    },
+    {
+      "t": "BAR1.position.vertical",
+      "elemento": "EST1.BAR1",
+      "tipo": "FLOAT",
+      "unidad": "m",
+      "min": -0.2,
+      "max": 2.5,
+      "disparo": "periodo 100 ms",
+      "sentido": "lectura",
+      "origen": "visión",
+      "descripcion": "Altura de la barra respecto al inicio de la sesión (vista en directo)",
+      "consumidores": [
+        "panel"
+      ]
+    },
+    {
+      "t": "BAR1.set.load",
+      "elemento": "EST1.BAR1",
+      "tipo": "FLOAT",
+      "unidad": "kg",
+      "min": 20.0,
+      "max": 300.0,
+      "disparo": "por serie",
+      "sentido": "lectura",
+      "origen": "simulador (carga de cada serie del conjunto público) o panel",
+      "descripcion": "Carga total en la barra",
+      "consumidores": [
+        "MOD-001",
+        "MOD-002"
+      ]
+    },
+    {
+      "t": "BAR1.set.vloss",
+      "elemento": "EST1.BAR1",
+      "tipo": "FLOAT",
+      "unidad": "%",
+      "min": 0.0,
+      "max": 100.0,
+      "disparo": "por serie",
+      "sentido": "lectura",
+      "origen": "visión",
+      "descripcion": "Pérdida de velocidad de la serie (mejor vs. peor repetición)",
+      "consumidores": [
+        "MOD-002",
+        "MOD-003",
+        "panel"
+      ]
+    },
+    {
+      "t": "BAR1.set.state",
+      "elemento": "EST1.BAR1",
+      "tipo": "STRING",
+      "unidad": "-",
+      "valores": [
+        "idle",
+        "in_set",
+        "ended"
+      ],
+      "disparo": "por cambio",
+      "sentido": "lectura",
+      "origen": "visión",
+      "descripcion": "Estado de la serie",
+      "consumidores": [
+        "recomendador",
+        "panel"
+      ]
+    },
+    {
+      "t": "ATL1.set.rpe",
+      "elemento": "EST1.ATL1",
+      "tipo": "INTEGER",
+      "unidad": "-",
+      "min": 1,
+      "max": 10,
+      "disparo": "por serie",
+      "sentido": "lectura",
+      "origen": "panel (entrada manual)",
+      "descripcion": "Esfuerzo percibido",
+      "consumidores": [
+        "MOD-002",
+        "panel"
+      ]
+    },
+    {
+      "t": "ATL1.set.pain",
+      "elemento": "EST1.ATL1",
+      "tipo": "BIT",
+      "unidad": "-",
+      "min": 0,
+      "max": 1,
+      "disparo": "por serie",
+      "sentido": "lectura",
+      "origen": "panel (entrada manual)",
+      "descripcion": "El atleta declara dolor",
+      "consumidores": [
+        "MOD-003",
+        "recomendador"
+      ]
+    },
+    {
+      "t": "ATL1.set.decision",
+      "elemento": "EST1.ATL1",
+      "tipo": "STRING",
+      "unidad": "-",
+      "valores": [
+        "seguir",
+        "ajustar",
+        "anular"
+      ],
+      "disparo": "por serie",
+      "sentido": "lectura",
+      "origen": "panel (entrada manual)",
+      "descripcion": "Qué hizo el atleta con la recomendación",
+      "consumidores": [
+        "verificación del lazo"
+      ]
+    },
+    {
+      "t": "CAM1.status.on",
+      "elemento": "EST1.CAM1",
+      "tipo": "BIT",
+      "unidad": "-",
+      "min": 0,
+      "max": 1,
+      "disparo": "latido 5 s",
+      "sentido": "lectura",
+      "origen": "visión",
+      "descripcion": "La cámara entrega fotogramas",
+      "consumidores": [
+        "panel de administración"
+      ]
+    },
+    {
+      "t": "CAM1.fps",
+      "elemento": "EST1.CAM1",
+      "tipo": "FLOAT",
+      "unidad": "Hz",
+      "min": 0.0,
+      "max": 120.0,
+      "disparo": "latido 5 s",
+      "sentido": "lectura",
+      "origen": "visión",
+      "descripcion": "Tasa de fotogramas medida",
+      "consumidores": [
+        "panel de administración"
+      ]
+    },
+    {
+      "t": "GD.BAR1.recommendation",
+      "elemento": "EST1.BAR1",
+      "tipo": "STRING",
+      "unidad": "-",
+      "disparo": "por evento",
+      "sentido": "escritura (lista blanca)",
+      "origen": "recomendador",
+      "descripcion": "Carga y repeticiones recomendadas para la serie siguiente (detalle en JSON)",
+      "consumidores": [
+        "panel"
+      ]
+    },
+    {
+      "t": "GD.BAR1.alert",
+      "elemento": "EST1.BAR1",
+      "tipo": "STRING",
+      "unidad": "-",
+      "disparo": "por evento",
+      "sentido": "escritura (lista blanca)",
+      "origen": "MOD-003",
+      "descripcion": "Alerta de diagnóstico (modo de fallo y severidad)",
+      "consumidores": [
+        "panel"
+      ]
+    },
+    {
+      "t": "GD.BAR1.rir.estimate",
+      "elemento": "EST1.BAR1",
+      "tipo": "FLOAT",
+      "unidad": "rep",
+      "min": 0.0,
+      "max": 40.0,
+      "disparo": "por repetición",
+      "sentido": "escritura (lista blanca)",
+      "origen": "MOD-002",
+      "descripcion": "Repeticiones en reserva estimadas tras la repetición",
+      "consumidores": [
+        "panel",
+        "verificación"
+      ]
+    },
+    {
+      "t": "GD.BAR1.advice",
+      "elemento": "EST1.BAR1",
+      "tipo": "STRING",
+      "unidad": "-",
+      "valores": [
+        "seguir",
+        "parar"
+      ],
+      "disparo": "por repetición",
+      "sentido": "escritura (lista blanca)",
+      "origen": "MOD-002",
+      "descripcion": "Consejo durante la serie: seguir o parar para dejar el RIR objetivo",
+      "consumidores": [
+        "panel",
+        "verificación"
+      ]
+    },
+    {
+      "t": "GD.BAR1.capacity.forecast",
+      "elemento": "EST1.BAR1",
+      "tipo": "FLOAT",
+      "unidad": "rep",
+      "min": 0.0,
+      "max": 60.0,
+      "disparo": "por serie (al fijar la carga)",
+      "sentido": "escritura (lista blanca)",
+      "origen": "MOD-002",
+      "descripcion": "Repeticiones hasta el fallo previstas con la carga fijada",
+      "consumidores": [
+        "panel"
+      ]
+    }
   ]
 }

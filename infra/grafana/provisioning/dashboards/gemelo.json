@@ -129,6 +129,77 @@
       "options": {}
     },
     {
+      "id": 6,
+      "type": "timeseries",
+      "title": "RIR estimado por repetición (MOD-002) y RIR real del estudio",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "gemelo-db"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 9,
+        "w": 24,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "gemelo-db"
+          },
+          "format": "time_series",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT ts AS time, v_num AS \"RIR estimado\" FROM tag_values WHERE tag='GD.BAR1.rir.estimate' AND $__timeFilter(ts) ORDER BY ts"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "gemelo-db"
+          },
+          "format": "time_series",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT r.ts AS time, (e.body->'rir'->>(r.rep_n-1))::float AS \"RIR real (estudio)\" FROM tag_values r JOIN events e ON e.type='truth' AND e.session=r.session AND e.set_n=r.set_n WHERE r.tag='BAR1.rep.vmean' AND $__timeFilter(r.ts) ORDER BY r.ts"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "custom": {
+            "drawStyle": "points",
+            "pointSize": 8
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 0.3
+              },
+              {
+                "color": "green",
+                "value": 0.35
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
       "id": 3,
       "type": "table",
       "title": "Recomendaciones y alertas",
@@ -138,7 +209,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 9,
+        "y": 18,
         "w": 16,
         "h": 9
       },
@@ -166,14 +237,14 @@
     {
       "id": 4,
       "type": "timeseries",
-      "title": "Cámara: fotogramas por segundo",
+      "title": "Sensor: muestras por segundo",
       "datasource": {
         "type": "grafana-postgresql-datasource",
         "uid": "gemelo-db"
       },
       "gridPos": {
         "x": 16,
-        "y": 9,
+        "y": 18,
         "w": 8,
         "h": 9
       },
@@ -208,7 +279,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 18,
+        "y": 27,
         "w": 24,
         "h": 7
       },

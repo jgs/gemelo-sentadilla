@@ -25,13 +25,16 @@ def squat_set(
     t0: float = 0.0,
     seed: int = 0,
     truth: list[float] | None = None,
+    exact: bool = False,
 ) -> list[Sample]:
     """Trayectoria de una serie: una repetición por cada velocidad media concéntrica pedida.
 
     La subida sigue un perfil sinusoidal de velocidad, de modo que la velocidad media es exactamente
     ``vmean`` y la pico es ``vmean * pi / 2``. Como la subida dura un número entero de fotogramas, la
     velocidad realmente simulada difiere ligeramente de la pedida; si se pasa ``truth`` (lista vacía), se
-    rellena con la velocidad media real de cada repetición.
+    rellena con la velocidad media real de cada repetición. Con ``exact=True`` se ajusta ligeramente el
+    recorrido de cada subida (menos de un fotograma de diferencia) para que la velocidad media simulada sea
+    exactamente la pedida (lo usa el simulador del conjunto público).
     """
     rng = random.Random(seed)
     dt = 1.0 / fps
@@ -53,17 +56,17 @@ def squat_set(
 
     hold(pause_s, top, 0.0)
     for vmean in vmeans:
+        n_con = max(2, int(round(rom / vmean * fps)))
+        r = vmean * n_con * dt if exact else rom  # recorrido de esta repetición
+        if truth is not None:
+            truth.append(r / (n_con * dt))
         n_ecc = int(eccentric_s * fps)
         for i in range(n_ecc):
             phase = (1 - math.cos(math.pi * (i + 1) / n_ecc)) / 2
-            emit(top - rom * phase, drift_x * phase)
-        hold(0.1, top - rom, drift_x)
-        conc_s = rom / vmean
-        n_con = max(2, int(round(conc_s * fps)))
-        if truth is not None:
-            truth.append(rom / (n_con * dt))
+            emit(top - r * phase, drift_x * phase)
+        hold(0.1, top - r, drift_x)
         for i in range(n_con):
             phase = (1 - math.cos(math.pi * (i + 1) / n_con)) / 2
-            emit(top - rom + rom * phase, drift_x * (1 - phase))
+            emit(top - r + r * phase, drift_x * (1 - phase))
         hold(pause_s, top, 0.0)
     return samples

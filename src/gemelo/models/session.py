@@ -1,34 +1,39 @@
-"""Estado de la sesión en curso: asimila lo que llega del bus y produce alertas y recomendaciones.
+"""Estado de la sesión en curso: asimila lo que llega del bus y produce consejos, recomendaciones y alertas.
+
+Lazo de retorno (siempre a través de la persona, que decide):
+
+- **Antes de la serie**, al conocer la carga: repeticiones previstas hasta el fallo y en qué repetición
+  convendría parar para dejar el RIR objetivo (``advice`` con ``rep = 0``).
+- **En cada repetición**: RIR estimado por MOD-002 y consejo «seguir» o «parar» (``advice``).
+- **Al acabar la serie**: carga recomendada para la siguiente (``recommendation``) y alertas de MOD-003.
 
 No depende de MQTT ni de HTTP, para poder probarlo con mensajes en memoria (los mismos que publica el
-conector o el simulador de réplica).
+simulador). La sesión nunca recibe el RIR real: el simulador lo publica aparte (``truth``) solo para que la
+interfaz y la verificación comparen.
 """
 
 from __future__ import annotations
 
+import os
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import datetime
 from typing import Any
 
 from gemelo.models import mod003, repository
-from gemelo.models.mod001 import ProfilePoint
-from gemelo.models.mod002 import FatigueState, SetRecord, advance
-from gemelo.models.recommender import Goal, recommend
+from gemelo.models.mod002 import SetTracking
+from gemelo.models.recommender import Goal, recommend_load
+from gemelo.models.repository import AthleteModels
 from gemelo.tags import K_OK, envelope, tag_value, topic_for
 
 Emit = Callable[[str, dict[str, Any]], None]
-
-
-def _ts(s: str) -> datetime:
-    return datetime.fromisoformat(s.replace("Z", "+00:00"))
+TARGET_RIR = 2.0
+FACTOR_GAIN = 0.5  # peso de la última serie en el factor adaptativo de capacidad (el mismo que en la validación)
 
 
 @dataclass
 class SetState:
     number: int
     load: float | None = None
-    set_type: str = "trabajo"
     start_ts: str | None = None
     end_ts: str | None = None
     reps: list[dict] = field(default_factory=list)
@@ -36,14 +41,15 @@ class SetState:
     rpe: int | None = None
     pain: int = 0
     decision: str | None = None
+    tracking: SetTracking | None = None
+    advice: list[dict] = field(default_factory=list)
     recommendation: dict | None = None  # la que se dio ANTES de esta serie
 
     def valid_vmeans(self) -> list[float]:
         out = []
         for r in self.reps:
-            tags = {t["t"]: t for t in r["tags"]}
-            v = tags["BAR1.rep.vmean"]
-            if v["q"] == 0 and v["k"] == K_OK:
+            v = {t["t"]: t for t in r["tags"]}.get("BAR1.rep.vmean")
+            if v and v["q"] == 0 and v["k"] == K_OK:
                 out.append(v["v"])
         return out
 
@@ -51,21 +57,29 @@ class SetState:
         return all(t["q"] == 0 and t["k"] == K_OK for r in self.reps for t in r["tags"])
 
 
+def default_athlete() -> str | None:
+    env = os.environ.get("GEMELO_ATHLETE")
+    if env:
+        return env
+    ids = repository.athletes()
+    return ids[0] if ids else None
+
+
 class Session:
-    def __init__(self, emit: Emit, goal: Goal | None = None, models: dict | None = None) -> None:
+    def __init__(self, emit: Emit, goal: Goal | None = None, athlete: str | None = None,
+                 models: AthleteModels | None = None) -> None:
         self.emit = emit
-        self.goal = goal or Goal()
-        self.models = models or repository.load_current()
-        self.params = repository.params_from(self.models)
-        self.day_points: list[ProfilePoint] = []
-        self.profile = repository.profile_from(self.models)
-        self.fatigue = FatigueState()
+        self.goal = goal or Goal(target_rir=TARGET_RIR)
+        self.models: AthleteModels | None = models
+        if self.models is None:
+            a = athlete or default_athlete()
+            self.models = repository.load_athlete(a) if a else None
         self.session_id: str | None = None
         self.sets: dict[int, SetState] = {}
-        self.pending = {"load": None, "set_type": "trabajo"}
+        self.pending_load: float | None = None
+        self.capacity_factor = 1.0
         self.last_recommendation: dict | None = None
         self.alerts: list[dict] = []
-        self.xdev_history: list[float] = []
 
     # ---------------------------------------------------------------------------------------------- entrada
     def handle(self, topic: str, msg: dict[str, Any]) -> None:
@@ -81,30 +95,49 @@ class Session:
         elif kind == "rep":
             self._on_rep(msg)
 
+    def select_athlete(self, athlete: str) -> None:
+        if self.models is None or self.models.athlete != athlete:
+            self.models = repository.load_athlete(athlete)
+            self._reset()
+
     def _new_session(self, sid: str) -> None:
         self.session_id = sid
+        self._reset()
+
+    def _reset(self) -> None:
         self.sets.clear()
-        self.day_points.clear()
-        self.fatigue = FatigueState()
+        self.pending_load = None
+        self.capacity_factor = 1.0
         self.last_recommendation = None
         self.alerts.clear()
-        self.profile = repository.profile_from(self.models)
 
     def _set(self, n: int) -> SetState:
         if n not in self.sets:
-            self.sets[n] = SetState(n, self.pending["load"], self.pending["set_type"],
-                                    recommendation=self.last_recommendation)
+            st = SetState(n, self.pending_load, recommendation=self.last_recommendation)
+            if st.load is not None and self.models is not None:
+                st.tracking = SetTracking(self.models.rir, self.pct(st.load), self.goal.target_rir,
+                                          self.models.margin, self.capacity_factor)
+            self.sets[n] = st
         return self.sets[n]
 
+    def pct(self, load: float) -> float:
+        return load / self.models.one_rm
+
     def _on_input(self, body: dict) -> None:
+        if body.get("athlete"):
+            try:
+                self.select_athlete(body["athlete"])
+            except FileNotFoundError:
+                self.models = None  # sin instancia calibrada: no hay consejo ni recomendación, solo MOD-003
+                self._reset()
         tags = {t["t"]: t["v"] for t in body.get("tags", [])}
-        target = self.sets.get(body["set"]) if body.get("set") else None
-        if "BAR1.set.load" in tags:
-            self.pending["load"] = float(tags["BAR1.set.load"])
-        if "set_type" in body:
-            self.pending["set_type"] = body["set_type"]
         if "goal_reps" in body:
             self.goal.reps = int(body["goal_reps"])
+        target = self.sets.get(body["set"]) if body.get("set") else None
+        if "BAR1.set.load" in tags:
+            self.pending_load = float(tags["BAR1.set.load"])
+            if target is None or target.end_ts is None:
+                self._forecast(body.get("set"))
         if target is not None:
             if "ATL1.set.rpe" in tags:
                 target.rpe = int(tags["ATL1.set.rpe"])
@@ -121,58 +154,75 @@ class Session:
         st = self._set(body["set"])
         st.reps.append(body)
         tags = {t["t"]: t for t in body["tags"]}
-        mean_x = sum(self.xdev_history) / len(self.xdev_history) if len(self.xdev_history) >= 5 else None
-        self._publish_findings(mod003.check_rep(tags, self.profile.mvt, mean_x), st.number, body["rep"])
-        x = tags.get("BAR1.rep.xdev")
-        if x and x["q"] == 0 and x["k"] == 0:
-            self.xdev_history.append(x["v"])
+        mvt = self.models.rir.mvt if self.models else 0.3
+        self._publish_findings(mod003.check_rep(tags, mvt), st.number, body["rep"])
+        v = tags.get("BAR1.rep.vmean")
+        if st.tracking is None or not v or v["q"] != 0 or v["k"] != K_OK:
+            return  # sin carga conocida o dato no fiable: no se estima (MOD-003 ya lo ha señalado)
+        est = st.tracking.add(v["v"])
+        stop = st.tracking.stop_at is not None
+        self._advise(st, body["rep"], est, "parar" if stop else "seguir")
 
     def _on_set(self, msg: dict) -> None:
         body = msg["body"]
         tags = {t["t"]: t for t in body["tags"]}
         st = self._set(body["set"])
-        state = tags["BAR1.set.state"]["v"]
-        if state == "in_set":
+        if tags["BAR1.set.state"]["v"] == "in_set":
             st.start_ts = msg["ts"]
             return
         st.end_ts = msg["ts"]
         st.vloss = tags.get("BAR1.set.vloss")
         self._publish_findings(mod003.check_set(st.vloss, st.pain), st.number)
-        vms = st.valid_vmeans()
-        if st.load is not None and vms:
-            if st.set_type == "aproximacion":
-                self.day_points.append(ProfilePoint(st.load, max(vms), 0.0))
-                if len({p.load for p in self.day_points}) >= 2:
-                    self.profile = repository.profile_from(self.models, self.day_points)
-            else:
-                prev = self._previous_work_set(st.number)
-                rest = (_ts(st.start_ts) - _ts(prev.end_ts)).total_seconds() if prev and st.start_ts and prev.end_ts else 1e4
-                self.fatigue = advance(self.fatigue, self.params, self.profile, SetRecord(st.load, rest, vms))
+        if st.load is not None and self.models is not None and st.reps:
+            # Factor adaptativo: repeticiones hechas frente a las previstas. Solo informa si la serie fue hasta el
+            # final previsto o más allá; si el atleta paró antes, no sabemos cuántas le quedaban.
+            cap = max(self.models.rir.capacity(self.pct(st.load)), 1.0)
+            done = len(st.reps)
+            stopped_early = st.tracking is not None and st.tracking.stop_at is not None and done <= st.tracking.stop_at
+            if not stopped_early:
+                self.capacity_factor = (1 - FACTOR_GAIN) * self.capacity_factor + FACTOR_GAIN * done / cap
         self._recommend_after(st)
 
-    def _previous_work_set(self, n: int) -> SetState | None:
-        prev = [s for k, s in self.sets.items() if k < n and s.end_ts]
-        return prev[-1] if prev else None
-
     # ---------------------------------------------------------------------------------------------- salida
-    def _recommend_after(self, st: SetState) -> None:
-        if st.load is None or st.end_ts is None:
+    def _forecast(self, set_n: int | None) -> None:
+        if self.models is None or self.pending_load is None:
             return
-        slow = any(t["t"] == "BAR1.rep.vmean" and t["v"] < self.profile.mvt for r in st.reps for t in r["tags"])
-        rec = recommend(self.profile, self.params, self.fatigue, st.load, self.goal, pain=bool(st.pain),
-                        last_set_slow=slow, data_invalid=not st.all_valid(),
-                        last_set_vl=st.vloss["v"] if st.vloss and st.set_type == "trabajo" else None,
-                        based_on={"session": self.session_id, "after_set": st.number,
-                                  "models_version": self.models.get("version"),
-                                  "models_validated": self.models.get("validated", False),
-                                  "profile_e1rm_kg": round(self.profile.e1rm(), 1),
-                                  "day_points": len(self.day_points)})
+        p = self.pct(self.pending_load)
+        cap = self.models.rir.capacity(p) * self.capacity_factor
+        stop_rep = max(1, int(cap - self.goal.target_rir - self.models.margin + 0.5))
+        n = set_n or (max(self.sets) + 1 if self.sets else 1)
+        self.emit(topic_for("advice"), envelope("advice", {
+            "session": self.session_id, "set": n, "rep": 0,
+            "tags": [tag_value("GD.BAR1.capacity.forecast", round(cap, 1))],
+            "detail": {"load": self.pending_load, "pct": round(p, 3), "capacity": round(cap, 1),
+                       "suggested_stop_rep": stop_rep, "in_validated_range": self.models.rir.in_validated_range(p),
+                       "capacity_factor": round(self.capacity_factor, 2), "athlete": self.models.athlete}}))
+
+    def _advise(self, st: SetState, rep: int, est: float, action: str) -> None:
+        d = {"rep": rep, "rir_estimate": round(est, 1), "action": action, "target_rir": self.goal.target_rir,
+             "margin": self.models.margin}
+        st.advice.append(d)
+        self.emit(topic_for("advice"), envelope("advice", {
+            "session": self.session_id, "set": st.number, "rep": rep,
+            "tags": [tag_value("GD.BAR1.rir.estimate", round(est, 2)), tag_value("GD.BAR1.advice", action)],
+            "detail": d}))
+
+    def _recommend_after(self, st: SetState) -> None:
+        if st.load is None or st.end_ts is None or self.models is None:
+            return
+        mvt = self.models.rir.mvt
+        slow = any(t["t"] == "BAR1.rep.vmean" and t["v"] < mvt for r in st.reps for t in r["tags"])
+        rec = recommend_load(self.models.rir, self.models.one_rm, st.load, self.goal, self.capacity_factor,
+                             pain=bool(st.pain), last_set_slow=slow, data_invalid=not st.all_valid(),
+                             based_on={"session": self.session_id, "after_set": st.number,
+                                       "athlete": self.models.athlete, "calibrated": self.models.calibrated,
+                                       "capacity_factor": round(self.capacity_factor, 2)})
         d = rec.to_dict()
         d["for_set"] = st.number + 1
         self.last_recommendation = d
         self.emit(topic_for("recommendation"), envelope("recommendation", {
             "session": self.session_id, "set": st.number + 1,
-            "tags": [tag_value("GD.BAR1.recommendation", f"{d['action']} a {d['load']:g} kg, descanso {d['rest_s'] / 60:g} min")],
+            "tags": [tag_value("GD.BAR1.recommendation", f"{d['action']} a {d['load']:g} kg × {d['reps']}")],
             "detail": d}))
 
     def _publish_findings(self, findings: list[mod003.Finding], set_n: int, rep_n: int | None = None) -> None:
@@ -183,18 +233,18 @@ class Session:
                 **a, "tags": [tag_value("GD.BAR1.alert", f"{f.severity}: {f.message}")]}))
 
     def snapshot(self) -> dict:
+        m = self.models
         return {
             "session": self.session_id,
-            "profile": self.profile.to_dict(),
-            "fatigue_carry": round(self.fatigue.carry, 3),
-            "fatigue_rate_factor": round(self.fatigue.rate_factor, 2),
-            "pending": self.pending,
+            "athlete": m.athlete if m else None,
+            "one_rm_kg": m.one_rm if m else None,
+            "mvt": round(m.rir.mvt, 3) if m else None,
+            "capacity_factor": round(self.capacity_factor, 2),
+            "pending_load": self.pending_load,
             "goal": self.goal.__dict__,
-            "sets": [{"number": s.number, "load": s.load, "type": s.set_type, "vmeans": s.valid_vmeans(),
-                      "vloss": s.vloss, "rpe": s.rpe, "pain": s.pain, "decision": s.decision}
-                     for s in self.sets.values()],
+            "sets": [{"number": s.number, "load": s.load, "vmeans": s.valid_vmeans(), "vloss": s.vloss,
+                      "advice": s.advice, "rpe": s.rpe, "pain": s.pain, "decision": s.decision,
+                      "recommendation_before": s.recommendation} for s in self.sets.values()],
             "last_recommendation": self.last_recommendation,
             "alerts": self.alerts[-10:],
-            "models_version": self.models.get("version"),
-            "models_validated": self.models.get("validated", False),
         }

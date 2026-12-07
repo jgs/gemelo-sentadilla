@@ -1,15 +1,17 @@
-"""Simulador del activo por réplica (PLA-06, REQ-0052).
+"""Simulador del activo (PLA-06, REQ-0052).
 
-Reinyecta en el bus una sesión grabada en el lago, con el mismo formato que el conector de visión, a
-velocidad real o acelerada y con marcas temporales nuevas. Las recomendaciones y alertas grabadas no se
-reinyectan: el gemelo las vuelve a calcular.
+Dos modos, ambos con el mismo formato de mensajes que el conector de visión:
 
-Sin sesión grabada, ``--synthetic`` genera una sesión sintética marcada como tal (solo para demostración;
-nunca se usa para calibrar ni validar).
+- ``--athlete A07 --day 2``: reproduce un día real de un atleta del conjunto público (velocidad de cada
+  repetición medida en el estudio, trayectoria generada) con descansos de 10 min, comprimibles con
+  ``--speed``.
+- ``--session ID``: reinyecta una sesión grabada en el lago. Las recomendaciones y alertas grabadas no se
+  reinyectan: el gemelo las vuelve a calcular.
 
+    python -m gemelo.replay --athletes
+    python -m gemelo.replay --athlete A07 --day 2 --speed 20
     python -m gemelo.replay --list
-    python -m gemelo.replay --session S20261209T181500Z --speed 10
-    python -m gemelo.replay --synthetic --speed 5
+    python -m gemelo.replay --session A07-D2-20261207T160000Z --speed 10
 """
 
 from __future__ import annotations
@@ -23,13 +25,16 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
+from gemelo import dataset
+from gemelo.dataset import AthleteDay
 from gemelo.ingest import lake_dir
 from gemelo.sim import squat_set
 from gemelo.tags import envelope, iso, tag_value, topic_for
 from gemelo.vision.pipeline import EdgePipeline
 
 log = logging.getLogger("replay")
-REPLAYED_TYPES = {"rep", "set", "input", "position", "heartbeat"}
+SOURCE = "Jukic et al. (2024), doi 10.14814/phy2.15955"
+REPLAYED_TYPES = {"rep", "set", "input", "position", "heartbeat", "truth"}
 
 
 def _ts(s: str) -> datetime:
@@ -59,36 +64,36 @@ def list_sessions(root: Path | None = None) -> dict[str, int]:
     return counts
 
 
-def synthetic_session(start: datetime | None = None) -> list[tuple[str, dict]]:
-    """Sesión sintética: 3 series de aproximación y 4 de trabajo a 100 kg con descansos de 2 y 4 min."""
+def dataset_session(day: AthleteDay, rest_s: float = 600.0, start: datetime | None = None,
+                    rom: float = 0.55, fps: float = 60.0, publish_truth: bool = True) -> list[tuple[str, dict]]:
+    """Sesión del simulador a partir de un día real de un atleta del conjunto público.
+
+    Las velocidades medias de cada repetición son las medidas con el transductor (GymAware) en el estudio; la
+    trayectoria de la barra que las produce es sintética (perfil sinusoidal, ``gemelo.sim``) y pasa por el
+    mismo conector edge que usaría la cámara. El gemelo recibe la carga y las repeticiones, nunca el RIR real:
+    este se publica aparte, al cerrar cada serie, en ``gd/est1/truth`` para la interfaz y la verificación.
+    """
     start = start or datetime.now(timezone.utc)
     msgs: list[tuple[str, dict]] = []
-    pipe = EdgePipeline(lambda t, m: msgs.append((t, m)), session="SYNTH-" + start.strftime("%Y%m%dT%H%M%SZ"),
-                        clock_origin=start, heartbeat_period_s=5.0)
-    plan = [  # (carga, tipo, velocidades, descanso después en s)
-        (60, "aproximacion", [1.00, 0.98, 0.97], 120),
-        (80, "aproximacion", [0.80, 0.79], 150),
-        (95, "aproximacion", [0.66], 180),
-        (100, "trabajo", [0.62, 0.60, 0.57, 0.55, 0.52], 120),
-        (100, "trabajo", [0.57, 0.55, 0.52, 0.49, 0.45], 240),
-        (100, "trabajo", [0.58, 0.56, 0.53, 0.50, 0.47], 120),
-        (100, "trabajo", [0.53, 0.50, 0.46, 0.42, 0.37], 0),
-    ]
+    sid = f"{day.athlete}-D{day.day}-" + start.strftime("%Y%m%dT%H%M%SZ")
+    pipe = EdgePipeline(lambda t, m: msgs.append((t, m)), session=sid, clock_origin=start, heartbeat_period_s=5.0)
+    meta = {"session": sid, "source": SOURCE, "athlete": day.athlete, "day": day.day}
     t = 0.0
-    for i, (load, kind, vms, rest) in enumerate(plan, 1):
+    pipe.ts(t)
+    for i, s in enumerate(day.sets, 1):
         msgs.append((topic_for("input"), envelope("input", {
-            "session": pipe.session, "set": None, "set_type": kind, "goal_reps": 5, "synthetic": True,
-            "tags": [tag_value("BAR1.set.load", float(load))]}, ts=pipe.ts(t))))
-        samples = squat_set(vms, t0=t, seed=i, fps=30)
-        for s in samples:
-            pipe.on_sample(s)
-        t = samples[-1].t
-        t = _stand(pipe, t, 11.0)  # el atleta de pie: la cámara sigue enviando fotogramas y la serie se cierra
-        msgs.append((topic_for("input"), envelope("input", {
-            "session": pipe.session, "set": i, "synthetic": True,
-            "tags": [tag_value("ATL1.set.rpe", 7 + (i > 5)), tag_value("ATL1.set.decision", "seguir")]},
-            ts=pipe.ts(t))))
-        t = _stand(pipe, t, max(rest - 11.0, 0))
+            **meta, "set": None, "tags": [tag_value("BAR1.set.load", float(s.load))]}, ts=pipe.ts(t))))
+        t = _stand(pipe, t, 5.0, fps)
+        samples = squat_set([r.mv for r in s.reps], rom=rom, t0=t, seed=i, fps=fps, exact=True)
+        for smp in samples:
+            pipe.on_sample(smp)
+        t = _stand(pipe, samples[-1].t, 11.0, fps)  # el atleta de pie: la serie se cierra tras 10 s sin repeticiones
+        if publish_truth:
+            msgs.append((topic_for("truth"), envelope("truth", {
+                **meta, "set": i, "pct_1rm": round(s.pct, 3), "n_reps": s.n_reps,
+                "mv": [round(r.mv, 3) for r in s.reps], "rir": [r.rir for r in s.reps]}, ts=pipe.ts(t))))
+        if i < len(day.sets):
+            t = _stand(pipe, t, max(rest_s - 16.0, 0.0), fps)
     return msgs
 
 
@@ -121,7 +126,10 @@ def retimed(msgs: list[tuple[str, dict]], speed: float) -> Iterator[tuple[float,
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--session")
-    ap.add_argument("--synthetic", action="store_true")
+    ap.add_argument("--athlete", help="ID del atleta del conjunto público (p. ej. A07)")
+    ap.add_argument("--day", type=int, default=2, help="día del estudio (1 = calibración, 2 = validación)")
+    ap.add_argument("--rest", type=float, default=600.0, help="descanso entre series en s (estudio: 600)")
+    ap.add_argument("--athletes", action="store_true", help="lista los atletas del conjunto")
     ap.add_argument("--speed", type=float, default=1.0)
     ap.add_argument("--list", action="store_true")
     ap.add_argument("--no-position", action="store_true", help="no reinyectar la posición a 10 Hz")
@@ -132,12 +140,20 @@ def main() -> None:
         for s, n in list_sessions().items():
             print(f"{s}\t{n} repeticiones")
         return
-    if args.synthetic:
-        msgs = synthetic_session()
+    if args.athletes:
+        for a, days in dataset.by_athlete(dataset.load()).items():
+            d = next(iter(days.values()))
+            print(f"{a}\t1RM {d.one_rm:g} kg\tdías {sorted(days)}")
+        return
+    if args.athlete:
+        days = dataset.by_athlete(dataset.load())
+        if args.athlete not in days or args.day not in days[args.athlete]:
+            ap.error(f"no hay datos de {args.athlete} día {args.day}")
+        msgs = dataset_session(days[args.athlete][args.day], rest_s=args.rest)
     elif args.session:
         msgs = recorded(args.session)
     else:
-        ap.error("indica --session, --synthetic o --list")
+        ap.error("indica --athlete, --session, --athletes o --list")
     if args.no_position:
         msgs = [x for x in msgs if x[1]["type"] != "position"]
     log.info("Reproduciendo %d mensajes a x%g", len(msgs), args.speed)

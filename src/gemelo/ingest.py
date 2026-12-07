@@ -58,7 +58,7 @@ def rows_for(msg: dict[str, Any]) -> tuple[list[tuple], tuple | None]:
         tag_rows.append((ts, body.get("session"), body.get("set"), body.get("rep"), t["t"], num, txt,
                          t.get("q", 0), t.get("k", 0), msg.get("type")))
     event = None
-    if msg.get("type") in {"set", "input", "recommendation", "alert"}:
+    if msg.get("type") in {"set", "input", "recommendation", "alert", "truth"}:
         event = (ts, body.get("session"), body.get("set"), msg.get("type"), json.dumps(body, ensure_ascii=False))
     return tag_rows, event
 
