@@ -64,7 +64,7 @@
   </section>
 
   <section class="card">
-    <h2>Recomendación para la siguiente serie</h2>
+    <h2>Propuesta de carga</h2>
     <div id="rec"><p class="muted">Aún no hay recomendación. Termina una serie con la carga fijada.</p></div>
   </section>
 
@@ -125,9 +125,10 @@ function draw() {
 function showRec(d) {
   if (!d) return;
   $('rec').innerHTML = `<div class="rec-action ${d.action}">${d.action[0].toUpperCase() + d.action.slice(1)}: ${fmt(d.load, 1)} kg × ${d.reps}</div>
-    <p class="muted">Para la serie ${d.for_set} · reserva esperada ${fmt(d.expected_rir, 1)} repeticiones</p>
+    <p class="muted">Para la próxima serie de ${d.reps} repeticiones dejando ${fmt(2, 0)} en reserva · reserva esperada ${fmt(d.expected_rir, 1)}</p>
     <ul>${d.reasons.map(r => `<li>${r}</li>`).join('')}</ul>
-    ${d.blocked_increase.length ? `<p class="muted">No se sube carga porque ${d.blocked_increase.join('; ')}.</p>` : ''}`;
+    ${d.blocked_increase.length ? `<p class="muted">No se sube carga porque ${d.blocked_increase.join('; ')}.</p>` : ''}
+    <p class="muted">En el estudio las cargas eran fijas (90 → 80 → 70 %), así que esta propuesta no se ha podido validar con datos reales: es orientativa.</p>`;
 }
 function showForecast(d) {
   $('cur-load').textContent = fmt(d.load, 1);
@@ -149,6 +150,7 @@ function onMsg({topic, msg}) {
     $('who').textContent = msg.athlete ? `· ${msg.athlete} · 1RM ${fmt(msg.one_rm_kg, 0)} kg` : '· sin modelos calibrados';
     if (msg.athlete) $('in-ath').value = msg.athlete;
     showRec(msg.last_recommendation);
+    if (msg.last_forecast) showForecast(msg.last_forecast);
     for (const s of msg.sets || []) { reps[s.number] = s.vmeans.map(v => ({v})); advice[s.number] = Object.fromEntries(s.advice.map(a => [a.rep, a])); curSet = s.number; $('cur-load').textContent = fmt(s.load, 1); $('set-n').textContent = '#' + s.number; }
     Object.assign(truth, msg.truth || {});
     (msg.alerts || []).forEach(addAlert); draw(); return;

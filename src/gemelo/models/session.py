@@ -79,6 +79,7 @@ class Session:
         self.pending_load: float | None = None
         self.capacity_factor = 1.0
         self.last_recommendation: dict | None = None
+        self.last_forecast: dict | None = None
         self.alerts: list[dict] = []
 
     # ---------------------------------------------------------------------------------------------- entrada
@@ -109,6 +110,7 @@ class Session:
         self.pending_load = None
         self.capacity_factor = 1.0
         self.last_recommendation = None
+        self.last_forecast = None
         self.alerts.clear()
 
     def _set(self, n: int) -> SetState:
@@ -191,6 +193,8 @@ class Session:
         cap = self.models.rir.capacity(p) * self.capacity_factor
         stop_rep = max(1, int(cap - self.goal.target_rir + 0.5))  # el margen solo compensa el retraso del consejo en vivo
         n = set_n or (max(self.sets) + 1 if self.sets else 1)
+        self.last_forecast = {"set": n, "load": self.pending_load, "pct": round(p, 3), "capacity": round(cap, 1),
+                              "suggested_stop_rep": stop_rep, "in_validated_range": self.models.rir.in_validated_range(p)}
         self.emit(topic_for("advice"), envelope("advice", {
             "session": self.session_id, "set": n, "rep": 0,
             "tags": [tag_value("GD.BAR1.capacity.forecast", round(cap, 1))],
@@ -246,5 +250,6 @@ class Session:
                       "advice": s.advice, "rpe": s.rpe, "pain": s.pain, "decision": s.decision,
                       "recommendation_before": s.recommendation} for s in self.sets.values()],
             "last_recommendation": self.last_recommendation,
+            "last_forecast": self.last_forecast,
             "alerts": self.alerts[-10:],
         }
