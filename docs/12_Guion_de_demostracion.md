@@ -108,4 +108,4 @@ usa si la demostración en vivo falla: la rúbrica puntúa la demostración en d
 | ¿Por qué MQTT? | Publicación-suscripción ligera, fácil de grabar y reinyectar, estándar en IoT. |
 | ¿Cuánto cuesta? | Cero: código abierto y un ordenador. |
 
-Diapositivas de la exposición: https://claude.ai/artifact/TGVUDyT6D6jfeeDd5Lee2A (privadas del autor; se exportan a PowerPoint o PDF).
+Diapositivas de la exposición: se entregan aparte en PowerPoint o PDF.
