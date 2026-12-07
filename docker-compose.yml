@@ -4,7 +4,6 @@ name: gemelo-sentadilla
 
 x-python: &python
   build: .
-  image: gemelo-sentadilla:0.2
   restart: unless-stopped
   env_file: [{path: .env, required: false}]
   environment:
