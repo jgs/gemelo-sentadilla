@@ -109,3 +109,11 @@ def test_recommender_backs_off_when_goal_is_too_hard(day1):
     rir = calibrate.calibrate(day1).rir
     rec = recommend_load(rir, 150.0, last_load=135.0, goal=Goal(reps=6, target_rir=2))
     assert rec.action == "bajar"
+
+
+def test_recommender_never_proposes_a_load_outside_the_validated_range(day1):
+    rir = calibrate.calibrate(day1).rir  # calibrado entre el 70 % y el 90 % de 1RM
+    rec = recommend_load(rir, 150.0, last_load=145.0, goal=Goal(reps=1, target_rir=0))
+    assert rir.in_validated_range(rec.load / 150.0)
+    low = recommend_load(rir, 150.0, last_load=90.0, goal=Goal(reps=5))  # 60 % de 1RM: fuera del rango
+    assert rir.in_validated_range(low.load / 150.0) or low.blocked_increase
