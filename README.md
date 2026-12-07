@@ -1,41 +1,52 @@
 # Gemelo digital del sistema atleta–barra en sentadilla
 
-Gemelo digital que observa cada serie de sentadilla, actualiza un modelo individual de rendimiento y fatiga y
-recomienda la carga y el descanso de la serie siguiente. La decisión final es siempre del atleta o del
-entrenador (lazo de retorno por recomendación).
+Gemelo digital que sigue cada repetición de una serie de sentadilla, estima cuántas repeticiones quedan en
+reserva (RIR), aconseja **parar** al llegar al objetivo y recomienda la carga de la serie siguiente. La decisión
+final es siempre del atleta o del entrenador (lazo de retorno por recomendación).
 
-- **Activo:** atleta, barra y discos durante las series de trabajo de sentadilla *low bar*.
-- **Nivel de madurez objetivo:** 4, prescriptivo (gemelo digital en sentido estricto, no sombra).
-- **Coste de hardware:** cero. Se usa un móvil como cámara IP y el portátil como nodo *edge*.
+- **Activo:** las 46 personas entrenadas del estudio público de Jukic et al. (2024), con series hasta el fallo
+  al 90, 80 y 70 % de 1RM en dos días. Un simulador las reproduce repetición a repetición por el mismo camino
+  de datos que usaría un sensor en la sala. El conector de cámara queda como fase 2.
+- **Validación independiente:** cada atleta se calibra con su día 1 y se evalúa con su día 2. Las decisiones
+  de diseño se toman con la mitad de los atletas y las cifras se dan con la otra mitad
+  (`docs/07_Validacion.md`).
+- **Resultado:** el consejo de parar llega con 1–3 repeticiones reales en reserva en el 64 % de las series,
+  frente al 38 % de la regla habitual del 20 % de pérdida de velocidad.
+- **Nivel de madurez objetivo:** 4, prescriptivo. **Coste:** cero.
 - **Asignatura:** Gemelos Digitales, Universidad Intercontinental de la Empresa.
+
+## Arranque rápido
+
+1. Descarga `Dataset.xlsx` de <https://osf.io/5ejcp/> y cópialo en `data/publico/`.
+2. Ejecuta:
+
+```bash
+docker compose up -d                                            # bus, base de datos, ingesta, modelos y Grafana
+docker compose run --rm replay --athlete A08 --day 2 --speed 20  # un atleta real, día no visto por el modelo
+docker compose run --rm calibrate                               # opcional: recalibrar y revalidar los 46 atletas
+```
+
+Panel de decisión: <http://localhost:8000>. Históricos en Grafana: <http://localhost:3000>. API: <http://localhost:8000/docs>.
+
+Procedimiento completo: `docs/00_Reproducir_el_gemelo.md`. Operación, copias y restauración:
+`docs/08_Despliegue_y_operacion.md`.
 
 ## Estructura del repositorio
 
 | Ruta | Contenido |
 | --- | --- |
-| `docs/` | Entregables del capítulo 7 de la guía (CONOPS, requisitos, diseño, interfaces, maqueta, fichas de modelo, verificación, sostenimiento) |
+| `docs/` | Entregables del capítulo 7 de la guía (CONOPS, requisitos, interfaces, fichas de modelo, validación, operación) |
 | `config/` | Catálogo de tags y estructura de la maqueta digital (fuente única de identificadores) |
-| `src/gemelo/vision/` | Conector *edge*: visión en vivo con OpenCV, detección de repeticiones y publicación MQTT con V/Q/K |
+| `src/gemelo/dataset.py` | Adaptador del conjunto público, con comprobación SHA-256 |
+| `src/gemelo/replay.py`, `sim.py` | Simulador del activo: atletas del conjunto público o sesiones grabadas |
+| `src/gemelo/vision/` | Conector *edge*: detección de repeticiones y publicación MQTT con V/Q/K (y cámara, fase 2) |
 | `src/gemelo/ingest.py` | Suscriptor MQTT que guarda todo en el lago de datos bruto y en TimescaleDB |
+| `src/gemelo/calibrate.py` | Calibración (día 1) y validación (día 2) de los modelos; genera el informe |
 | `src/gemelo/models/` | Servicio FastAPI con MOD-001, MOD-002, MOD-003, el recomendador y el panel de decisión |
-| `src/gemelo/replay.py` | Simulador del activo: reinyecta sesiones grabadas por el mismo camino MQTT |
+| `data/models/` | Instancias calibradas por atleta y resultados de validación (versionados) |
 | `scripts/` | Copia de seguridad y restauración |
 | `infra/` | Configuración de Mosquitto, TimescaleDB y Grafana |
-| `tests/` | Pruebas automáticas (se ejecutan en GitHub Actions) |
-
-## Arranque rápido
-
-```bash
-cp .env.example .env          # ajustar la URL de la cámara del móvil
-docker compose up -d          # levanta bus, base de datos, ingesta, modelos y panel
-docker compose run --rm replay --synthetic --speed 10   # sesión simulada (demo sin cámara)
-```
-
-Panel de decisión: <http://localhost:8000>. Históricos en Grafana: <http://localhost:3000>. API: <http://localhost:8000/docs>.
-
-Antes de la primera sesión real, lee `docs/00_Protocolo_de_sesion.md`.
-
-Procedimientos completos de arranque, parada, copia de seguridad y restauración: `docs/08_Despliegue_y_operacion.md`.
+| `tests/` | Pruebas automáticas con datos sintéticos (no necesitan el conjunto público) |
 
 ## Pruebas
 
@@ -43,3 +54,9 @@ Procedimientos completos de arranque, parada, copia de seguridad y restauración
 pip install -e ".[dev]"
 pytest
 ```
+
+## Fuente de datos
+
+Jukic, I., Prnjak, K., Helms, E. R., y McGuigan, M. R. (2024). Modeling the repetitions-in-reserve-velocity
+relationship: a valid method for resistance training monitoring and prescription, and fatigue management.
+*Physiological Reports*, 12(5), e15955. https://doi.org/10.14814/phy2.15955. El fichero no se redistribuye.

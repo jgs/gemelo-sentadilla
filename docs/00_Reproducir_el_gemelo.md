@@ -1,0 +1,65 @@
+# Reproducir el gemelo en otro ordenador
+
+Documento GD-SQ-REP · versión 0.2 · 7 de diciembre de 2026
+
+Este procedimiento sustituye al protocolo de grabación de la versión 0.1: el gemelo ya no necesita grabar a
+nadie. Cualquier persona puede levantarlo, calibrarlo y verlo funcionar con atletas reales del conjunto público
+en unos 15 minutos.
+
+## 1. Requisitos
+
+- Docker Desktop (Windows o macOS) o Docker Engine con Compose (Linux), 8 GB de RAM y 10 GB libres.
+- Navegador web. No hace falta Python salvo para ejecutar las pruebas.
+
+## 2. Datos
+
+1. Descarga `Dataset.xlsx` de <https://osf.io/5ejcp/> (Jukic et al., 2024).
+2. Cópialo en `data/publico/Dataset.xlsx`.
+
+El sistema comprueba su SHA-256 al cargarlo; si el fichero no es el publicado, se niega a usarlo. Sin el fichero
+el servicio arranca igual con los modelos ya calibrados del repositorio, pero no se puede simular ni recalibrar.
+
+## 3. Arranque
+
+```bash
+docker compose up -d                        # bus, base de datos, ingesta, modelos y Grafana
+docker compose ps                           # todo "healthy" o "running"
+```
+
+Panel de decisión: <http://localhost:8000> · Grafana: <http://localhost:3000> · API: <http://localhost:8000/docs>
+
+## 4. Calibración y validación (opcional: los resultados ya están en el repositorio)
+
+```bash
+docker compose run --rm calibrate
+```
+
+Calibra los 46 atletas con su día 1, los valida con su día 2 y escribe `data/models/athletes/*.json`,
+`data/models/validation.json` y el informe `data/models/07_Validacion.md` (desde Python, en `docs/`). Tarda
+unos segundos. Debe dar exactamente las mismas cifras que `docs/07_Validacion.md`: el proceso es determinista.
+
+## 5. Demostración
+
+1. En el panel, elige un atleta (por ejemplo, A08).
+2. Lanza el simulador con ese atleta y su día 2, que el gemelo no ha visto:
+
+   ```bash
+   docker compose run --rm replay --athlete A08 --day 2 --speed 20
+   ```
+
+   `--speed 20` comprime los 10 minutos de descanso del estudio en 30 s. A velocidad real, `--speed 1`.
+3. Antes de cada serie aparece la previsión («se esperan unas 9 repeticiones: para hacia la 6»). Durante la
+   serie, cada barra muestra la velocidad y el RIR estimado, y el indicador pasa de SEGUIR a PARAR. Al acabar la
+   serie aparece debajo de cada barra el RIR real del estudio y una frase que compara el consejo con la realidad.
+4. Tras cada serie aparece la recomendación de carga para la siguiente, con sus razones.
+
+Lista de atletas y su 1RM: `docker compose run --rm replay --athletes`.
+
+## 6. Comprobaciones rápidas
+
+| Qué | Cómo | Esperado |
+| --- | --- | --- |
+| Flujo de datos | Grafana, panel «Velocidad media por repetición» | Un punto por repetición |
+| Calidad | `GET /state` o Grafana | Q = 0 y K = 0 en todas las repeticiones simuladas |
+| Modelo del atleta | `GET /models` | Parámetros de MOD-001, MOD-002 y su rango validado |
+| ¿Qué pasa si…? | `POST /simulate` con `{"load": 120, "reps": 5}` | Repeticiones previstas y dónde parar |
