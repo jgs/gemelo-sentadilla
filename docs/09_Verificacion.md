@@ -31,7 +31,7 @@ Estado: **Cumple**, **Parcial** (cumple con reservas explicadas), **No cumple**,
 | REQ-0020 | I, D | `ingest.py` escribe en el lago antes que en la base; `data/raw/*.jsonl` tras cada simulación | Cumple |
 | REQ-0021 | D | Tags y eventos de la simulación de A08 en TimescaleDB en el momento (`08_Despliegue_y_operacion.md`, apartado 7) | Cumple |
 | REQ-0022 | A | Dimensionado en `08_Despliegue_y_operacion.md`, apartado 1; sin borrado programado | Cumple |
-| REQ-0023 | D | Cola en memoria y reintento en `Store.flush`; falta demostrarlo parando la base durante una simulación | Pendiente |
+| REQ-0023 | D | 2026-12-07: con TimescaleDB parada se simuló A20 (día 2); la ingesta siguió escribiendo en el lago, reintentó la conexión y al volver la base volcó las 27 de 27 repeticiones | Cumple |
 | REQ-0024 | I | Los contenedores usan el reloj del anfitrión, sincronizado por el sistema operativo. No se mide la deriva | Parcial |
 | REQ-0030 | A | Error medio de la velocidad de la primera repetición del día 2: 0,038 m/s (requisito ≤ 0,05) | Cumple |
 | REQ-0032 | A | Error medio de RIR con RIR real ≤ 4: 1,21 repeticiones (requisito ≤ 2) | Cumple |
@@ -60,11 +60,12 @@ Estado: **Cumple**, **Parcial** (cumple con reservas explicadas), **No cumple**,
 | REQ-0052 | D | `replay --athlete A08 --day 2` y `replay --session` | Cumple |
 | REQ-0053 | I | Registros de cada contenedor con rotación (`docker compose logs`); no hay un log centralizado propio | Parcial |
 | REQ-0054 | D | Prueba de copia y restauración del 7-12-2026 (`08_Despliegue_y_operacion.md`, apartado 5) | Cumple |
-| REQ-0055 | I | `.github/workflows/ci.yml`; falta su primera ejecución en GitHub | Pendiente |
+| REQ-0055 | I, D | `.github/workflows/ci.yml`: pruebas y construcción de Compose en cada cambio; primera ejecución en GitHub el 2026-12-07, correcta | Cumple |
 | REQ-0056 | — | Fuera del alcance de esta entrega | No implementado |
 
-**Resumen:** de los 41 requisitos en vigor (45 menos 2 retirados y 2 de fase 2), 32 cumplen, 4 parcialmente, 1 no
-cumple, 2 están pendientes y 2 deseables no están implementados (REQ-0048 y REQ-0056). Los dos imprescindibles pendientes (REQ-0023 y REQ-0055) se cierran con una prueba cada uno.
+**Resumen:** de los 41 requisitos en vigor (45 menos 2 retirados y 2 de fase 2), 34 cumplen, 4 parcialmente, 1 no
+cumple (REQ-0037, deseable) y 2 deseables no están implementados (REQ-0048 y REQ-0056). Ningún imprescindible
+queda sin cumplir; los parciales tienen la reserva explicada en su fila.
 
 ## 3. Validación (¿es el gemelo que hacía falta?)
 
@@ -85,4 +86,6 @@ La validación responde a si el gemelo sirve para su usuario (guía, cap. 5), no
 | 2026-12-07 | `pytest` | 31 pruebas superadas |
 | 2026-12-07 | Calibración y validación completas | Ver `07_Validacion.md` |
 | 2026-12-07 | Cadena completa con los 92 días | 2.601 de 2.601 repeticiones, todas con Q = 0 y K = 0 |
+| 2026-12-07 | Caída de TimescaleDB durante una simulación (REQ-0023) | Sin pérdida: 27 de 27 repeticiones en la base tras recuperarla |
+| 2026-12-07 | GitHub Actions, primera ejecución | Pruebas y construcción correctas |
 | 2026-12-07 | Despliegue en el PC de Anxo (Windows, Docker Desktop) y simulación de A08 | Correcto, tras corregir la construcción en paralelo de las imágenes |
