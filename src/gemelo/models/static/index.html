@@ -232,7 +232,7 @@ function loadPlates(load) {
   for (const d of inventory) { let n = Math.floor(d.units / 2); while (n-- > 0 && side >= d.kg - 1e-6) { plates.push(d); side -= d.kg; } }
   missing = side;
   $('plates').textContent = plates.length ? 'por lado: ' + plates.map(d => fmt(d.kg, d.kg % 1 ? 2 : 0)).join(' + ') + ' kg' : 'barra sola';
-  $('plates-note').textContent = missing > 0.01 ? `${fmt(load, 1)} kg no se puede formar exacto con los discos de la maqueta: faltan ${fmt(2 * missing, 2)} kg (la vista muestra lo más cercano por debajo).` : 'Discos según la carga fijada y el inventario de la maqueta (config/maqueta.json). La altura sigue la posición medida de la barra.';
+  $('plates-note').textContent = 2 * missing >= 2.5 ? `Con el inventario de discos de la maqueta faltan ${fmt(2 * missing, 2)} kg para llegar a ${fmt(load, 1)} kg.` : (missing > 0.01 ? `${fmt(load, 1)} kg se carga como ${fmt(load - 2 * missing, 2)} kg con discos de la maqueta. ` : '') + 'La altura sigue la posición medida de la barra.';
 }
 async function loadMaqueta() {
   const m = await (await fetch('/maqueta')).json(), out = [];

@@ -87,7 +87,9 @@ def recommend_load(model: RirModel, one_rm: float, last_load: float, goal: Goal,
     # La carga más alta que deja al menos el RIR objetivo; si ninguna, la que más reserva deja.
     ok = [o for o in allowed if o.expected_rir >= goal.target_rir]
     best = max(ok, key=lambda o: o.load) if ok else max(allowed, key=lambda o: o.expected_rir)
-    action = "subir" if best.load > last_load else "bajar" if best.load < last_load else "mantener"
+    # Menos de un paso de diferencia es redondeo a los discos (las cargas del estudio no van de 2,5 en 2,5), no un cambio.
+    diff = best.load - last_load
+    action = "mantener" if abs(diff) < STEP_KG - 1e-9 else "subir" if diff > 0 else "bajar"
     reasons = [
         f"Con {_n(best.load)} kg ({_n(100 * best.pct, 0)} % de 1RM) se esperan unas {_n(best.expected_capacity)} "
         f"repeticiones hasta el fallo: {goal.reps} repeticiones dejarían unas {_n(best.expected_rir)} en reserva.",
