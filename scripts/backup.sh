@@ -7,5 +7,5 @@ dest="data/backups/$stamp"
 mkdir -p "$dest"
 docker compose exec -T timescaledb pg_dump -U gemelo -d gemelo -Fc > "$dest/gemelo.dump"
 tar -czf "$dest/lago_y_modelos.tgz" data/raw data/models 2>/dev/null || tar -czf "$dest/lago_y_modelos.tgz" data/raw
-sha256sum "$dest"/* > "$dest/SHA256SUMS"
+(cd "$dest" && sha256sum gemelo.dump lago_y_modelos.tgz > SHA256SUMS)
 echo "Copia en $dest"
