@@ -12,6 +12,7 @@ Dos modos, ambos con el mismo formato de mensajes que el conector de visión:
     python -m gemelo.replay --athlete A07 --day 2 --speed 20
     python -m gemelo.replay --list
     python -m gemelo.replay --session A07-D2-20261207T160000Z --speed 10
+    python -m gemelo.replay --athlete A08 --day 2 --speed 20 --fallo 2:3   # tapa la cámara en la rep. 3 de la serie 2
 """
 
 from __future__ import annotations
@@ -65,13 +66,17 @@ def list_sessions(root: Path | None = None) -> dict[str, int]:
 
 
 def dataset_session(day: AthleteDay, rest_s: float = 600.0, start: datetime | None = None,
-                    rom: float = 0.55, fps: float = 60.0, publish_truth: bool = True) -> list[tuple[str, dict]]:
+                    rom: float = 0.55, fps: float = 60.0, publish_truth: bool = True,
+                    faults: dict[int, tuple[int, ...]] | None = None) -> list[tuple[str, dict]]:
     """Sesión del simulador a partir de un día real de un atleta del conjunto público.
 
     Las velocidades medias de cada repetición son las medidas con el transductor (GymAware) en el estudio; la
     trayectoria de la barra que las produce es sintética (perfil sinusoidal, ``gemelo.sim``) y pasa por el
     mismo conector edge que usaría la cámara. El gemelo recibe la carga y las repeticiones, nunca el RIR real:
     este se publica aparte, al cerrar cada serie, en ``gd/est1/truth`` para la interfaz y la verificación.
+
+    ``faults`` ({serie: (repeticiones,)}) provoca el modo de fallo «marcador perdido» en esas repeticiones: el
+    conector las publica con K = 20, MOD-003 las señala (DATO_NO_VALIDO) y MOD-002 no las usa para estimar.
     """
     start = start or datetime.now(timezone.utc)
     msgs: list[tuple[str, dict]] = []
@@ -84,7 +89,8 @@ def dataset_session(day: AthleteDay, rest_s: float = 600.0, start: datetime | No
         msgs.append((topic_for("input"), envelope("input", {
             **meta, "set": None, "tags": [tag_value("BAR1.set.load", float(s.load))]}, ts=pipe.ts(t))))
         t = _stand(pipe, t, 5.0, fps)
-        samples = squat_set([r.mv for r in s.reps], rom=rom, t0=t, seed=i, fps=fps, exact=True)
+        samples = squat_set([r.mv for r in s.reps], rom=rom, t0=t, seed=i, fps=fps, exact=True,
+                            occlude=tuple((faults or {}).get(i, ())))
         for smp in samples:
             pipe.on_sample(smp)
         t = _stand(pipe, samples[-1].t, 11.0, fps)  # el atleta de pie: la serie se cierra tras 10 s sin repeticiones
@@ -95,6 +101,17 @@ def dataset_session(day: AthleteDay, rest_s: float = 600.0, start: datetime | No
         if i < len(day.sets):
             t = _stand(pipe, t, max(rest_s - 16.0, 0.0), fps)
     return msgs
+
+
+def parse_faults(spec: str | None) -> dict[int, tuple[int, ...]]:
+    """``"2:3"`` o ``"2:3,2:4,3:1"`` → {2: (3, 4), 3: (1,)} (serie:repetición, desde 1)."""
+    out: dict[int, list[int]] = {}
+    for part in filter(None, (spec or "").replace(" ", "").split(",")):
+        s, _, r = part.partition(":")
+        if not (s.isdigit() and r.isdigit()) or int(s) < 1 or int(r) < 1:
+            raise ValueError(f"Fallo mal escrito: {part!r} (formato SERIE:REPETICIÓN, p. ej. 2:3)")
+        out.setdefault(int(s), []).append(int(r))
+    return {k: tuple(v) for k, v in out.items()}
 
 
 def _stand(pipe: EdgePipeline, t: float, seconds: float, fps: float = 30.0) -> float:
@@ -133,6 +150,8 @@ def main() -> None:
     ap.add_argument("--speed", type=float, default=1.0)
     ap.add_argument("--list", action="store_true")
     ap.add_argument("--no-position", action="store_true", help="no reinyectar la posición a 10 Hz")
+    ap.add_argument("--fallo", metavar="SERIE:REP[,...]",
+                    help="anomalía provocada: tapa el marcador en esas repeticiones (modo de fallo K = 20)")
     args = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
 
@@ -149,7 +168,11 @@ def main() -> None:
         days = dataset.by_athlete(dataset.load())
         if args.athlete not in days or args.day not in days[args.athlete]:
             ap.error(f"no hay datos de {args.athlete} día {args.day}")
-        msgs = dataset_session(days[args.athlete][args.day], rest_s=args.rest)
+        try:
+            faults = parse_faults(args.fallo)
+        except ValueError as e:
+            ap.error(str(e))
+        msgs = dataset_session(days[args.athlete][args.day], rest_s=args.rest, faults=faults)
     elif args.session:
         msgs = recorded(args.session)
     else:

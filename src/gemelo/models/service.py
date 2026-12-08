@@ -255,6 +255,8 @@ class DemoBody(BaseModel):
     athlete: str = Field(pattern="^A[0-9]{2}$")
     day: int = Field(2, ge=1, le=2)
     speed: float = Field(20, ge=1, le=200)
+    fallo: str | None = Field(None, pattern=r"^\d+:\d+(,\d+:\d+)*$",
+                              description="Anomalía provocada: SERIE:REP con el marcador tapado (p. ej. 2:3)")
 
 
 _demo = {"running": False}
@@ -264,11 +266,11 @@ def _run_demo(b: DemoBody) -> None:
     import time
 
     from gemelo import dataset
-    from gemelo.replay import dataset_session, retimed
+    from gemelo.replay import dataset_session, parse_faults, retimed
 
     try:
         days = dataset.by_athlete(dataset.load())
-        msgs = dataset_session(days[b.athlete][b.day], rest_s=600)
+        msgs = dataset_session(days[b.athlete][b.day], rest_s=600, faults=parse_faults(b.fallo))
         start = time.monotonic()
         for wait, topic, m in retimed(msgs, b.speed):
             delay = wait - (time.monotonic() - start)
@@ -296,7 +298,7 @@ def demo(b: DemoBody) -> dict:
         raise HTTPException(409, "Falta data/publico/Dataset.xlsx (ver data/publico/LEEME.md)")
     _demo["running"] = True
     threading.Thread(target=_run_demo, args=(b,), daemon=True).start()
-    return {"ok": True, "athlete": b.athlete, "day": b.day, "speed": b.speed}
+    return {"ok": True, "athlete": b.athlete, "day": b.day, "speed": b.speed, "fallo": b.fallo}
 
 
 @app.get("/events")

@@ -164,7 +164,7 @@ class Session:
         v = tags.get("BAR1.rep.vmean")
         if st.tracking is None or not v or v["q"] != 0 or v["k"] != K_OK:
             return  # sin carga conocida o dato no fiable: no se estima (MOD-003 ya lo ha señalado)
-        est = st.tracking.add(v["v"])
+        est = st.tracking.add(v["v"], rep=body["rep"])
         stop = st.tracking.stop_at is not None
         self._advise(st, body["rep"], est, "parar" if stop else "seguir")
 
