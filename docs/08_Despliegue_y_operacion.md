@@ -92,6 +92,11 @@ copia y lanzar `docker compose up -d` (el procedimiento completo está en `docs/
 | 2026-12-07 | Pila con usuarios en el bus: simulador A03 (contenedor `replay`) y A08 (botón Simular) | Anónimo rechazado; ingesta como observador escribe las 29 repeticiones; deriva p95 12,9 ms |
 | 2026-12-07 | Parada y arranque de TimescaleDB | Incidencias «db caído» (16:37:59 UTC) y «db recuperado» (16:38:09 UTC) |
 | 2026-12-07 | Simulador con A08, día 2, a ×30 | 29 repeticiones, 3 series, 29 consejos, 3 previsiones, 3 recomendaciones y 10 alertas en TimescaleDB; RIR estimado y real en Grafana |
+| 2026-12-08 | Despliegue desde cero según el README: imagen construida de nuevo, volúmenes vacíos, `docker compose up -d` (versión v1.0-entrega) | mosquitto, timescaledb y models sanos; ingest y grafana en marcha; panel con `administrador`, `/docs` y Grafana con sus 7 consultas sin error |
+| 2026-12-08 | Simulador A08, día 2, a ×20, con un `Dataset.xlsx` sintético del mismo formato (OSF no accesible desde el entorno de integración) | 27 repeticiones, 3 series, 3 recomendaciones y 7 alertas en TimescaleDB |
+| 2026-12-08 | Parada de TimescaleDB ~30 s durante la reproducción, como en el guion | Punto BD en rojo en ~4 s; incidencias «db caído» y «db recuperado»; el consejo sigue llegando; ninguna repetición perdida. Reinicio de la ingesta con la base caída: «Recuperados 732 mensajes pendientes» y volcados al volver |
+| 2026-12-08 | `replay --fallo 2:3` (marcador tapado) | Repetición 3 de la serie 2 con K = 20 en sus 6 tags; alarmas por repetición y por serie; consejo en las repeticiones 4–9; la propuesta pasa de «subir» a «mantener» |
+| 2026-12-08 | `scripts/backup.sh` y `scripts/restore.sh` (tras vaciar tablas y tras `down -v` + `up -d`) | Sumas SHA-256 verificadas; 48 526 / 87 / 108 filas restauradas en ambos casos |
 
 ## 9. Entornos
 
