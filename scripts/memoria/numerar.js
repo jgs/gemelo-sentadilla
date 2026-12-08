@@ -27,6 +27,8 @@
   main.querySelectorAll('h2, h3, h4, table, p > em:only-child').forEach(function (el) {
     if (el.tagName === 'H2') {
       s += 1;
+      // Una ficha de modelo por página (guía, tabla 7.1: 1-2 páginas por modelo).
+      if (s > 1 && /^(MOD-\d+|Recomendador)/.test(el.textContent)) el.style.breakBefore = 'page';
       el.id = 's' + s;
       var m = document.createElement('span'); m.className = 'marca'; m.textContent = '[[s' + s + ']]';
       el.prepend(m);

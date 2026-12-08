@@ -1,6 +1,6 @@
 # Plan de sostenimiento del gemelo
 
-Documento GD-SQ-SOS · versión 0.3 · 7 de diciembre de 2026
+Documento GD-SQ-SOS · versión 0.4 · 8 de diciembre de 2026
 
 El gemelo es un sistema que hay que mantener vivo: sus modelos envejecen, sus dependencias cambian y sus datos
 crecen (guía, cap. 6). Este plan dice qué se vigila, cada cuánto y quién lo hace.
@@ -37,7 +37,7 @@ se puede volver a la anterior.
 | Copia de base de datos, lago y modelos | Tras cada sesión y semanal fuera del equipo | `scripts/backup.sh`; restauración probada con `scripts/restore.sh` (REQ-0054) |
 | Prueba de restauración | Trimestral | Restaurar en una máquina limpia y comparar recuentos |
 | Poda de la posición a 10 Hz | Cuando la base supere 5 GB | Borrar `BAR1.position.vertical` con más de 90 días; el resto se conserva 12 meses (REQ-0022) |
-| Integridad del conjunto público | En cada carga | Comprobación SHA-256 automática |
+| Fin de vida | Al retirar el gemelo | Copia final con `scripts/backup.sh`, `docker compose down -v`, archivo del repositorio y borrado del conjunto público, que no se redistribuye |
 | Registro de incidencias | Semanal | Revisar `data/logs/incidencias.jsonl` (o la tarjeta del panel como administrador); archivar el fichero al superar 10 MB |
 
 ## 4. Software y dependencias
@@ -46,23 +46,15 @@ se puede volver a la anterior.
 | --- | --- | --- |
 | Pruebas automáticas | En cada cambio | GitHub Actions (REQ-0055) |
 | Actualización de imágenes base (Python, Mosquitto, TimescaleDB, Grafana) | Trimestral | Subir versión en una rama, `docker compose build`, pruebas y simulación de un atleta antes de fusionar |
-| Versiones | En cada entrega | Etiqueta `git tag v0.x` y nota de cambios en el historial |
+| Versiones | En cada entrega | Se prueba en desarrollo (pruebas y simulación de un atleta), se etiqueta `git tag v0.x` con su nota de cambios y versiones de terceros, y solo entonces se despliega en el laboratorio como actualización completa (`docker compose up -d --build`). Cualquier versión anterior se restaura con su etiqueta y la copia de datos |
 
-## 5. Incidencias habituales
+## 5. Gestión de incidencias y mejoras
 
-| Síntoma | Causa probable | Acción |
+| Origen | Cómo se registra | Quién y cuándo |
 | --- | --- | --- |
-| El panel pide usuario y contraseña | Autenticación activa (REQ-0056) | Usuario y contraseña del rol (por defecto, el nombre del rol) |
-| Los servicios no conectan al bus tras actualizar | El broker sigue con la configuración antigua o las contraseñas de `.env` no coinciden | `docker compose up -d --force-recreate` |
-| `mosquitto is unhealthy` al arrancar en Windows | Git convirtió los scripts del broker a CRLF | Corregido: el arranque quita los `\r` y `.gitattributes` fuerza LF |
-| Punto «BD» en rojo | TimescaleDB parada | `docker compose start timescaledb`; la ingesta vuelca lo pendiente (REQ-0023) |
-| El punto «sensor» en rojo | El simulador o la cámara no publican latido | Relanzar `replay`; en fase 2, revisar la Wi-Fi y la app de cámara |
-| «Sin modelos calibrados» en el panel | Falta `data/models/athletes` | `docker compose run --rm calibrate` |
-| El simulador dice que falta el fichero | `data/publico/Dataset.xlsx` no está o no coincide | Descargarlo de OSF (`data/publico/LEEME.md`) |
-| Repeticiones con K ≠ 0 | Posición perdida o repetición incompleta | No se usan para estimar (MON-02); revisar el encuadre en fase 2 |
-| Error al construir imágenes | Docker Desktop parado o sin espacio | Abrir Docker Desktop y comprobar con `docker version` |
+| Automáticas (sensor, bus, base de datos, simulación, MOD-002 fuera de tolerancia) | Registro centralizado `data/logs/incidencias.jsonl` con marca UTC (REQ-0053), visible en el panel como administrador | El administrador, antes de cada sesión y en la revisión semanal |
+| De los usuarios (un consejo que no encaja, un fallo de pantalla, una idea) | *Issue* en el repositorio con la etiqueta `incidencia` o `mejora`, o aviso directo al administrador, que la abre | El administrador la clasifica en 48 h; una incidencia que impide entrenar se atiende antes de la sesión siguiente |
+| Cierre | Cada *issue* se cierra con el commit que la resuelve y se cita en la nota de la versión | El administrador |
 
-## 6. Fin de vida
-
-Si el gemelo deja de usarse: copia final con `scripts/backup.sh`, `docker compose down -v` y archivo del
-repositorio. El conjunto público no se redistribuye y se borra de la máquina.
+La tabla de síntomas, causas y acciones para el día a día está en el documento de despliegue y operación
+(`08_Despliegue_y_operacion.md`, apartado 10).

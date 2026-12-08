@@ -1,10 +1,10 @@
 # Verificación y validación
 
-Documento GD-SQ-VER · versión 0.2 · 7 de diciembre de 2026
+Documento GD-SQ-VER · versión 0.3 · 8 de diciembre de 2026
 
 ## 1. Cómo se verifica
 
-- **T (test):** pruebas automáticas en `tests/` (31), que se ejecutan con `pytest` y en GitHub Actions en cada
+- **T (test):** pruebas automáticas en `tests/` (50 el 8 de diciembre de 2026), que se ejecutan con `pytest` y en GitHub Actions en cada
   cambio, con datos sintéticos de la misma estructura que el conjunto público.
 - **A (análisis):** protocolo de validación con el conjunto público (`docs/07_Validacion.md`, generado por
   `python -m gemelo.calibrate`). Calibración con el día 1, evaluación con el día 2; decisiones de diseño en 23
@@ -15,7 +15,16 @@ Documento GD-SQ-VER · versión 0.2 · 7 de diciembre de 2026
 Estado: **Cumple**, **Parcial** (cumple con reservas explicadas), **No cumple**, **Pendiente** (no verificado aún),
 **Fase 2** (solo aplica con cámara) o **No implementado** (deseable fuera de alcance).
 
-## 2. Matriz de verificación
+## 2. Niveles de prueba
+
+| Nivel (guía, 4.10) | Qué se prueba | Cómo y dónde | Resultado |
+| --- | --- | --- | --- |
+| Unitarias | Detector de repeticiones, códigos Q/K, modelos, recomendador, ingesta, autenticación, vigilancia de MOD-002 | `pytest` con datos sintéticos, en desarrollo y en GitHub Actions en cada cambio | 50 de 50 |
+| Integración | Pila completa en contenedores: bus con ACL, ingesta, historian, servicio de modelos y panel | `docker compose up` y simulación de un atleta; construcción de imágenes en GitHub Actions | Correcta (registro de pruebas) |
+| Aceptación en fábrica, con el simulador del activo | Cadena de extremo a extremo con los 92 días de los 46 atletas; caída provocada de la base de datos | Simulador → conector → bus → modelos → panel, en desarrollo y en el PC de Anxo | 2.601 de 2.601 repeticiones; sin pérdida de datos al caer la base |
+| Aceptación en el emplazamiento, con el activo real | Cámara del móvil en una sala real | Fase 2 | Pendiente: es la causa de que REQ-0012 sea parcial |
+
+## 3. Matriz de verificación
 
 | Requisito | Método | Lugar | Evidencia | Estado |
 | --- | --- | --- | --- | --- |
@@ -72,7 +81,7 @@ parcialmente (REQ-0012: la detección de repeticiones solo se ha probado con tra
 real se repite en fase 2). Ningún requisito queda sin cumplir ni sin implementar. Varias filas que cumplen llevan
 una reserva explícita (REQ-0037, REQ-0056): se dejan a la vista a propósito.
 
-## 3. Validación (¿es el gemelo que hacía falta?)
+## 4. Validación (¿es el gemelo que hacía falta?)
 
 La validación responde a si el gemelo sirve para su usuario (guía, cap. 5), no solo a si cumple requisitos:
 
@@ -86,7 +95,7 @@ La validación responde a si el gemelo sirve para su usuario (guía, cap. 5), no
   comentarios produjeron siete cambios (anexo B del CONOPS), entre ellos mostrar el margen de error, el aviso
   por voz y el lenguaje llano. Falta repetir el contraste tras los cambios para ver si sube la confianza.
 
-## 4. Registro de pruebas
+## 5. Registro de pruebas
 
 | Fecha | Prueba | Resultado |
 | --- | --- | --- |
@@ -103,3 +112,4 @@ La validación responde a si el gemelo sirve para su usuario (guía, cap. 5), no
 | 2026-12-07 | Despliegue en el PC de Anxo (Windows, Docker Desktop) y simulación de A08 | Correcto, tras corregir la construcción en paralelo de las imágenes |
 | 2026-12-07 | Revisión de código de Anxo (7 comentarios) y prueba en navegador | Corregidos: consejo que llega antes que la repetición, histórico mezclado con la serie en curso, cola de la ingesta perdida al reiniciar (nueva prueba `test_ingest.py`), decisión sin serie tras recargar, respuesta rechazada que destapaba la solución, modo a ciegas perdido al recargar y escena 3D invisible en móvil. Comprobados en Chromium: consejo antes que repetición, retroceder a la serie 1 mientras entra la 2 (carga 149 kg frente a 132) y recarga a ciegas con respuesta pendiente rechazada (sigue oculta). `pytest`: 37 superadas |
 | 2026-12-08 | Revisión de errores del código (casos límite y concurrencia) | Corregidos: un mensaje mal formado bloqueaba la cola de la ingesta y podía tumbarla (ahora se aparta a `descartados_bd.jsonl`); una carga negativa o desmesurada en `POST /input` daba error 500 o congelaba el servicio (ahora se rechaza); por debajo del rango validado el recomendador proponía bajar (ahora mantiene); un %1RM repetido en la calibración dividía por cero; una marca temporal sin zona descartaba el mensaje; reproducir una sesión ya reproducida duplicaba sus repeticiones; carreras en `/state` y en el botón Simular. Cifras de los documentos comprobadas contra `validation.json`: coinciden. `pytest`: 43 superadas |
+| 2026-12-08 | `pytest` tras integrar las revisiones de interfaz, errores y modelos | 50 pruebas superadas; GitHub Actions correcto |

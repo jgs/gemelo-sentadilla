@@ -1,7 +1,7 @@
 # Especificación de interfaces (IDS)
 
 **Gemelo digital del sistema atleta–barra en sentadilla**
-Documento GD-SQ-IDS · versión 0.2 · 7 de diciembre de 2026
+Documento GD-SQ-IDS · versión 0.3 · 8 de diciembre de 2026
 
 ## 1. Introducción
 

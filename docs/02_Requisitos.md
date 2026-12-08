@@ -1,7 +1,7 @@
 # Especificación de requisitos del sistema
 
 **Gemelo digital del sistema atleta–barra en sentadilla**
-Documento GD-SQ-SRS · versión 0.2 · 7 de diciembre de 2026
+Documento GD-SQ-SRS · versión 0.3 · 8 de diciembre de 2026
 
 ## 1. Alcance
 
