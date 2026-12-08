@@ -12,7 +12,7 @@
         "tipo": "equipo",
         "atributos": {
           "fuente_instancias": "data/models/athletes/<ID>.json",
-          "identificador": "A01–A50 (ID del estudio con dos dígitos)",
+          "identificador": "A02–A53 (ID del estudio con dos dígitos; 46 atletas)",
           "sexo": "del conjunto público",
           "masa_corporal_kg": "del conjunto público",
           "one_rm_kg": "1RM medido el día de calibración",
@@ -20,6 +20,7 @@
           "consentimiento_datos": "datos públicos seudonimizados (Jukic et al., 2024)"
         },
         "tags": [
+          "ATL1.set.rpe",
           "ATL1.set.pain",
           "ATL1.set.decision",
           "ATL1.set.stop_perceived"
