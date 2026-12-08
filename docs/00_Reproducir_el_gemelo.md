@@ -6,6 +6,18 @@ Este procedimiento sustituye al protocolo de grabación de la versión 0.1: el g
 nadie. Cualquier persona puede levantarlo, calibrarlo y verlo funcionar con atletas reales del conjunto público
 en unos 15 minutos.
 
+> **Acceso (para la corrección).** Con Docker Desktop abierto y `docker compose up -d --build`:
+>
+> | Dónde | Usuario | Contraseña |
+> | --- | --- | --- |
+> | Panel del gemelo, <http://localhost:8000> | `administrador` | `administrador` |
+> | Otros roles del panel | `operador` / `observador` | `operador` / `observador` |
+> | Grafana, <http://localhost:3000> | sin usuario (entra como visor) | |
+> | Grafana como administrador | `admin` | `gemelo` |
+>
+> Para ver la demostración, entra en el panel como `administrador` y lanza un atleta con
+> `docker compose run --build --rm replay --athlete A08 --day 2 --speed 20`.
+
 ## 1. Requisitos
 
 - Docker Desktop (Windows o macOS) o Docker Engine con Compose (Linux), 8 GB de RAM y 10 GB libres.

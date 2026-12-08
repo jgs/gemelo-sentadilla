@@ -53,6 +53,9 @@ porque dividí cada requisito compuesto en hojas atómicas, como pide la guía (
 1. Descomprimir `gemelo-sentadilla_repositorio.zip` e instalar Docker.
 2. Descargar `Dataset.xlsx` del conjunto público (OSF 5ejcp) a `data/publico/`. No se incluye porque no tiene
    licencia explícita de redistribución; el gemelo comprueba su SHA-256 al cargarlo.
-3. `docker compose up -d --build` y abrir `http://localhost:8000` con el usuario `administrador`.
+3. Con Docker Desktop abierto, `docker compose up -d --build` y abrir `http://localhost:8000` con usuario
+   `administrador` y contraseña `administrador`. Grafana (`http://localhost:3000`) entra como visor sin
+   contraseña; su administrador es `admin` con contraseña `gemelo`.
+4. Lanzar un atleta: `docker compose run --build --rm replay --athlete A08 --day 2 --speed 20`.
 
 El procedimiento completo, con la calibración y la demostración, está en el anexo A del entregable 7.

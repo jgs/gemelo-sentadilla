@@ -4,6 +4,18 @@ Gemelo digital que sigue cada repetición de una serie de sentadilla, estima cu�
 reserva (RIR), aconseja **parar** al llegar al objetivo y recomienda la carga de la serie siguiente. La decisión
 final es siempre del atleta o del entrenador (lazo de retorno por recomendación).
 
+> **Acceso (para la corrección).** Con Docker Desktop abierto y `docker compose up -d --build`:
+>
+> | Dónde | Usuario | Contraseña |
+> | --- | --- | --- |
+> | Panel del gemelo, <http://localhost:8000> | `administrador` | `administrador` |
+> | Otros roles del panel | `operador` / `observador` | `operador` / `observador` |
+> | Grafana, <http://localhost:3000> | sin usuario (entra como visor) | |
+> | Grafana como administrador | `admin` | `gemelo` |
+>
+> Para ver la demostración, entra en el panel como `administrador` y lanza un atleta con
+> `docker compose run --build --rm replay --athlete A08 --day 2 --speed 20`.
+
 - **Activo:** las 46 personas entrenadas del estudio público de Jukic et al. (2024), con series hasta el fallo
   al 90, 80 y 70 % de 1RM en dos días. Un simulador las reproduce repetición a repetición por el mismo camino
   de datos que usaría un sensor en la sala. El conector de cámara queda como fase 2.
@@ -11,8 +23,8 @@ final es siempre del atleta o del entrenador (lazo de retorno por recomendación
   de diseño se toman con la mitad de los atletas y las cifras se dan con la otra mitad
   (`docs/07_Validacion.md`).
 - **Resultado:** el consejo de parar llega con 1–3 repeticiones reales en reserva en el 64 % de las series,
-  frente al 38 % de la regla habitual del 20 % de pérdida de velocidad. El 1RM del día se estima con un 3,9 %
-  de error medio. La alarma de repetición lenta (MOD-003) salta en el 78 % de las repeticiones a una o ninguna
+  frente al 38 % de la regla habitual del 20 % de pérdida de velocidad. El 1RM del día se estima con un 3,1 %
+  de error medio en los atletas de prueba. La alarma de repetición lenta (MOD-003) salta en el 78 % de las repeticiones a una o ninguna
   del fallo, con un 8,1 % de falsas alarmas y 2 repeticiones de margen en mediana (`scripts/validar_mod003.py`).
 - **Nivel de madurez objetivo:** 4, prescriptivo. **Coste:** cero.
 - **Asignatura:** Gemelos Digitales, Universidad Intercontinental de la Empresa.
