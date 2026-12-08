@@ -105,7 +105,7 @@ los de prueba: la alarma salta ahora en el 78 % de esas repeticiones, con un 8,1
 2 repeticiones de margen en mediana. Se queda a 2 puntos del 80 % que me fijé; no he seguido ajustando para no
 adaptar la regla a los atletas con los que doy la cifra (ficha de MOD-003).
 
-El contraste con usuarios (7-12-2026) lo hice con tres personas (entrenadora, deportista con años de
+El contraste con usuarios (7-12-2026) lo hice en persona con tres personas de mi casa (entrenadora, deportista con años de
 experiencia y principiante). Entienden la pantalla (3,7 de 5) y creen que les serviría (3,7), pero se fían poco
 del consejo (2,7). Sus siete comentarios produjeron seis cambios (anexo B del CONOPS), entre ellos mostrar el margen de
 error, el aviso por voz y el lenguaje llano. Me falta repetir el contraste tras los cambios para ver si sube la

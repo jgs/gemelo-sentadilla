@@ -175,8 +175,8 @@ flowchart LR
 
 *Figura 1. OV-1 del gemelo digital atleta–barra. Fuente: elaboración propia.*
 
-El OV-1 y la demostración se contrastaron el 7 de diciembre de 2026 con tres personas ajenas al proyecto, entre
-ellas una entrenadora de fuerza; sus comentarios y los cambios que provocaron están en el anexo B.
+El OV-1 y la demostración se contrastaron el 7 de diciembre de 2026, en persona, con tres personas de mi casa que
+no participan en el proyecto, entre ellas una entrenadora de fuerza; sus comentarios y los cambios que provocaron están en el anexo B.
 
 ## 5. Actores y roles
 
@@ -259,10 +259,12 @@ está en el documento de diseño (`03_Diseno.md`).
 | VBT | Entrenamiento basado en velocidad. |
 | V/Q/K | Valor, calidad de comunicación y coherencia del valor de un tag (guía, 4.5.1). |
 
-## Anexo B. Contraste con personas ajenas al proyecto
+## Anexo B. Contraste con personas que no participan en el proyecto
 
-Contraste del 7 de diciembre de 2026 con el guion de `docs/11_Guion_de_contraste.md`: demostración con el
-atleta A08 y preguntas de 1 (nada) a 5 (mucho). Se registran solo los roles.
+Contraste del 7 de diciembre de 2026, en persona, con tres personas de mi casa que no participan en el proyecto.
+Seguí el guion de `docs/11_Guion_de_contraste.md`: demostración en vivo con el atleta A08 y preguntas de 1 (nada)
+a 5 (mucho). Se registran solo los roles. Al ser personas cercanas, sus respuestas pueden ser más benévolas que
+las de un usuario desconocido; por eso el contraste orienta el diseño, pero no lo valida.
 
 Tabla: Respuestas de las tres personas a las preguntas del guion de contraste. Fuente: elaboración propia.
 
