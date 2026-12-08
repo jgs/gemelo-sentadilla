@@ -4,7 +4,7 @@ Documento GD-SQ-VER · versión 0.3 · 8 de diciembre de 2026
 
 ## 1. Cómo se verifica
 
-- T (test): pruebas automáticas en `tests/` (54 el 8 de diciembre de 2026), que se ejecutan con `pytest` y en
+- T (test): pruebas automáticas en `tests/` (57 el 8 de diciembre de 2026), que se ejecutan con `pytest` y en
   GitHub Actions en cada cambio, con datos sintéticos de la misma estructura que el conjunto público.
 - A (análisis): protocolo de validación con el conjunto público (`docs/07_Validacion.md`, generado por
   `python -m gemelo.calibrate`). Calibro con el día 1 y evalúo con el día 2; las decisiones de diseño las tomé con
@@ -20,7 +20,7 @@ quedó fuera de alcance.
 
 | Nivel (guía, 4.10) | Qué se prueba | Cómo y dónde | Resultado |
 | --- | --- | --- | --- |
-| Unitarias | Detector de repeticiones, códigos Q/K, modelos, recomendador, ingesta, autenticación, vigilancia de MOD-002 | `pytest` con datos sintéticos, en desarrollo y en GitHub Actions en cada cambio | 54 de 54 |
+| Unitarias | Detector de repeticiones, códigos Q/K, modelos, recomendador, ingesta, autenticación, vigilancia de MOD-002 | `pytest` con datos sintéticos, en desarrollo y en GitHub Actions en cada cambio | 57 de 57 |
 | Integración | Pila completa en contenedores: bus con ACL, ingesta, historian, servicio de modelos y panel | `docker compose up` y simulación de un atleta; construcción de imágenes en GitHub Actions | Correcta (registro de pruebas) |
 | Aceptación en fábrica, con el simulador del activo | Cadena de extremo a extremo con los 92 días de los 46 atletas; caída provocada de la base de datos | Simulador → conector → bus → modelos → panel, en desarrollo y en mi PC | 2.601 de 2.601 repeticiones; sin pérdida de datos al caer la base |
 | Aceptación en el emplazamiento, con el activo real | Cámara del móvil en una sala real | Fase 2 | Pendiente: es la causa de que REQ-0012 sea parcial |
@@ -133,3 +133,7 @@ confianza.
 | 2026-12-08 | MOD-003 v0.3: margen de la alarma elegido en los atletas de desarrollo (MVT + 0,06 m/s: 81 % y 7,6 %) y evaluado una vez en los de prueba | Sensibilidad 78 % (objetivo 80 %, a 2 puntos), falsas alarmas 8,1 % (cumple); alarma con 2 repeticiones de margen en mediana. `pytest`: 52 superadas |
 | 2026-12-08 | `docker compose up -d --build --force-recreate` y réplica de A08 con `--fallo 2:3` en mi PC | Correcta: alarma DATO_NO_VALIDO en la repetición 3 de la serie 2 y en el cierre de la serie. La imagen de `replay` no se reconstruía con `up --build` (está en un perfil) y rechazaba `--fallo`; ahora la orden lleva `--build` |
 | 2026-12-08 | `pytest` tras la revisión final del código (réplica de sesiones, ingesta con la BD caída, panel con fallo de sensor, TimescaleDB fijada, TLS opcional) | 54 pruebas superadas; GitHub Actions correcto |
+| 2026-12-08 | Auditoría de datos: caída de TimescaleDB y reinicio de la ingesta con la base aún parada, durante una réplica de A08 a velocidad 20 | Antes se perdían las repeticiones que llegaban con la ingesta parada. Ahora la ingesta usa una sesión MQTT persistente y el broker le guarda lo que llega mientras tanto: 29 de 29 repeticiones en el modelo, la base y el lago, y la base al día en menos de 10 s tras volver |
+| 2026-12-08 | Réplica de una sesión guardada (`--session`) | Antes se mezclaba con la original y duplicaba su historial. Ahora recibe un identificador nuevo (`…-R<fecha>`) y guarda de qué sesión viene: la original sigue con 29 repeticiones y la réplica tiene las suyas |
+| 2026-12-08 | Ingesta a velocidad 20 en el PC con Windows | La base iba hasta 30 s por detrás del panel porque el lago abría su fichero en cada mensaje (unos 6 ms en la carpeta compartida de Docker Desktop). Con el fichero abierto, 0,3 ms por mensaje y la base al día al terminar la réplica |
+| 2026-12-08 | `scripts/backup.sh` con el lago o los modelos vacíos | Antes terminaba «correcto» con una copia incompleta. Ahora falla con un mensaje si falta el lago, los modelos o el volcado, y comprueba el contenido del archivo antes de escribir las sumas SHA-256. `pytest`: 57 superadas |

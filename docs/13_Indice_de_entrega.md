@@ -17,7 +17,7 @@ documentos se generan desde la carpeta `docs/` del repositorio, que es la fuente
 | 4 | Especificación de interfaces | `04_Especificacion_de_interfaces.pdf` | `docs/05_Interfaces.md`, `config/tags.json` | 5-10 páginas por interfaz | 7 páginas, con catálogo de 20 tags |
 | 5 | Maqueta digital | `05_Maqueta_digital.pdf` y carpeta `Maqueta_digital/` | `docs/06_Maqueta.md`, `config/maqueta.json`, `assets/estacion.glb` | Ficheros + 2 páginas | 3 ficheros + 2,5 páginas |
 | 6 | Fichas de modelo | `06_Fichas_de_modelo.pdf` | `docs/07_Fichas_de_modelo.md`, `docs/07_Validacion.md` | 1-2 páginas por modelo | 4 fichas de 1-2 páginas + informe de validación |
-| 7 | Código y despliegue | `07_Codigo_y_despliegue.pdf` y `gemelo-sentadilla_repositorio.zip` | Todo el repositorio; `docs/08_Despliegue_y_operacion.md`, `docs/00_Reproducir_el_gemelo.md` | Repositorio | Repositorio: 8 servicios en un único Compose, 54 pruebas automáticas |
+| 7 | Código y despliegue | `07_Codigo_y_despliegue.pdf` y `gemelo-sentadilla_repositorio.zip` | Todo el repositorio; `docs/08_Despliegue_y_operacion.md`, `docs/00_Reproducir_el_gemelo.md` | Repositorio | Repositorio: 8 servicios en un único Compose, 57 pruebas automáticas |
 | 8 | Matriz de verificación e informe de pruebas | `08_Matriz_de_verificacion_e_informe_de_pruebas.pdf` | `docs/09_Verificacion.md` | 3-6 páginas | 5 páginas |
 | 9 | Plan de sostenimiento | `09_Plan_de_sostenimiento.pdf` | `docs/10_Sostenimiento.md` | 1-2 páginas | 2 páginas |
 | 10 | Presentación y demostración | Diapositivas en PDF, `10_Guion_de_la_presentacion_y_demostracion.pdf` y demostración en vivo | `docs/12_Guion_de_demostracion.md` | 15 minutos | 15 minutos, con dos anomalías provocadas |

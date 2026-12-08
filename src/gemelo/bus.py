@@ -28,9 +28,11 @@ class Bus:
     """Cliente MQTT con reconexión automática y mensajes JSON."""
 
     def __init__(self, client_id: str, on_message: Callable[[str, dict[str, Any]], None] | None = None,
-                 subscriptions: list[str] | None = None) -> None:
+                 subscriptions: list[str] | None = None, persistent: bool = False) -> None:
+        """``persistent``: sesión que el broker conserva mientras el cliente está desconectado (clean_session=False),
+        de modo que los mensajes que llegan durante un reinicio se le entregan al volver (REQ-0023)."""
         cfg = settings()
-        self.client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id=client_id)
+        self.client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id=client_id, clean_session=not persistent)
         if cfg["user"]:
             self.client.username_pw_set(cfg["user"], cfg["password"])
         if cfg["tls_ca"]:

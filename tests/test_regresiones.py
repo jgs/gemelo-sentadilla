@@ -50,3 +50,11 @@ def test_simulator_session_can_be_replayed(tmp_path):
     assert replay.list_sessions(root=tmp_path) == {"A08-D2-X": 1}
     assert len(replay.recorded("A08-D2-X", root=tmp_path)) == 1
     assert all(m["body"]["replay"] for _, _, m in replay.retimed([("t", rep)], 20, mark_replay=True))
+
+
+def test_replaying_a_recorded_session_does_not_mix_with_the_original():
+    rep = {"type": "rep", "ts": "2026-12-07T10:00:00Z", "body": {"session": "A08-D2-X", "set": 1, "rep": 1, "tags": []}}
+    new = replay.replay_id("A08-D2-X")
+    sent = [m for _, _, m in replay.retimed([("t", rep)], 20, mark_replay=True, new_session=new)]
+    assert sent[0]["body"]["session"] == new != "A08-D2-X" and sent[0]["body"]["replay_of"] == "A08-D2-X"
+    assert rep["body"]["session"] == "A08-D2-X"  # el original no se toca

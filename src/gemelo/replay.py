@@ -126,8 +126,13 @@ def _stand(pipe: EdgePipeline, t: float, seconds: float, fps: float = 30.0) -> f
     return t
 
 
+def replay_id(session: str, now: datetime | None = None) -> str:
+    """Identificador propio de cada reproducción de una sesión grabada: no se mezcla con el original."""
+    return f"{session}-R{(now or datetime.now(timezone.utc)):%Y%m%dT%H%M%SZ}"
+
+
 def retimed(msgs: list[tuple[str, dict]], speed: float,
-            mark_replay: bool = False) -> Iterator[tuple[float, str, dict]]:
+            mark_replay: bool = False, new_session: str | None = None) -> Iterator[tuple[float, str, dict]]:
     """(segundos de espera desde el inicio, tema, mensaje con marcas temporales desplazadas a ahora).
 
     ``mark_replay`` marca las copias de una sesión grabada para que no se vuelvan a reproducir; las sesiones nuevas
@@ -145,6 +150,9 @@ def retimed(msgs: list[tuple[str, dict]], speed: float,
             m["body"]["t_start"] = iso(now + timedelta(seconds=((_ts(m["body"]["t_start"]) - t0).total_seconds()) / speed))
         if mark_replay:
             m.setdefault("body", {})["replay"] = True
+        if new_session and m.get("body", {}).get("session"):
+            m["body"]["replay_of"] = m["body"]["session"]  # trazabilidad con la sesión grabada
+            m["body"]["session"] = new_session
         yield offset / speed, topic, m
 
 
@@ -197,7 +205,10 @@ def main() -> None:
     while not bus.connected:
         time.sleep(0.2)
     start = time.monotonic()
-    for wait, topic, m in retimed(msgs, args.speed, mark_replay=bool(args.session)):
+    new_session = replay_id(args.session) if args.session else None
+    if new_session:
+        log.info("La reproducción de %s se publica como la sesión %s", args.session, new_session)
+    for wait, topic, m in retimed(msgs, args.speed, mark_replay=bool(args.session), new_session=new_session):
         delay = wait - (time.monotonic() - start)
         if delay > 0:
             time.sleep(delay)
