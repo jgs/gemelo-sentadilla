@@ -53,14 +53,10 @@ con datos medidos, así que cada elemento declara en qué estado está y de dón
 | Elemento | Estado | Atributo de configuración | Valor en esta entrega | Fuente |
 | --- | --- | --- | --- | --- |
 | EST1 (activo) | As-built | Identificación del conjunto de datos (equivale al número de serie del activo) | `Dataset.xlsx`, SHA-256 `262432a7…214f880e`, 46 atletas, 2 días | Jukic et al. (2024), OSF 5ejcp; comprobada al cargar |
-| EST1.ATL1 | As-built | Instancia por atleta: 1RM, masa corporal, sexo, cargas de cada serie | 46 instancias en `data/models/athletes/` | Día 1 del estudio |
-| EST1.ATL1 | As-built | Calibración de la instancia (fecha y versión de modelos) | 2026-12-07, MOD-001 v0.2 y MOD-002 (w = 0,5, margen 1); A04 sin MOD-001 por datos insuficientes | Campo `calibrated` de cada JSON; `07_Validacion.md` |
-| EST1.CAM1 | As-built | Sensor en servicio y su versión (equivale al firmware) | Simulador `gemelo.replay` + `gemelo.sim`, 60 muestras/s, versión = commit o etiqueta del repositorio | `src/gemelo/replay.py`, `sim.py` |
-| EST1.CAM1 | As-designed (fase 2) | Modelo, aplicación y versión, distancia, altura, calibración de escala | Por rellenar al montar la cámara (`null` en la maqueta) | `config/maqueta.json` |
-| EST1.BAR1 | As-designed | Masa, longitud, diámetro de manga | 20 kg, 2,2 m, 50 mm (nominales); `masa_medida_kg` vacía | Norma de barra olímpica; en fase 2 se pesa |
-| EST1.DSC.Dxx | As-designed | Masa, diámetro y unidades de cada pareja | 25 a 1,25 kg, 2 unidades de cada; masas medidas vacías | Norma de discos olímpicos; en fase 2 se pesan |
-| EST1.RACK1 | As-designed | Altura de soportes y de seguridades | Por medir en la sala (fase 2) | — |
-| EST1.MRK1 | As-designed (fase 2) | Color, diámetro y rango HSV del marcador | Verde fluorescente, 50 mm | `config/maqueta.json` |
+| EST1.ATL1 | As-built | Instancia por atleta (1RM, masa, sexo, cargas) y su calibración | 46 instancias en `data/models/athletes/`, calibradas el 2026-12-07 con MOD-001 v0.2 y MOD-002 v0.2 (A04 sin MOD-001) | Día 1 del estudio; campo `calibrated` de cada JSON |
+| EST1.CAM1 | As-built (fase 2: as-designed) | Sensor en servicio y su versión (equivale al firmware); en fase 2, modelo, app, distancia y calibración de escala | Simulador `gemelo.replay` + `gemelo.sim`, 60 muestras/s, versión = etiqueta del repositorio; campos de cámara en `null` hasta montarla | `src/gemelo/sim.py`, `config/maqueta.json` |
+| EST1.BAR1, EST1.DSC.Dxx | As-designed | Masa, longitud o diámetro, unidades | Barra de 20 kg, 2,2 m y manga de 50 mm; parejas de 25 a 1,25 kg; masas medidas vacías | Normas olímpicas; en fase 2 se pesan |
+| EST1.RACK1, EST1.MRK1 | As-designed (fase 2) | Alturas del rack; color y rango HSV del marcador | Por medir en la sala; marcador verde de 50 mm | `config/maqueta.json` |
 
 **Cambios de configuración y discrepancias.** La maqueta se versiona en Git: cada cambio (un disco nuevo, una
 cámara distinta, una recalibración) queda registrado como un commit con su motivo, que es el registro
@@ -69,9 +65,8 @@ carga de una serie no se puede formar con el inventario de discos de la maqueta,
 dibujar una barra imposible; y la prueba `tests/test_config.py` falla si un tag del catálogo o un nodo de la
 geometría no corresponde a un elemento de la maqueta.
 
-**Instancias.** Hay una instancia de la maqueta por atleta (misma estructura, distinta configuración), como pide
-la guía para varias unidades del mismo activo. Hoy hay una única instancia del gemelo, con los entornos de
-desarrollo y de operación separados (`08_Despliegue_y_operacion.md`, apartado 9).
+**Instancias.** Una maqueta por atleta (misma estructura, distinta configuración), como pide la guía para varias
+unidades del mismo activo.
 
 ## 5. Geometría
 

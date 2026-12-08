@@ -38,6 +38,9 @@ class Entregable:
 
 
 ENTREGABLES = [
+    Entregable("0", "00_Indice_de_la_entrega.pdf", "Índice de la entrega y criterios de calidad",
+               "Correspondencia con la tabla 7.1 y comprobación de las cinco condiciones del apartado 7.2.",
+               "2-3 páginas", ["13_Indice_de_entrega.md"]),
     Entregable("1", "01_CONOPS.pdf", "Concepto de operación (CONOPS)",
                "Propósito, contexto, objetivos priorizados y limitaciones, OV-1, actores, tabla de capacidades, glosario.",
                "6-10 páginas", ["01_CONOPS.md"]),
@@ -172,7 +175,8 @@ def construir_html(e: Entregable, mjs: str, paginas: dict[str, int] | None) -> t
     version = meta.get("version", "")
     filas_meta = [
         ("Proyecto", PROYECTO),
-        ("Entregable", f"{e.num} de la tabla 7.1 de la guía · {e.titulo}"),
+        ("Entregable", f"{e.num} de la tabla 7.1 de la guía · {e.titulo}" if e.num != "0"
+         else "Índice de los entregables de la tabla 7.1 y criterios del apartado 7.2"),
         ("Documento", f"{codigo} · versión {version}" if codigo else "—"),
         ("Autor", f"{AUTOR} (trabajo individual)"),
         ("Fecha de edición", fecha),
@@ -182,7 +186,8 @@ def construir_html(e: Entregable, mjs: str, paginas: dict[str, int] | None) -> t
         ("Extensión orientativa", html.escape(e.extension)),
     ]
     tabla_meta = "".join(f"<tr><td>{k}</td><td>{v}</td></tr>" for k, v in filas_meta)
-    portada = (f"<section class='portada'><p class='asig'>Asignatura de Gemelos Digitales · UIE · Entregable {e.num}</p>"
+    rotulo = f"Entregable {e.num}" if e.num != "0" else "Índice de la entrega"
+    portada = (f"<section class='portada'><p class='asig'>Asignatura de Gemelos Digitales · UIE · {rotulo}</p>"
                f"<h1 class='titulo'>{html.escape(e.titulo)}</h1><p class='sub'>{PROYECTO}</p>"
                f"<table class='meta'>{tabla_meta}</table>"
                f"<h2 class='indice-t'>Índice</h2><ol class='toc' id='toc' data-paginas='{'1' if paginas else ''}'></ol>"
