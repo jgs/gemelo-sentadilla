@@ -152,6 +152,19 @@ def sincronizar_03(reqs: dict[str, list[str]]) -> None:
     p.write_text(reemplazar_bloque(texto, "matriz", "\n".join(t)), encoding="utf-8")
 
 
+def tema_de(nombre: str) -> str:
+    """Tema MQTT en el que viaja cada tag (dirección de origen de la ficha del anexo 10.2)."""
+    gd = {"recommendation": "recommendation", "alert": "alert"}
+    if nombre.startswith("GD."):
+        parte = nombre.split(".")[2]
+        return f"gd/est1/{gd.get(parte, 'advice')}"
+    if nombre.startswith("ATL1.") or nombre == "BAR1.set.load":
+        return "gd/est1/input"
+    if nombre.startswith("CAM1."):
+        return "gd/est1/heartbeat"
+    return f"gd/est1/{nombre.split('.')[1]}"
+
+
 def sincronizar_05() -> None:
     p = DOCS / "05_Interfaces.md"
     d = json.loads((RAIZ / "config" / "tags.json").read_text(encoding="utf-8"))
@@ -170,6 +183,7 @@ def sincronizar_05() -> None:
         for k, v in origen_txt.items():
             if origen.startswith(k):
                 origen = v
+        origen += f", tema `{tema_de(t['t'])}`"
         if t["t"].startswith("GD."):
             qk = "Heredados de sus entradas"
         elif "panel" in t["origen"]:

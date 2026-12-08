@@ -41,7 +41,7 @@ El apartado 7 asigna cada requisito a sus componentes.
 | Ref. | Documento |
 | --- | --- |
 | [R1] | GD-SQ-CONOPS v0.2, Concepto de operación (`docs/01_CONOPS.md`) |
-| [R2] | GD-SQ-SRS v0.2, Especificación de requisitos (`docs/02_Requisitos.md`) |
+| [R2] | GD-SQ-SRS v0.3, Especificación de requisitos (`docs/02_Requisitos.md`) |
 | [R3] | GD-SQ-IDS, Especificación de interfaces y catálogo de tags (`docs/05_Interfaces.md`, `config/tags.json`) |
 | [R4] | Maqueta digital (`docs/06_Maqueta.md`, `config/maqueta.json`, `assets/estacion.glb`) |
 | [R5] | Fichas de modelo e informe de validación (`docs/07_Fichas_de_modelo.md`, `docs/07_Validacion.md`) |
@@ -143,6 +143,13 @@ público, en cambio, no lo versiono porque no tiene licencia explícita: se desc
 (`data/publico/LEEME.md`). El procesado ocurre en dos sitios: en el borde (detección de repeticiones, velocidades,
 Q y K) y en el servicio de modelos (RIR, consejo, previsión, alertas, propuesta de carga).
 
+Hay una excepción a «lago antes del procesado», y la tomé a propósito (DD-16): la trayectoria a 60 muestras por
+segundo no llega al bus. El conector la procesa en el borde y publica la posición submuestreada a 10 Hz
+(`BAR1.position.vertical`) y los valores de cada repetición. A partir del bus, todo lo que se publica entra en el
+lago sin tocar antes de que nadie lo transforme. El servicio de modelos se suscribe al bus en paralelo a la
+ingesta, así que no espera a la base para dar el consejo, pero lee exactamente los mismos mensajes que quedan en
+el lago.
+
 ### 3.11 Registro de decisiones
 
 | N.º | Decisión | Alternativas descartadas | Motivo |
@@ -162,6 +169,7 @@ Q y K) y en el servicio de modelos (RIR, consejo, previsión, alertas, propuesta
 | DD-13 | Usuarios por rol con HTTP Basic en el panel y contraseña con ACL en el bus | Sin autenticación (v0.1); OAuth o cuentas personales | Cubre REQ-0056 sin servicios añadidos y sin romper la reproducibilidad (contraseñas por defecto en `.env`). Sin TLS, lo que es aceptable en la red local del laboratorio, pero no fuera de ella |
 | DD-14 | La vigilancia y el registro de incidencias viven en el servicio de modelos | Un servicio de monitorización aparte (Prometheus, Loki) | Ese servicio ya está suscrito al bus y es el que alimenta el panel; añadir otro sería desproporcionado para una estación |
 | DD-15 | Vista 3D dibujada en canvas a partir de la maqueta | Visor glTF con una librería 3D | Sin dependencias ni Internet (DD-11); la maqueta es la fuente de verdad tanto del `.glb` como de la vista |
+| DD-16 | El conector procesa la trayectoria en el borde y al bus solo sube la posición a 10 Hz y los valores por repetición | Publicar la trayectoria completa a 60 Hz y guardarla en el lago | Multiplicaría por seis el volumen sin que ningún modelo la use; la sesión se puede regenerar desde el lago con el simulador |
 
 ## 4. Diseño de la arquitectura
 
@@ -221,17 +229,18 @@ flowchart TB
 
 | Componente | Código | Tecnología | Responsabilidad | Requisitos |
 | --- | --- | --- | --- | --- |
-| Adaptador del conjunto público | `gemelo.dataset` | pandas, openpyxl | Leer `Dataset.xlsx`, comprobar SHA-256, construir días, series y repeticiones | REQ-0039 |
-| Simulador | `gemelo.replay`, `gemelo.sim` | Python | Generar la trayectoria de la barra con la velocidad real de cada repetición y pasarla por el conector; reinyectar sesiones del lago; publicar el RIR real aparte | REQ-0052, REQ-0063 |
-| Conector edge | `gemelo.vision.pipeline`, `reps` | Python (OpenCV en fase 2) | Detectar repeticiones y series, calcular velocidades, asignar Q y K, latido | REQ-0011 a REQ-0018 |
-| Bus | Mosquitto 2 | MQTT 3.1.1/5 | Publicación-suscripción entre servicios, QoS 1 para eventos; usuarios y ACL por rol | PLA-02, REQ-0056 |
-| Ingesta | `gemelo.ingest` | paho-mqtt, psycopg | Lago bruto antes de procesar; escritura en TimescaleDB con cola si la base cae; la cola se guarda en disco (`data/pendiente/`) y sobrevive a un reinicio de la ingesta | REQ-0020, REQ-0021, REQ-0023 |
-| Historian | TimescaleDB (PostgreSQL 16) | SQL | Series temporales de tags y eventos; vistas para Grafana | REQ-0021, REQ-0022 |
-| Calibración | `gemelo.calibrate` | numpy | Calibrar cada atleta con el día 1, elegir diseño en atletas de desarrollo, validar en atletas de prueba, generar informe | REQ-0030, REQ-0032, REQ-0039, REQ-0060 |
-| Servicio de modelos | `gemelo.models.service`, `session` | FastAPI, SSE | Ejecutar los modelos en vivo y publicar consejo, previsión, propuesta y alertas; API; vigilancia de componentes, registro de incidencias y usuarios por rol | REQ-0024, REQ-0035, REQ-0036, REQ-0040 a REQ-0049, REQ-0050, REQ-0053, REQ-0056, REQ-0061, REQ-0062 |
-| Panel de decisión | `models/static/index.html` | HTML y JavaScript sin dependencias | Mostrar al atleta qué hacer, por qué y con cuánta confianza; recoger carga, dolor, decisión y percepción; vista 3D; estado e incidencias | REQ-0044 a REQ-0048, REQ-0050, REQ-0064, REQ-0065 |
-| Grafana | Grafana 11 | SQL sobre TimescaleDB | Históricos, RIR estimado frente al real, estado del sensor | REQ-0050 |
-| Operación | Docker Compose, `scripts/`, GitHub Actions | | Despliegue con un comando, copias, pruebas en cada cambio | REQ-0051, REQ-0054, REQ-0055 |
+| Adaptador del conjunto público | SW-CAL y SW-SIM · `gemelo.dataset` | pandas, openpyxl | Leer `Dataset.xlsx`, comprobar SHA-256, construir días, series y repeticiones | REQ-0039 |
+| Simulador | SW-SIM · `gemelo.replay`, `gemelo.sim` | Python | Generar la trayectoria de la barra con la velocidad real de cada repetición y pasarla por el conector; reinyectar sesiones del lago; publicar el RIR real aparte | REQ-0052, REQ-0063. También lo lanza el servicio de modelos desde el botón de demostración del panel (`POST /demo`), en un hilo aparte que publica en el bus igual que el contenedor `replay`; el RIR real va solo al tema `truth` |
+| Conector edge | SW-EDGE · `gemelo.vision.pipeline`, `reps` | Python (OpenCV en fase 2) | Detectar repeticiones y series, calcular velocidades, asignar Q y K, latido | REQ-0011 a REQ-0018 |
+| Bus | SW-BUS · Mosquitto 2 | MQTT 3.1.1 (cliente paho-mqtt 2) | Publicación-suscripción entre servicios, QoS 1 para eventos; usuarios y ACL por rol | PLA-02, REQ-0056 |
+| Ingesta | SW-ING · `gemelo.ingest` | paho-mqtt, psycopg | Lago bruto antes de procesar; escritura en TimescaleDB con cola si la base cae; la cola se guarda en disco (`data/pendiente/`) y sobrevive a un reinicio de la ingesta | REQ-0020, REQ-0021, REQ-0023 |
+| Lago de datos | SW-LAGO · `data/raw/` | JSON Lines, un fichero por día | Copia sin tocar de cada mensaje del bus, escrita antes que la base; fuente para reprocesar y reinyectar sesiones | REQ-0020 |
+| Historian | SW-DB · TimescaleDB (PostgreSQL 16) | SQL | Series temporales de tags y eventos; vistas para Grafana | REQ-0021, REQ-0022 |
+| Calibración | SW-CAL · `gemelo.calibrate` | numpy | Calibrar cada atleta con el día 1, elegir diseño en atletas de desarrollo, validar en atletas de prueba, generar informe | REQ-0030, REQ-0032, REQ-0039, REQ-0060 |
+| Servicio de modelos | SW-MOD · `gemelo.models.service`, `session` | FastAPI, SSE | Ejecutar los modelos en vivo y publicar consejo, previsión, propuesta y alertas; API; vigilancia de componentes, registro de incidencias y usuarios por rol | REQ-0024, REQ-0035, REQ-0036, REQ-0040 a REQ-0049, REQ-0050, REQ-0053, REQ-0056, REQ-0061, REQ-0062 |
+| Panel de decisión | SW-UI · `models/static/index.html` | HTML y JavaScript sin dependencias | Mostrar al atleta qué hacer, por qué y con cuánta confianza; recoger carga, dolor, decisión y percepción; vista 3D; estado e incidencias | REQ-0044 a REQ-0048, REQ-0050, REQ-0064, REQ-0065 |
+| Grafana | SW-UI · Grafana 11 | SQL sobre TimescaleDB | Históricos, RIR estimado frente al real, estado del sensor | REQ-0050 |
+| Operación | SW-OPS · Docker Compose, `scripts/`, GitHub Actions | | Despliegue con un comando, copias, pruebas en cada cambio | REQ-0051, REQ-0054, REQ-0055 |
 
 ### 4.3 Servicios de usuario y componentes que los prestan
 
@@ -335,6 +344,26 @@ consultas SQL de Grafana al historian.
 | IF-03 Bus `gd/est1/*` | Interna, MQTT, JSON con envoltura común | Todos los servicios | [R3] §5.1–5.2 |
 | IF-04 Conjunto público | Externa, por lotes, Excel con SHA-256 | DS-PUB → SW-CAL | [R3] §1, `data/publico/LEEME.md` |
 | Historian (sin código IF) | Interna, SQL | SW-ING → SW-DB → Grafana | `infra/timescale/init.sql` |
+
+### 6.1 IF-01: activo (simulador o cámara)
+
+Entra la trayectoria vertical de la barra, muestra a muestra, con su marca temporal; sale, hacia el bus, la
+posición a 10 Hz y, por cada repetición, sus velocidades, recorrido y duración con Q y K, más un latido cada
+5 s. Hay un único conector para este sistema externo: el simulador y la cámara entran por el mismo
+`gemelo.vision.pipeline`, de modo que cambiar de fuente no toca nada aguas abajo. Especificación completa,
+con catálogo de tags y ejemplos, en [R3].
+
+### 6.2 IF-04: conjunto público
+
+Es una interfaz por lotes, no en vivo. Entra `Dataset.xlsx` (Jukic et al., 2024); el adaptador comprueba su
+SHA-256 antes de leerlo y entrega días, series y repeticiones en formato común a la calibración y al simulador.
+El RIR real de cada repetición sale del adaptador solo hacia la calibración y hacia el tema `truth`, nunca hacia
+el conector. Especificación en [R3], apartado 7.
+
+### 6.3 Interfaces internas
+
+Todas las internas pasan por el bus con la envoltura común de [R3] §5.2, salvo tres: la API REST y el flujo SSE
+del panel, y las consultas SQL de Grafana al historian.
 
 ## 7. Asignación de requisitos
 
