@@ -1,4 +1,4 @@
-"""Salud de MOD-002: el gemelo vigila el error de su propio modelo mientras funciona (REQ-0061).
+"""Salud de MOD-002: el gemelo vigila el error de su propio modelo mientras funciona (REQ-0067).
 
 Cuando se conoce el RIR real de una serie (en la fase 1 lo publica el simulador en ``gd/est1/truth``; en uso
 real, cuando el atleta lleva la serie hasta el fallo y las repeticiones en reserva se conocen a posteriori),

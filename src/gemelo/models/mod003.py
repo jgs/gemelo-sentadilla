@@ -17,7 +17,7 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass
 
 MODEL_ID = "MOD-003"
-VERSION = "0.1"
+VERSION = "0.2"
 
 VL_WARN, VL_ALARM = 20.0, 30.0
 SLOW_MARGIN = 0.05

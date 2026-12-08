@@ -126,8 +126,13 @@ def _stand(pipe: EdgePipeline, t: float, seconds: float, fps: float = 30.0) -> f
     return t
 
 
-def retimed(msgs: list[tuple[str, dict]], speed: float) -> Iterator[tuple[float, str, dict]]:
-    """(segundos de espera desde el inicio, tema, mensaje con marcas temporales desplazadas a ahora)."""
+def retimed(msgs: list[tuple[str, dict]], speed: float,
+            mark_replay: bool = False) -> Iterator[tuple[float, str, dict]]:
+    """(segundos de espera desde el inicio, tema, mensaje con marcas temporales desplazadas a ahora).
+
+    ``mark_replay`` marca las copias de una sesión grabada para que no se vuelvan a reproducir; las sesiones nuevas
+    del simulador no se marcan, porque son sesiones propias que luego se pueden reproducir con ``--session``.
+    """
     if not msgs:
         return
     t0 = _ts(msgs[0][1]["ts"])
@@ -138,7 +143,8 @@ def retimed(msgs: list[tuple[str, dict]], speed: float) -> Iterator[tuple[float,
         m["ts"] = iso(now + timedelta(seconds=offset / speed))
         if "t_start" in m.get("body", {}):
             m["body"]["t_start"] = iso(now + timedelta(seconds=((_ts(m["body"]["t_start"]) - t0).total_seconds()) / speed))
-        m.setdefault("body", {})["replay"] = True
+        if mark_replay:
+            m.setdefault("body", {})["replay"] = True
         yield offset / speed, topic, m
 
 
@@ -177,6 +183,8 @@ def main() -> None:
         msgs = dataset_session(days[args.athlete][args.day], rest_s=args.rest, faults=faults)
     elif args.session:
         msgs = recorded(args.session)
+        if not msgs:
+            ap.error(f"la sesión {args.session} no está en el lago (consulta --list)")
     else:
         ap.error("indica --athlete, --session, --athletes o --list")
     if args.no_position:
@@ -189,7 +197,7 @@ def main() -> None:
     while not bus.connected:
         time.sleep(0.2)
     start = time.monotonic()
-    for wait, topic, m in retimed(msgs, args.speed):
+    for wait, topic, m in retimed(msgs, args.speed, mark_replay=bool(args.session)):
         delay = wait - (time.monotonic() - start)
         if delay > 0:
             time.sleep(delay)

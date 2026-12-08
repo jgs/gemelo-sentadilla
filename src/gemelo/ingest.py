@@ -24,6 +24,7 @@ from gemelo.bus import Bus
 from gemelo.tags import TOPIC_ROOT, utc_now_iso
 
 log = logging.getLogger("ingest")
+RETRY_S = 3.0  # segundos entre intentos de reconexión con la base mientras está caída
 
 
 def lake_dir() -> Path:
@@ -80,6 +81,7 @@ class Store:
     def __init__(self, dsn: str, spool: Path | None = None) -> None:
         self.dsn = dsn
         self.conn: psycopg.Connection | None = None
+        self._retry_at = 0.0  # tras un fallo de conexión no se reintenta en cada mensaje (no frena la ingesta)
         self.pending: deque[dict] = deque(maxlen=200_000)
         self.spool = spool or spool_path()
         self.dead_path = self.spool.with_name("descartados_bd.jsonl")
@@ -118,6 +120,8 @@ class Store:
     def _connect(self) -> bool:
         if self.conn is not None and not self.conn.closed:
             return True
+        if time.monotonic() < self._retry_at:
+            return False
         try:
             self.conn = psycopg.connect(self.dsn, autocommit=True, connect_timeout=3)
             log.info("Conectado a TimescaleDB")
@@ -125,6 +129,7 @@ class Store:
         except psycopg.Error as e:
             log.warning("TimescaleDB no disponible: %s", e)
             self.conn = None
+            self._retry_at = time.monotonic() + RETRY_S
             return False
 
     def write(self, msg: dict[str, Any]) -> None:
