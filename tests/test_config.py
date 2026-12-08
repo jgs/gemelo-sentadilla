@@ -20,6 +20,9 @@ def test_every_tag_belongs_to_an_element_of_the_maqueta_and_vice_versa():
     assert in_maq <= set(cat), in_maq - set(cat)
     for t, d in cat.items():
         assert d.elemento in ids, (t, d.elemento)
+    by_element = {n["id"]: set(n.get("tags", [])) for n in nodes(maq["raiz"])}
+    missing = [t for t, d in cat.items() if t not in by_element[d.elemento]]
+    assert not missing, missing  # y cada tag del catálogo aparece en la lista de su elemento
 
 
 def test_glb_has_a_node_per_bar_and_disc():
