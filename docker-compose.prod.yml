@@ -1,0 +1,75 @@
+# Producción: se superpone a docker-compose.yml. El laboratorio y la demostración siguen con docker-compose.yml solo.
+#   scripts/generar_certificados.sh            # una vez: CA propia y certificado de servidor en infra/certs/
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+# Cambios respecto al laboratorio (docs/08_Despliegue_y_operacion.md, «Laboratorio y producción»):
+#   - MQTT solo con TLS (8883); panel y API por HTTPS (8000); Grafana por HTTPS (3000) y sin acceso anónimo.
+#   - TimescaleDB sin puerto publicado: solo la ven los servicios de la red interna.
+#   - Las contraseñas son obligatorias (.env): no hay valores por defecto con el nombre del rol.
+
+x-tls-env: &tls-env
+  MQTT_PORT: "8883"
+  MQTT_TLS_CA: /certs/ca.crt
+  MQTT_HOST: mosquitto
+  MQTT_USER: operador
+  MQTT_PASSWORD: ${MQTT_PASSWORD_OPERADOR:?define MQTT_PASSWORD_OPERADOR en .env}
+  DATABASE_URL: postgresql://gemelo:${POSTGRES_PASSWORD:?define POSTGRES_PASSWORD en .env}@timescaledb:5432/gemelo
+
+x-certs: &certs ./infra/certs:/certs:ro
+
+services:
+  mosquitto:
+    ports: !override ["8883:8883"]
+    environment:
+      MQTT_TLS: "1"
+      MQTT_PASSWORD_OPERADOR: ${MQTT_PASSWORD_OPERADOR:?define MQTT_PASSWORD_OPERADOR en .env}
+      MQTT_PASSWORD_OBSERVADOR: ${MQTT_PASSWORD_OBSERVADOR:?define MQTT_PASSWORD_OBSERVADOR en .env}
+      MQTT_PASSWORD_ADMINISTRADOR: ${MQTT_PASSWORD_ADMINISTRADOR:?define MQTT_PASSWORD_ADMINISTRADOR en .env}
+    volumes:
+      - ./infra/certs:/mosquitto/certs:ro
+
+  timescaledb:
+    ports: !reset []
+
+  ingest:
+    environment:
+      <<: *tls-env
+      MQTT_USER: observador
+      MQTT_PASSWORD: ${MQTT_PASSWORD_OBSERVADOR:?define MQTT_PASSWORD_OBSERVADOR en .env}
+    volumes: [./data:/data, *certs]
+
+  models:
+    command: >-
+      uvicorn gemelo.models.service:app --host 0.0.0.0 --port 8000
+      --ssl-certfile /certs/servidor.crt --ssl-keyfile /certs/servidor.key
+    environment:
+      <<: *tls-env
+      PANEL_PASSWORD_OBSERVADOR: ${PANEL_PASSWORD_OBSERVADOR:?define PANEL_PASSWORD_OBSERVADOR en .env}
+      PANEL_PASSWORD_OPERADOR: ${PANEL_PASSWORD_OPERADOR:?define PANEL_PASSWORD_OPERADOR en .env}
+      PANEL_PASSWORD_ADMINISTRADOR: ${PANEL_PASSWORD_ADMINISTRADOR:?define PANEL_PASSWORD_ADMINISTRADOR en .env}
+    volumes: [./data:/data, *certs]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import ssl, urllib.request; urllib.request.urlopen('https://localhost:8000/health', context=ssl.create_default_context(cafile='/certs/ca.crt'))"]
+
+  grafana:
+    environment:
+      GF_SERVER_PROTOCOL: https
+      GF_SERVER_CERT_FILE: /certs/servidor.crt
+      GF_SERVER_CERT_KEY: /certs/servidor.key
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?define GRAFANA_ADMIN_PASSWORD en .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?define POSTGRES_PASSWORD en .env}
+    volumes:
+      - ./infra/grafana/provisioning:/etc/grafana/provisioning:ro
+      - *certs
+
+  edge_vision:
+    environment: *tls-env
+    volumes: [./data:/data, *certs]
+
+  replay:
+    environment: *tls-env
+    volumes: [./data:/data, *certs]
+
+  calibrate:
+    environment: *tls-env
+    volumes: [./data:/data, *certs]

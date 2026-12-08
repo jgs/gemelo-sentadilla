@@ -135,7 +135,7 @@ usa si la demostración en vivo falla: la rúbrica puntúa la demostración en d
 | Si solo velocidad da lo mismo, ¿para qué la mezcla? | Con 69 series la diferencia no es significativa. Pero la parte de capacidad deja prever, antes de empezar, en qué repetición parar, y eso la velocidad sola no puede hacerlo. |
 | ¿Por qué falla más al 70 %? | Porque con cargas ligeras la velocidad cae poco entre repeticiones hasta que estás muy cerca del fallo. El estudio original vio lo mismo, y por eso el panel muestra confianza baja a esa carga. |
 | ¿Qué pasa si se cae la base de datos? | Lo acabamos de ver: el consejo sigue, la incidencia queda registrada y no se pierden datos. |
-| ¿Y la seguridad? | Hay usuarios por rol en el bus y en el panel, sin acceso anónimo. No tiene TLS, porque está pensado solo para red local, y así lo declaro. |
+| ¿Y la seguridad? | Hay usuarios por rol en el bus y en el panel, sin acceso anónimo. La demo usa la configuración de laboratorio, sin TLS, solo en red local. La de producción (`docker-compose.prod.yml`) cifra el bus y el panel con TLS y obliga a cambiar las contraseñas. |
 | ¿Por qué MQTT? | Porque es publicación-suscripción ligera, fácil de grabar y reinyectar, y es un estándar en IoT. |
 | ¿Cuánto cuesta? | Nada: es código abierto y un ordenador. |
 

@@ -167,5 +167,5 @@ Detalle técnico y contraseñas: `05_Interfaces.md` (sección 4.4) y `08_Desplie
 La interfaz se ha contrastado con tres personas, pero antes de los cambios, así que falta repetir el contraste
 con la versión actual y medir si sube la confianza. Además, nadie ha usado el panel entrenando de verdad, porque
 el atleta lo representa el simulador; la legibilidad a 2–3 m y la voz con ruido de gimnasio quedan por
-comprobar en la fase 2. La propuesta de carga (S3) tampoco está validada con datos reales. Por último, no hay
-TLS, de modo que el panel solo debe usarse en la red local.
+comprobar en la fase 2. La propuesta de carga (S3) tampoco está validada con datos reales. Por último, en la
+configuración de laboratorio no hay TLS, de modo que fuera de la red local hay que usar la de producción (HTTPS).
