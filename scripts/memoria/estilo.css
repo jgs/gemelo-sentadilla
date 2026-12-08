@@ -34,3 +34,13 @@ ol.toc li a { flex: 1; color: #1d1d1f; text-decoration: none; } ol.toc .e { disp
 .nota { font-size: 8.5pt; color: #666; }
 ol.biblio li { margin-bottom: 6px; }
 a { color: #0b5c8a; }
+/* Entregables separados */
+.portada { height: auto; justify-content: flex-start; padding-top: 20mm; }
+.portada table.meta { width: 100%; font-size: 9pt; margin-top: 8mm; }
+.portada table.meta td { border: none; border-bottom: 1px solid #e3e8ec; padding: 4px 10px 4px 0; }
+.portada table.meta td:first-child { width: 42mm; }
+h2.indice-t { margin-top: 10mm; }
+ol.toc li { font-size: 10pt; padding: 2px 0; }
+main.doc { break-before: page; }
+section.anexo-doc { break-before: page; } section.referencias { margin-top: 10mm; }
+.portada .titulo { font-size: 28pt; }

@@ -1,4 +1,4 @@
-// Numera figuras y tablas por capítulo, dibuja los diagramas Mermaid y avisa de que la página está lista.
+// Dibuja los diagramas Mermaid, numera figuras y tablas, marca los apartados para el índice y lo rellena.
 (async function () {
   document.querySelectorAll('pre.mermaid').forEach(function (pre) {
     var d = document.createElement('div');
@@ -16,44 +16,47 @@
     var svg = d.querySelector('svg'); if (!svg || !svg.viewBox || !svg.viewBox.baseVal) continue;
     var vb = svg.viewBox.baseVal, src = d.dataset.src || '';
     if (vb.width / vb.height > 2.2 && /flowchart LR/.test(src)) {
-      try {
-        var r = await mermaid.render('vertical' + (i++), src.replace('flowchart LR', 'flowchart TB'));
-        d.innerHTML = r.svg;
-      } catch (e) { console.error(e); }
+      try { var r = await mermaid.render('vertical' + (i++), src.replace('flowchart LR', 'flowchart TB')); d.innerHTML = r.svg; }
+      catch (e) { console.error(e); }
     }
   }
 
-  document.querySelectorAll('section.capitulo').forEach(function (sec) {
-    var n = sec.dataset.num, f = 0, t = 0, titulo = '';
-    if (sec.dataset.marca) {
-      var m = document.createElement('span');
-      m.className = 'marca';
-      m.textContent = '[[' + sec.id + ']]';
-      sec.insertBefore(m, sec.firstChild);
+  var main = document.querySelector('main.doc');
+  var f = 0, t = 0, titulo = '', s = 0;
+  var toc = document.getElementById('toc');
+  main.querySelectorAll('h2, h3, h4, table, p > em:only-child').forEach(function (el) {
+    if (el.tagName === 'H2') {
+      s += 1;
+      el.id = 's' + s;
+      var m = document.createElement('span'); m.className = 'marca'; m.textContent = '[[s' + s + ']]';
+      el.prepend(m);
+      var li = document.createElement('li');
+      var p = window.__paginas && window.__paginas['s' + s] ? window.__paginas['s' + s] : '';
+      li.innerHTML = '<a href="#s' + s + '"></a><span class="p">' + p + '</span>';
+      li.firstChild.textContent = el.textContent.replace(/\[\[s\d+\]\]/, '');
+      toc.appendChild(li);
     }
-    sec.querySelectorAll('h2, h3, h4, table, p > em:only-child, div.mermaid').forEach(function (el) {
-      if (/^H[234]$/.test(el.tagName)) { titulo = el.textContent.replace(/^[\dA-Z.]+\s+/, ''); return; }
-      if (el.tagName === 'EM') {
-        var txt = el.textContent;
-        if (/^Figura\s+\d+\./.test(txt)) {
-          f += 1;
-          el.textContent = txt.replace(/^Figura\s+\d+\./, 'Figura ' + n + '.' + f + '.');
-          el.parentElement.classList.add('pie');
-          var prev = el.parentElement.previousElementSibling;
-          if (prev && prev.classList.contains('mermaid')) {
-            var fig = document.createElement('figure');
-            prev.before(fig); fig.appendChild(prev); fig.appendChild(el.parentElement);
-          }
+    if (/^H[234]$/.test(el.tagName)) { titulo = el.textContent.replace(/\[\[s\d+\]\]/, '').replace(/^(Anexo [A-Z]\.|[\dA-Z.]+)\s+/, ''); return; }
+    if (el.tagName === 'EM') {
+      var txt = el.textContent;
+      if (/^Figura\s+\d+\./.test(txt)) {
+        f += 1;
+        el.textContent = txt.replace(/^Figura\s+\d+\./, 'Figura ' + f + '.');
+        el.parentElement.classList.add('pie');
+        var prev = el.parentElement.previousElementSibling;
+        if (prev && prev.classList.contains('mermaid')) {
+          var fig = document.createElement('figure');
+          prev.before(fig); fig.appendChild(prev); fig.appendChild(el.parentElement);
         }
-        return;
       }
-      if (el.tagName === 'TABLE' && !el.classList.contains('glosario') && !el.querySelector('caption')) {
-        t += 1;
-        var c = document.createElement('caption');
-        c.textContent = 'Tabla ' + n + '.' + t + '. ' + (titulo || 'Datos') + '. Fuente: elaboración propia.';
-        el.insertBefore(c, el.firstChild);
-      }
-    });
+      return;
+    }
+    if (el.tagName === 'TABLE' && !el.querySelector('caption')) {
+      t += 1;
+      var c = document.createElement('caption');
+      c.textContent = 'Tabla ' + t + '. ' + (titulo || 'Datos') + '. Fuente: elaboración propia.';
+      el.insertBefore(c, el.firstChild);
+    }
   });
   window.__listo = true;
 })();
