@@ -84,7 +84,8 @@ def tg(v, q=0, k=0):
 
 def test_mod003_rules():
     assert mod003.check_rep({"BAR1.rep.vmean": tg(0.28)}, mvt=0.30)[0].severity == "alarma"
-    assert mod003.check_rep({"BAR1.rep.vmean": tg(0.33)}, mvt=0.30)[0].severity == "aviso"
+    assert mod003.check_rep({"BAR1.rep.vmean": tg(0.33)}, mvt=0.30)[0].severity == "alarma"  # < MVT + 0,06
+    assert mod003.check_rep({"BAR1.rep.vmean": tg(0.38)}, mvt=0.30)[0].severity == "aviso"  # < MVT + 0,11
     assert mod003.check_rep({"BAR1.rep.vmean": tg(0.50)}, mvt=0.30) == []
     assert mod003.check_rep({"BAR1.rep.vmean": tg(0.50, k=20)}, mvt=0.30)[0].mode == "DATO_NO_VALIDO"
     assert {f.mode for f in mod003.check_set(tg(32.0), pain=1)} == {"DOLOR", "VL_EXCESIVA"}

@@ -12,8 +12,8 @@ final es siempre del atleta o del entrenador (lazo de retorno por recomendación
   (`docs/07_Validacion.md`).
 - **Resultado:** el consejo de parar llega con 1–3 repeticiones reales en reserva en el 64 % de las series,
   frente al 38 % de la regla habitual del 20 % de pérdida de velocidad. El 1RM del día se estima con un 3,9 %
-  de error medio. Las alarmas de MOD-003 casi no dan falsas alarmas (1,2 %), y con el aviso el gemelo avisa
-  en 62 de 69 series con una repetición de margen en mediana (`scripts/validar_mod003.py`).
+  de error medio. La alarma de repetición lenta (MOD-003) salta en el 78 % de las repeticiones a una o ninguna
+  del fallo, con un 8,1 % de falsas alarmas y 2 repeticiones de margen en mediana (`scripts/validar_mod003.py`).
 - **Nivel de madurez objetivo:** 4, prescriptivo. **Coste:** cero.
 - **Asignatura:** Gemelos Digitales, Universidad Intercontinental de la Empresa.
 
