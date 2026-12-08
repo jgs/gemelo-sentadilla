@@ -33,7 +33,7 @@ def open_source(src: str) -> cv2.VideoCapture:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--source", default=os.environ.get("CAMERA_URL", "0"))
-    ap.add_argument("--px-per-m", type=float, default=float(os.environ.get("PX_PER_M", "0")) or None)
+    ap.add_argument("--px-per-m", type=float, default=float(os.environ.get("PX_PER_M") or 0) or None)
     ap.add_argument("--set-gap", type=float, default=10.0, help="segundos sin repeticiones que cierran la serie")
     ap.add_argument("--file-clock", action="store_true",
                     help="usar el reloj del vídeo (para ficheros grabados) en vez del reloj real")
@@ -41,7 +41,8 @@ def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
 
     bus = Bus("edge_vision")
-    pipe = EdgePipeline(lambda topic, msg: bus.publish(topic, msg, qos=0 if msg["type"] == "position" else 1))
+    pipe = EdgePipeline(lambda topic, msg: bus.publish(topic, msg, qos=0 if msg["type"] == "position" else 1),
+                        set_gap_s=args.set_gap)
     tracker = MarkerTracker(TrackerConfig(px_per_m=args.px_per_m))
     cap = open_source(args.source)
     log.info("Sesión %s, fuente %s", pipe.session, args.source)

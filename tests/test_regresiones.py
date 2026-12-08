@@ -41,3 +41,12 @@ def test_replayed_copies_are_not_replayed_again(tmp_path):
         "\n".join(json.dumps({"topic": "t", "payload": p}) for p in (rep, copy)) + "\n", encoding="utf-8")
     assert len(replay.recorded("S1", root=tmp_path)) == 1
     assert replay.list_sessions(root=tmp_path) == {"S1": 1}
+
+
+def test_simulator_session_can_be_replayed(tmp_path):
+    rep = {"type": "rep", "ts": "2026-12-07T10:00:00Z", "body": {"session": "A08-D2-X", "set": 1, "rep": 1, "tags": []}}
+    sent = [m for _, _, m in replay.retimed([("t", rep)], 20)]  # así publica el simulador (--athlete y «Simular»)
+    (tmp_path / "2026-12-07.jsonl").write_text(json.dumps({"topic": "t", "payload": sent[0]}) + "\n", encoding="utf-8")
+    assert replay.list_sessions(root=tmp_path) == {"A08-D2-X": 1}
+    assert len(replay.recorded("A08-D2-X", root=tmp_path)) == 1
+    assert all(m["body"]["replay"] for _, _, m in replay.retimed([("t", rep)], 20, mark_replay=True))

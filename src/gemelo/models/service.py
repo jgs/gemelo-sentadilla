@@ -79,7 +79,7 @@ session = Session(_emit)
 monitor = Monitor(bus_connected=lambda: bool(_bus.connected) if _bus is not None else None,
                   db_url=os.environ.get("DATABASE_URL"))
 truth: dict[int, dict] = {}  # RIR real publicado por el simulador; solo para mostrar, el gemelo no lo usa
-vigilancia = ModelHealth()  # vigila el error de MOD-002 con el RIR real, después de cada serie (REQ-0061)
+vigilancia = ModelHealth()  # vigila el error de MOD-002 con el RIR real, después de cada serie (REQ-0067)
 
 
 def _check_model_health(body: dict) -> None:
@@ -239,7 +239,7 @@ def models() -> dict:
 
 @app.get("/models/health")
 def model_health() -> dict:
-    """REQ-0061: error de MOD-002 frente al RIR real en las últimas series del atleta en curso."""
+    """REQ-0067: error de MOD-002 frente al RIR real en las últimas series del atleta en curso."""
     with _lock:
         return vigilancia.snapshot()
 

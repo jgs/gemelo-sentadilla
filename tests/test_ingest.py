@@ -70,3 +70,17 @@ def test_malformed_message_is_set_aside_and_does_not_block_the_queue(tmp_path):
     store.write(msg(1))
     assert not store.pending and len(sink) == 1
     assert (tmp_path / "descartados_bd.jsonl").exists()
+
+
+def test_db_down_does_not_retry_on_every_message(tmp_path, monkeypatch):
+    calls = []
+
+    def down(*a, **k):
+        calls.append(1)
+        raise psycopg.OperationalError("caída")
+
+    monkeypatch.setattr(psycopg, "connect", down)
+    s = Store("dsn", tmp_path / "pendiente_bd.jsonl")
+    for i in range(1, 51):
+        s.write(msg(i))
+    assert len(calls) == 1 and len(s.pending) == 50  # todo en cola, un solo intento mientras dura la espera
