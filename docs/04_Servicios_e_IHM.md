@@ -30,9 +30,9 @@ CONOPS) cambió la forma de atender varias de ellas, como se explica en las secc
 
 | N.º | Servicio | Pregunta que responde | Cuándo | Modelo | Nivel | Requisitos |
 | --- | --- | --- | --- | --- | --- | --- |
-| S1 | Previsión de la serie | Con esta carga, ¿cuántas repeticiones haré y dónde paro? | Al fijar la carga | MOD-002 (capacidad) | Predictivo | REQ-0040, REQ-0041 |
-| S2 | Consejo de seguir o parar | ¿Cuántas me quedan? ¿Sigo? | Tras cada repetición, < 2 s | MOD-002 (mezcla) | Prescriptivo | REQ-0036, REQ-0044 |
-| S3 | Propuesta de carga | ¿Qué pongo en la siguiente serie? | Al cerrar la serie | Recomendador sobre MOD-002 | Prescriptivo | REQ-0040 a REQ-0043 |
+| S1 | Previsión de la serie | Con esta carga, ¿cuántas repeticiones haré y dónde paro? | Al fijar la carga | MOD-002 (capacidad) | Predictivo | REQ-0062 |
+| S2 | Consejo de seguir o parar | ¿Cuántas me quedan? ¿Sigo? | Tras cada repetición, < 2 s | MOD-002 (mezcla) | Prescriptivo | REQ-0044, REQ-0061, REQ-0064 |
+| S3 | Propuesta de carga | ¿Qué pongo en la siguiente serie? | Al cerrar la serie | Recomendador sobre MOD-002 | Prescriptivo | REQ-0036, REQ-0040 a REQ-0043 |
 | S4 | 1RM del día | ¿Cómo estoy hoy de fuerza? | Al cerrar cada serie | MOD-001 v0.2 | Diagnóstico | REQ-0037 |
 | S5 | Alertas | ¿Hay algo que deba saber ya? | Tras cada repetición o serie | MOD-003 | Diagnóstico | REQ-0045 |
 | S6 | ¿Qué pasa si…? | ¿Y si pongo 120 kg × 5? | A demanda (`POST /simulate`) | MOD-002 | Predictivo | REQ-0049 |

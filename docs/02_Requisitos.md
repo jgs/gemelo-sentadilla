@@ -92,7 +92,7 @@ Los requisitos que empiezan por «Fase 2.» solo se pueden verificar con la cám
 | ID | Requisito | Prioridad | Origen | Verif. | Lugar | Componente | Estado |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | REQ-0040 | El recomendador emitirá la recomendación de carga para la serie siguiente en menos de 5 s desde el cierre de la serie. | Imprescindible | OPE-02 | T | Dev | SW-MOD | Verificado |
-| REQ-0041 | El recomendador limitará cualquier cambio de carga a ±5 kg por serie. | Imprescindible | OPE-02 | T | Dev | SW-MOD | Verificado |
+| REQ-0041 | El recomendador no propondrá subir la carga más de 5 kg respecto a la serie anterior. | Imprescindible | OPE-02 | T | Dev | SW-MOD | Verificado |
 | REQ-0042 | El recomendador no propondrá subir carga si el atleta ha marcado dolor, la serie anterior tuvo una repetición bajo el umbral mínimo de velocidad o algún dato de la serie tiene Q ≠ 0 o K ≠ 0. | Imprescindible | OPE-02 | T | Dev | SW-MOD | Verificado |
 | REQ-0043 | Cada recomendación incluirá las repeticiones previstas hasta el fallo, la reserva esperada, el rendimiento del día respecto a la calibración y la serie en que se basa. | Imprescindible | OPE-03 | I | Dev | SW-MOD, SW-UI | Verificado |
 | REQ-0061 | El servicio publicará tras cada repetición el RIR estimado y el consejo «seguir» o «parar» en menos de 1 s desde que recibe la repetición. | Imprescindible | OPE-02 | T | Dev | SW-MOD | Verificado |

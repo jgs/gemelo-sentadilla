@@ -226,7 +226,7 @@ Previsión al fijar la carga y consejo tras una repetición:
 ```json
 {"type": "advice", "body": {"session": "A08-D2-20261207T152241Z", "set": 2, "rep": 0,
   "tags": [{"t": "GD.BAR1.capacity.forecast", "v": 10.1, "q": 0, "k": 0}],
-  "detail": {"load": 132.0, "pct": 0.8, "capacity": 10.1, "suggested_stop_rep": 7, "in_validated_range": true,
+  "detail": {"load": 132.0, "pct": 0.8, "capacity": 10.1, "suggested_stop_rep": 8, "in_validated_range": true,
              "capacity_factor": 1.13, "athlete": "A08"}}}
 {"type": "advice", "body": {"session": "A08-D2-20261207T152241Z", "set": 2, "rep": 7,
   "tags": [{"t": "GD.BAR1.rir.estimate", "v": 2.4, "q": 0, "k": 0}, {"t": "GD.BAR1.advice", "v": "parar", "q": 0, "k": 0}],

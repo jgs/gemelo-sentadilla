@@ -42,7 +42,7 @@ Otros resultados en los atletas de prueba:
 
 ## MOD-001: 1RM del día (REQ-0037, umbral ±5 %)
 
-El 1RM del día 2 se estima sin conocerlo: la relación velocidad–%1RM de cada atleta se calibra en su día 1 y se aplica a la velocidad de la primera repetición de cada serie del día 2. Método elegido en los atletas de desarrollo: **mean** (alternativas: mean 4,7 %, median 5,3 %, heaviest 6,6 %).
+El 1RM del día 2 se estima sin conocerlo: la relación velocidad–%1RM de cada atleta se calibra en su día 1 y se aplica a la velocidad de la primera repetición de cada serie del día 2. Método elegido en los atletas de desarrollo: **media de las series** (alternativas: media de las series 4,7 %, mediana de las series 5,3 %, solo la serie más pesada 6,6 %).
 
 | Atletas | n | Error absoluto medio | Sesgo | Dentro de ±5 % | v0.1: extrapolar a la MVT (error medio / ±5 %) |
 | --- | --- | --- | --- | --- | --- |
