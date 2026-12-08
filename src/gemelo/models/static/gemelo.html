@@ -110,7 +110,7 @@
   <div id="alist" class="alist"></div>
   <div id="labels"></div>
   <div class="mode"><button id="b-labels" class="on" onclick="toggle('labels')">Etiquetas</button><button id="b-rot" class="on" onclick="toggle('rot')">Girar solo</button></div>
-  <div class="legend" id="legend">Altura de la barra medida por el sensor (10 Hz) · color del atleta = consejo del gemelo · arrastra para girar</div>
+  <div class="legend" id="legend">Altura de la barra medida por el sensor (10 Hz) · camiseta y halo = consejo del gemelo · estela de la barra: <span style="color:#4cc38a">subida</span> / <span style="color:#3fb7f0">bajada</span> · arrastra para girar</div>
 </main>
 
 <section class="right" id="insp"></section>
@@ -136,6 +136,7 @@ let tagv = {};            // último valor de cada tag: {v, q, k, ts}
 let sets = {};            // n → {load, reps:[{v, advice, rir, tags}], truth}
 let alerts = [], sel = null, hidden = {}, opts = {labels: true, rot: true};
 let pendingLoad = null;
+let dispY = null, lastFrame = 0, trail = [];
 let barY = 1.40, live = true, cursor = null, anim = null, yaw = -0.7, session = null, athlete = null;
 
 // ------------------------------------------------------------------ datos
@@ -360,11 +361,6 @@ function plates(load) {
   for (const d of inv) { let n = Math.floor(d.u / 2); while (n-- > 0 && side >= d.kg - 1e-6) { out.push(d); side -= d.kg; } }
   return out;
 }
-function ik(ax, ay, hx, hy, l1, l2) {  // rodilla a partir de tobillo y cadera (dos segmentos)
-  const dx = hx - ax, dy = hy - ay, d = Math.min(Math.hypot(dx, dy), l1 + l2 - 1e-3);
-  const a = Math.atan2(dy, dx), b = Math.acos((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d));
-  return [ax + l1 * Math.cos(a - b), ay + l1 * Math.sin(a - b)];
-}
 function loop() {
   const cv = $('scene'), r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
   if (cv.width !== Math.round(r.width * dpr)) { cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); }
@@ -372,9 +368,14 @@ function loop() {
   if (opts.rot && drag == null) yaw += 0.002;
   if (anim) {  // repetición revivida
     const t = (performance.now() - anim.t0) / 1000, T = anim.down + 0.3 + anim.up;
-    barY = t < anim.down ? anim.top - anim.rom * t / anim.down : t < anim.down + 0.3 ? anim.top - anim.rom : t < T ? anim.top - anim.rom + anim.rom * (t - anim.down - 0.3) / anim.up : anim.top;
+    const ease = u => (1 - Math.cos(Math.PI * Math.min(1, Math.max(0, u)))) / 2;  // perfil suave: misma duración, misma velocidad media
+    barY = t < anim.down ? anim.top - anim.rom * ease(t / anim.down) : t < anim.down + 0.3 ? anim.top - anim.rom
+      : anim.top - anim.rom + anim.rom * ease((t - anim.down - 0.3) / anim.up);
     if (t > T + 0.8) anim = null;
   }
+  const now = performance.now(), dt = Math.min(0.1, (now - (lastFrame || now)) / 1000); lastFrame = now;
+  dispY = anim || dispY == null ? barY : dispY + (barY - dispY) * Math.min(1, dt * 10);  // la posición llega a 10 Hz: se interpola
+  trail.push({t: now, y: dispY}); while (trail.length && now - trail[0].t > 2600) trail.shift();
   const pitch = 0.30, S = Math.min(W, H) / 3.3;
   const P = (x, y, z) => {
     const x1 = x * Math.cos(yaw) - z * Math.sin(yaw), z1 = x * Math.sin(yaw) + z * Math.cos(yaw);
@@ -400,23 +401,69 @@ function loop() {
   g.strokeStyle = '#1b2742'; g.lineWidth = 1;
   for (let i = -5; i <= 5; i++) { let a = P(i * 0.3, 0, -1.6), b = P(i * 0.3, 0, 1.6); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); a = P(-1.5, 0, i * 0.32); b = P(1.5, 0, i * 0.32); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); }
   const c = current(), adv = c?.R.advice, hl = id => sel && sel.endsWith(id);
-  const y = barY, rackC = hl('RACK1') ? '#fff' : '#6b7894';
+  const y = dispY, rackC = hl('RACK1') ? '#fff' : '#6b7894';
   // rack con barras de seguridad
   for (const z of [-0.6, 0.6]) { line([-0.25, 0, z], [-0.25, 2.1, z], rackC, 6, 'RACK1'); line([0.35, 0, z], [0.35, 2.1, z], rackC, 6, 'RACK1'); line([-0.25, 2.1, z], [0.35, 2.1, z], rackC, 5, 'RACK1'); }
   for (const z of [-0.6, 0.6]) line([-0.45, 0.75, z], [0.6, 0.75, z], '#b45309', 5, 'RACK1');
-  // atleta (de perfil, mira a +x; cadera y rodillas por cinemática a partir de la altura de la barra)
-  const depth = Math.max(0, Math.min(0.75, 1.40 - y)), lean = 0.08 + 0.6 * depth / 0.75;
-  const sh = [-0.02, y - 0.04], hip = [sh[0] - 0.44 * Math.sin(lean), sh[1] - 0.44 * Math.cos(lean)];
-  const ank = [0.04, 0.09], kn = ik(ank[0], ank[1], hip[0], hip[1], 0.45, 0.45);
-  const kneeFwd = kn[0] < Math.min(ank[0], hip[0]) ? [ank[0] + (ank[0] - kn[0]), kn[1]] : kn;
-  const ac = hl('ATL1') ? '#ffffff' : adv === 'parar' ? '#ef5350' : adv === 'seguir' ? '#4cc38a' : '#9fb3d9';
-  for (const z of [-0.16, 0.16]) {
-    line([ank[0], ank[1], z], [kneeFwd[0], kneeFwd[1], z], ac, 11, 'ATL1'); line([kneeFwd[0], kneeFwd[1], z], [hip[0], hip[1], z * 0.8], ac, 13, 'ATL1');
-    line([0.0, 0.02, z], [0.2, 0.02, z], ac, 9, 'ATL1');
-    line([sh[0], sh[1] - 0.05, z * 1.4], [sh[0] + 0.12, sh[1] - 0.22, z * 2.2], ac, 8, 'ATL1'); line([sh[0] + 0.12, sh[1] - 0.22, z * 2.2], [-0.03, y, z * 3.0], ac, 7, 'ATL1');
+  // ---- atleta (mira a +x). Cinemática inversa en el plano sagital a partir de la altura medida de la barra:
+  // tobillo fijo, la tibia se inclina con la profundidad y la cadera es el cruce de las circunferencias
+  // muslo–rodilla y tronco–barra (barra sobre el mediopié, como en una sentadilla trasera).
+  const t3 = now / 1000, BX = -0.03, LS = 0.44, LT = 0.44, LB = 0.44, ANK = [-0.08, 0.09];
+  const dep = Math.max(0, Math.min(1.15, (1.40 - y) / 0.55)), th = 0.62 * dep;
+  const KN = [ANK[0] + LS * Math.sin(th), ANK[1] + LS * Math.cos(th)];
+  let HP; { const dx = BX - KN[0], dy = y - KN[1], d = Math.hypot(dx, dy), ux = dx / d, uy = dy / d;
+    if (d >= LT + LB - 1e-4) HP = [KN[0] + ux * LT, KN[1] + uy * LT];
+    else { const a = (LT * LT - LB * LB + d * d) / (2 * d), h = Math.sqrt(Math.max(0, LT * LT - a * a)), mx = KN[0] + ux * a, my = KN[1] + uy * a;
+      const c1 = [mx - uy * h, my + ux * h], c2 = [mx + uy * h, my - ux * h]; HP = c1[0] < c2[0] ? c1 : c2; } }
+  const tl = Math.hypot(BX - HP[0], y - HP[1]), U = [(BX - HP[0]) / tl, (y - HP[1]) / tl], N = [U[1], -U[0]];  // eje del tronco y su normal hacia delante
+  const at2 = (o, du, dn) => [o[0] + U[0] * du + N[0] * dn, o[1] + U[1] * du + N[1] * dn];
+  const SHJ = at2([BX, y], -0.06, 0.07), NECK = at2([BX, y], 0.0, 0.07), HEAD = at2([BX, y], 0.17, 0.09);
+  const sh = HEAD;  // para la etiqueta del consejo
+  const ac = hl('ATL1') ? '#ffffff' : adv === 'parar' ? '#ef5350' : adv === 'seguir' ? '#3fbf7f' : '#5b7bb5';
+  const SKIN = hl('ATL1') ? '#ffffff' : '#c9d3e6', SHORTS = '#3a4a70', SHOE = '#e8edf6';
+  if (!hidden.ATL1) {
+    // halo en el suelo con el color del consejo (late al pedir PARAR) y sombra
+    const ring = (r, cx = -0.04) => Array.from({length: 40}, (_, i) => P(cx + r * Math.cos(i * Math.PI / 20), 0.002, r * Math.sin(i * Math.PI / 20)));
+    const fillPoly = (pts, f) => { g.fillStyle = f; g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.fill(); };
+    const pulse = adv === 'parar' ? 0.5 + 0.5 * Math.sin(t3 * 7) : 0.6;
+    g.globalAlpha = 0.10 + 0.10 * pulse; fillPoly(ring(0.75), ac); fillPoly(ring(0.5), ac); g.globalAlpha = 0.35; fillPoly(ring(0.3, 0.0), '#02060d'); g.globalAlpha = 1;
   }
-  line([hip[0], hip[1], 0], [sh[0], sh[1], 0], ac, 22, 'ATL1');
-  ball([sh[0] + 0.06 * Math.sin(lean) + 0.03, sh[1] + 0.2, 0], 0.1, ac, 'ATL1');
+  // tubo con volumen: borde oscuro, cuerpo y brillo desplazado hacia la luz
+  const tube = (a, b, r, color, k = 'ATL1') => { if (hidden[k]) return; const A = P(...a), B = P(...b);
+    prims.push({z: (A[2] + B[2]) / 2 - 0.001, k, draw() { const w = 2 * r * S * (A[3] + B[3]) / 2; g.lineCap = 'round';
+      const st = (col, ww, o = 0) => { g.strokeStyle = col; g.lineWidth = ww; g.beginPath(); g.moveTo(A[0] - o, A[1] - o); g.lineTo(B[0] - o, B[1] - o); g.stroke(); };
+      st(shade(color, 0.45), w); st(shade(color, 0.78), w * 0.78, w * 0.06); st(color, w * 0.45, w * 0.14); st('rgba(255,255,255,.28)', w * 0.14, w * 0.22); }}); };
+  const sphere = (c3, r, color, k = 'ATL1') => { if (hidden[k]) return; const A = P(...c3);
+    prims.push({z: A[2] - 0.002, k, draw() { const rr = r * S * A[3], gr = g.createRadialGradient(A[0] - rr * 0.35, A[1] - rr * 0.4, rr * 0.1, A[0], A[1], rr);
+      gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.25, color); gr.addColorStop(1, shade(color, 0.4)); g.fillStyle = gr; g.beginPath(); g.arc(A[0], A[1], rr, 0, 7); g.fill(); }}); };
+  const Z = (p, z) => [p[0], p[1], z];
+  for (const sg of [-1, 1]) {
+    const hipJ = Z(HP, 0.10 * sg), knee = Z(KN, 0.17 * sg), ank = Z(ANK, 0.16 * sg);
+    tube([ANK[0] - 0.05, 0.04, 0.16 * sg], [ANK[0] + 0.17, 0.035, 0.20 * sg], 0.042, SHOE);           // zapatilla
+    tube(ank, knee, 0.052, SKIN);                                                                       // tibia
+    tube(knee, hipJ, 0.07, SKIN);                                                                       // muslo
+    tube(hipJ, [HP[0] + (KN[0] - HP[0]) * 0.45, HP[1] + (KN[1] - HP[1]) * 0.45, 0.13 * sg], 0.082, SHORTS);  // pantalón
+    sphere(knee, 0.058, SKIN);
+    // brazos: hombro → codo (atrás y abajo) → mano agarrando la barra por fuera de los hombros
+    const shJ = Z(SHJ, 0.19 * sg), hand = [BX, y, 0.43 * sg];
+    const mid = [(shJ[0] + hand[0]) / 2, (shJ[1] + hand[1]) / 2], elb = [mid[0] - N[0] * 0.13 - U[0] * 0.10, mid[1] - N[1] * 0.13 - U[1] * 0.10, 0.36 * sg];
+    tube(shJ, elb, 0.045, ac); tube(elb, hand, 0.04, SKIN); sphere(hand, 0.04, SKIN);
+  }
+  tube(Z(HP, -0.11), Z(HP, 0.11), 0.10, SHORTS);                       // pelvis
+  tube(Z(at2(HP, 0.06, 0), 0), Z(at2([BX, y], -0.10, 0.02), 0), 0.15, ac);  // tronco (camiseta con el color del consejo)
+  tube(Z(SHJ, -0.17), Z(SHJ, 0.17), 0.08, ac);                          // hombros
+  tube(Z(NECK, 0), Z(at2(NECK, 0.06, 0.01), 0), 0.045, SKIN);           // cuello
+  sphere(Z(HEAD, 0), 0.105, SKIN);                                      // cabeza
+  // estela de la barra: los últimos 2,6 s de altura, desplegados hacia atrás junto al extremo de la barra
+  if (!hidden.BAR1 && trail.length > 2) {
+    const pts = trail.map(q => ({p: P(BX - (now - q.t) / 1000 * 0.32, q.y, 1.22), a: 1 - (now - q.t) / 2600, up: 0}));
+    for (let i = 1; i < trail.length; i++) pts[i].up = trail[i].y - trail[i - 1].y;
+    prims.push({z: P(BX - 0.4, y, 1.22)[2], k: 'BAR1', draw() { g.lineCap = 'round';
+      for (let i = 1; i < pts.length; i++) { const A = pts[i - 1].p, B = pts[i].p; g.globalAlpha = Math.max(0, pts[i].a) * 0.9;
+        g.strokeStyle = pts[i].up > 0.0004 ? '#4cc38a' : pts[i].up < -0.0004 ? '#3fb7f0' : '#8d9ab3'; g.lineWidth = 3 * A[3];
+        g.beginPath(); g.moveTo(A[0], A[1]); g.lineTo(B[0], B[1]); g.stroke(); }
+      g.globalAlpha = 1; const E = pts[pts.length - 1].p; g.fillStyle = '#ffffff'; g.beginPath(); g.arc(E[0], E[1], 4 * E[3], 0, 7); g.fill(); }});
+  }
   // barra y discos
   const bc = hl('BAR1') ? '#ffffff' : '#c7d2e5';
   line([-0.03, y, -1.1], [-0.03, y, 1.1], bc, 5, 'BAR1');
