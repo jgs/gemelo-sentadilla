@@ -22,10 +22,11 @@ diseño de la arquitectura, concepto de ejecución, diseño de interfaces, asign
 
 El gemelo acompaña a un atleta durante una sesión de sentadilla. Por cada repetición recibe la velocidad de la
 barra con su marca temporal y su calidad, estima cuántas repeticiones le quedan antes del fallo (RIR), le aconseja
-seguir o parar para dejar el RIR objetivo y, al cerrar la serie, propone la carga de la siguiente. El activo de
-esta entrega son los 46 atletas del conjunto público de Jukic et al. (2024), reproducidos repetición a repetición
-por un simulador que entra en el gemelo por el mismo conector que usará la cámara en la fase 2 (DD-01, DD-02).
-El lazo de retorno pasa por la persona: el gemelo recomienda y el atleta decide (nivel 4, prescriptivo; DD-10).
+seguir o parar para dejar el RIR objetivo y, al cerrar la serie, propone la carga de la siguiente. Como activo de
+esta entrega tomé los 46 atletas del conjunto público de Jukic et al. (2024), que un simulador reproduce
+repetición a repetición y hace entrar en el gemelo por el mismo conector que usará la cámara en la fase 2 (DD-01,
+DD-02). El lazo de retorno pasa por la persona: el gemelo recomienda y el atleta decide (nivel 4, prescriptivo;
+DD-10).
 
 ### 1.3 Visión general del documento
 
@@ -54,21 +55,21 @@ El apartado 7 asigna cada requisito a sus componentes.
 
 ### 3.1 Infraestructura
 
-Un solo ordenador con Docker (HW-PC) aloja todo el gemelo. Una estación de entrenamiento genera muy poco
-volumen (unos 5 GB al año con margen ×2, [R6] §1), así que no hay nube ni clúster: la nube añadiría coste,
-latencia y dependencia de Internet sin aportar nada a una sala. Los servicios son contenedores definidos en un
-único `docker-compose.yml`. Los cuatro servicios del sistema (bus, historian, ingesta, modelos) y Grafana
-arrancan juntos; el simulador, la calibración y el conector de cámara son perfiles que se lanzan a demanda.
-No se necesita GPU.
+Todo el gemelo vive en un solo ordenador con Docker (HW-PC). Elegí esta opción porque una estación de
+entrenamiento genera muy poco volumen (unos 5 GB al año con margen ×2, [R6] §1); por eso descarté la nube y el
+clúster, que añadirían coste, latencia y dependencia de Internet sin aportar nada a una sala. Los servicios son
+contenedores definidos en un único `docker-compose.yml`. Los cuatro servicios del sistema (bus, historian,
+ingesta, modelos) y Grafana arrancan juntos, mientras que el simulador, la calibración y el conector de cámara
+son perfiles que se lanzan cuando hacen falta. No se necesita GPU.
 
 ### 3.2 Seguridad
 
 El bus no admite conexiones anónimas y aplica una ACL por rol. El panel y la API exigen HTTP Basic con los
 mismos tres roles. Las contraseñas se leen de `.env` y, si no existe, toman un valor por defecto que solo vale
-para el laboratorio. No hay TLS: es una decisión consciente para la red local de la sala (DD-13) y se documenta
-cómo activarlo (listener 8883 y proxy HTTPS, [R3] §4.4). Los datos son públicos y seudonimizados, y nunca salen
-de la máquina. El RIR real se aísla en un tema propio que la sesión del gemelo no lee (REQ-0063): es una
-barrera de diseño para que la validación no se contamine.
+para el laboratorio. No activé TLS porque el sistema solo funciona en la red local de la sala (DD-13), pero dejo
+documentado cómo activarlo (listener 8883 y proxy HTTPS, [R3] §4.4). Los datos son públicos y seudonimizados, y
+nunca salen de la máquina. Además, aislé el RIR real en un tema propio que la sesión del gemelo no lee
+(REQ-0063), para que la validación no pueda contaminarse por diseño.
 
 ### 3.3 Roles
 
@@ -87,39 +88,41 @@ barrera de diseño para que la validación no se contamine.
 | Grafana 11 | COTS | Históricos y tendencias sin programar |
 | Docker Compose | COTS | Orquestación reproducible con un fichero |
 | FastAPI, paho-mqtt, psycopg, numpy, pandas | Bibliotecas libres | API, bus, base de datos y cálculo |
-| Conector edge, simulador, modelos, calibración, panel | Desarrollo propio | Son el valor del proyecto: no existe nada comercial que estime el RIR con la velocidad |
+| Conector edge, simulador, modelos, calibración, panel | Desarrollo propio | Es lo que aporta el proyecto: no hay nada comercial que estime el RIR a partir de la velocidad |
 
 ### 3.5 Red
 
-Red local única. Puertos publicados en el anfitrión: 1883 (MQTT), 5432 (TimescaleDB), 8000 (panel y API) y 3000
-(Grafana). Entre contenedores se usa la red interna de Compose y el nombre del servicio (`mosquitto`,
+Hay una única red local. Los puertos publicados en el anfitrión son 1883 (MQTT), 5432 (TimescaleDB), 8000 (panel
+y API) y 3000 (Grafana). Entre contenedores se usa la red interna de Compose y el nombre del servicio (`mosquitto`,
 `timescaledb`). El sistema funciona sin Internet: el panel no carga nada de fuera (DD-11). En la fase 2, el móvil
 que hace de cámara y el servidor comparten la misma Wi-Fi.
 
 ### 3.6 Orientación a servicios
 
-Cada función es un servicio con una sola responsabilidad que solo habla con los demás a través del bus o de una
-API (guía, capítulo 3). Hay un único conector por sistema externo: el conector edge es la única entrada de datos
-del activo, la use el simulador o la cámara. Así, sustituir el simulador por la cámara no toca nada aguas abajo.
-Los modelos se exponen como servicio con API (`GET /models`, `POST /simulate`), que es su encapsulado para
-reutilizarlos (REQ-0035).
+Separé cada función en un servicio con una sola responsabilidad, que solo habla con los demás a través del bus o
+de una API (guía, capítulo 3). También dejé un único conector por sistema externo: el conector edge es la única
+entrada de datos del activo, venga del simulador o de la cámara, así que cambiar uno por otro no toca nada aguas
+abajo. Los modelos se exponen como servicio con API (`GET /models`, `POST /simulate`), que es la forma de
+encapsularlos para reutilizarlos (REQ-0035).
 
 ### 3.7 Sincronización horaria y de datos
 
-- **Hora.** Todos los contenedores usan el reloj del anfitrión, sincronizado por NTP por el sistema operativo
-  (REQ-0024). Todas las marcas temporales son UTC en ISO 8601 con milisegundos y las pone quien mide (el
-  conector), no quien recibe. El servicio de modelos mide en continuo la diferencia entre la marca de cada
-  mensaje y su llegada y la publica en `/health` (mediana 6,7 ms, p95 12,9 ms; [R2] y `09_Verificacion.md`).
-- **Datos.** El orden lo da la marca temporal, no la llegada. Cada mensaje lleva la sesión, la serie y el número
-  de repetición, de forma que la ingesta y la sesión del gemelo pueden reconstruir el estado aunque un mensaje
-  se repita (QoS 1 entrega «al menos una vez»).
+**Hora.** Todos los contenedores usan el reloj del anfitrión, que el sistema operativo sincroniza por NTP
+(REQ-0024). Las marcas temporales son UTC en ISO 8601 con milisegundos y las pone quien mide (el conector), no
+quien recibe. El servicio de modelos mide continuamente la diferencia entre la marca de cada mensaje y su llegada,
+y la publica en `/health` (mediana 6,7 ms, p95 12,9 ms; [R2] y `09_Verificacion.md`).
+
+**Datos.** El orden lo da la marca temporal, no la llegada. Cada mensaje lleva la sesión, la serie y el número de
+repetición, de forma que la ingesta y la sesión del gemelo pueden reconstruir el estado aunque un mensaje llegue
+repetido (QoS 1 entrega «al menos una vez»).
 
 ### 3.8 Interfaz humano-máquina
 
-Dos pantallas para dos usos (DD-11). El **panel de decisión** (puerto 8000) responde a una sola pregunta, «¿sigo
-o paro?», con letra grande legible a 2–3 m, el RIR estimado, su confianza y un aviso sonoro al pasar a «parar».
-La **vista del gemelo** (`/gemelo`) muestra la maqueta, la escena 3D y el inspector de tags con su Q y su K.
-**Grafana** sirve al entrenador para ver históricos. El detalle y su justificación están en `04_Servicios_e_IHM.md`.
+Preferí dos pantallas, una para cada uso (DD-11). El panel de decisión (puerto 8000) responde a una sola
+pregunta, «¿sigo o paro?», con letra grande legible a 2–3 m, el RIR estimado, su confianza y un aviso sonoro al
+pasar a «parar». La vista del gemelo (`/gemelo`) muestra la maqueta, la escena 3D y el inspector de tags con su Q
+y su K. Aparte, el entrenador consulta los históricos en Grafana. El detalle y su justificación están en
+`04_Servicios_e_IHM.md`.
 
 ### 3.9 Calidad de servicio
 
@@ -132,32 +135,32 @@ La **vista del gemelo** (`/gemelo`) muestra la maqueta, la escena 3D y el inspec
 
 ### 3.10 Almacenamiento y procesamiento de datos
 
-El lago va antes del procesado (guía, capítulo 3): la ingesta escribe cada mensaje del bus, sin tocar, en
-`data/raw/AAAA-MM-DD.jsonl` y solo después lo inserta en TimescaleDB (`tag_values`, `events`, vista `reps`). El
-lago permite reprocesar todo y reinyectar cualquier sesión con el simulador. Los parámetros calibrados de cada
-atleta son ficheros JSON en `data/models/`, versionados en Git (DD-06). El conjunto público no se versiona
-porque no tiene licencia explícita: se descarga y se comprueba su SHA-256 (`data/publico/LEEME.md`). El
-procesado ocurre en dos sitios: en el borde (detección de repeticiones, velocidades, Q y K) y en el servicio de
-modelos (RIR, consejo, previsión, alertas, propuesta de carga).
+Puse el lago antes del procesado (guía, capítulo 3): la ingesta escribe cada mensaje del bus, sin tocar, en
+`data/raw/AAAA-MM-DD.jsonl` y solo después lo inserta en TimescaleDB (`tag_values`, `events`, vista `reps`). Lo
+hice así porque con el lago en bruto se puede reprocesar todo y reinyectar cualquier sesión con el simulador. Los
+parámetros calibrados de cada atleta son ficheros JSON en `data/models/`, versionados en Git (DD-06). El conjunto
+público, en cambio, no lo versiono porque no tiene licencia explícita: se descarga y se comprueba su SHA-256
+(`data/publico/LEEME.md`). El procesado ocurre en dos sitios: en el borde (detección de repeticiones, velocidades,
+Q y K) y en el servicio de modelos (RIR, consejo, previsión, alertas, propuesta de carga).
 
 ### 3.11 Registro de decisiones
 
 | N.º | Decisión | Alternativas descartadas | Motivo |
 | --- | --- | --- | --- |
-| DD-01 | El activo de esta entrega es el conjunto público de Jukic et al. (2024) reproducido por un simulador | Grabar al autor con el móvil; comprar un sensor IMU | Reproducible en cualquier ordenador, coste cero, sin riesgo físico y con RIR real para validar (grabando, el RIR real exige llegar al fallo). Decisión de Anxo del 7-12-2026 |
-| DD-02 | El simulador genera la trayectoria y la pasa por el mismo conector que la cámara | Publicar directamente la velocidad del estudio | Ejercita toda la cadena (detección, Q/K, series) y permite medir cuánto error añade (0,014 m/s) |
-| DD-03 | El servicio principal es el consejo de parar con RIR objetivo | Recomendar carga y descanso entre series (diseño 0.1) | Los datos tienen descansos y cargas fijas: lo único que se puede validar con ellos es el momento de parar |
-| DD-04 | MOD-002 mezcla relación velocidad–RIR y capacidad (w = 0,5) | Solo velocidad; solo capacidad; reglas fijas de pérdida de velocidad | Elegido en los atletas de desarrollo. Frente a la regla del 20 %, +26 puntos de paradas acertadas. Frente a solo velocidad, igual en paradas, menor error y permite prever antes de la serie |
-| DD-05 | Las instancias en vivo se calibran con el día 1 medido por la propia cadena del gemelo | Calibrar con las velocidades del transductor | Calibrar con el instrumento con el que se mide: devuelve el acierto en cadena completa del 58 % al 61 % |
+| DD-01 | El activo de esta entrega es el conjunto público de Jukic et al. (2024) reproducido por un simulador | Grabar al autor con el móvil; comprar un sensor IMU | Es reproducible en cualquier ordenador, no cuesta nada, no tiene riesgo físico y trae el RIR real para validar (grabándome, conocer el RIR real exige llegar al fallo). Lo decidí el 7-12-2026 |
+| DD-02 | El simulador genera la trayectoria y la pasa por el mismo conector que la cámara | Publicar directamente la velocidad del estudio | Así se ejercita toda la cadena (detección, Q/K, series) y se puede medir cuánto error añade (0,014 m/s) |
+| DD-03 | El servicio principal es el consejo de parar con RIR objetivo | Recomendar carga y descanso entre series (diseño 0.1) | En los datos los descansos y las cargas son fijos, así que con ellos solo se puede validar el momento de parar |
+| DD-04 | MOD-002 mezcla relación velocidad–RIR y capacidad (w = 0,5) | Solo velocidad; solo capacidad; reglas fijas de pérdida de velocidad | Lo elegí con los atletas de desarrollo. Frente a la regla del 20 %, suma +26 puntos de paradas acertadas. Frente a solo velocidad, empata en paradas, pero tiene menor error y deja prever antes de la serie |
+| DD-05 | Las instancias en vivo se calibran con el día 1 medido por la propia cadena del gemelo | Calibrar con las velocidades del transductor | Hay que calibrar con el mismo instrumento con el que se mide: así el acierto en cadena completa vuelve a subir del 58 % al 61 % |
 | DD-06 | Una instancia de modelos por atleta, en ficheros JSON versionados en el repositorio | Un modelo de población | Las relaciones velocidad–RIR son muy individuales (MVT de 0,25 a 0,36 m/s en los percentiles 10–90) |
 | DD-07 | Protocolo de validación con atletas de desarrollo y de prueba | Validar en todos los atletas | Evita ajustar las decisiones de diseño al conjunto con el que se informa |
-| DD-08 | MQTT con temas jerárquicos y envoltura común con tags V/Q/K | REST entre servicios; OPC UA | Ligero, publicación-suscripción y fácil de grabar y reinyectar; la guía lo propone para IoT |
-| DD-09 | Lago JSON Lines antes de cualquier procesado y TimescaleDB como historian | Solo base de datos; InfluxDB | Permite reprocesar todo; TimescaleDB es SQL estándar y Grafana lo lee de forma nativa |
-| DD-10 | Lazo de retorno a través de la persona (recomendación) | Actuación automática | No hay actuadores y la seguridad lo exige: la persona decide (nivel 4, prescriptivo) |
+| DD-08 | MQTT con temas jerárquicos y envoltura común con tags V/Q/K | REST entre servicios; OPC UA | Es ligero, de publicación-suscripción y fácil de grabar y reinyectar; además, la guía lo propone para IoT |
+| DD-09 | Lago JSON Lines antes de cualquier procesado y TimescaleDB como historian | Solo base de datos; InfluxDB | El lago deja reprocesarlo todo; TimescaleDB es SQL estándar y Grafana lo lee de forma nativa |
+| DD-10 | Lazo de retorno a través de la persona (recomendación) | Actuación automática | No hay actuadores y, por seguridad, debe decidir la persona (nivel 4, prescriptivo) |
 | DD-11 | Panel propio en HTML sin dependencias externas, además de Grafana | Solo Grafana | El atleta necesita una pantalla de decisión grande y simple; funciona sin Internet |
 | DD-12 | MOD-001 v0.2 estima el 1RM con la relación individual velocidad–%1RM | Extrapolar la recta carga–velocidad hasta la MVT (v0.1) | La v0.1 sobreestimaba un 14 % (tres puntos, extrapolación larga); la v0.2 da un 3,9 % de error medio (REQ-0037) |
-| DD-13 | Usuarios por rol con HTTP Basic en el panel y contraseña con ACL en el bus | Sin autenticación (v0.1); OAuth o cuentas personales | Cubre REQ-0056 sin servicios añadidos y sin romper la reproducibilidad (contraseñas por defecto en `.env`). Sin TLS: aceptable en la red local del laboratorio, no fuera de ella |
-| DD-14 | La vigilancia y el registro de incidencias viven en el servicio de modelos | Un servicio de monitorización aparte (Prometheus, Loki) | Ya está suscrito al bus y es el que muestra el panel; un servicio más sería desproporcionado para una estación |
+| DD-13 | Usuarios por rol con HTTP Basic en el panel y contraseña con ACL en el bus | Sin autenticación (v0.1); OAuth o cuentas personales | Cubre REQ-0056 sin servicios añadidos y sin romper la reproducibilidad (contraseñas por defecto en `.env`). Sin TLS, lo que es aceptable en la red local del laboratorio, pero no fuera de ella |
+| DD-14 | La vigilancia y el registro de incidencias viven en el servicio de modelos | Un servicio de monitorización aparte (Prometheus, Loki) | Ese servicio ya está suscrito al bus y es el que alimenta el panel; añadir otro sería desproporcionado para una estación |
 | DD-15 | Vista 3D dibujada en canvas a partir de la maqueta | Visor glTF con una librería 3D | Sin dependencias ni Internet (DD-11); la maqueta es la fuente de verdad tanto del `.glb` como de la vista |
 
 ## 4. Diseño de la arquitectura
@@ -296,17 +299,18 @@ recomienda `scripts/backup.sh` ([R6] §5).
 
 ### 5.4 Sincronización
 
-Ver 3.7. En ejecución, el panel marca el sensor como caído si no recibe latido en 12 s y muestra la deriva de
+Véase 3.7. En ejecución, el panel marca el sensor como caído si no recibe latido en 12 s y muestra la deriva de
 reloj medida en el estado de administración.
 
 ### 5.5 Actualizaciones
 
-- **Modelos:** `docker compose run --rm calibrate` recalibra con el día 1 y revalida con el día 2 de los 46
-  atletas, y reescribe `data/models/` e informe de validación. Los parámetros nuevos se revisan como un cambio
-  más del repositorio (REQ-0039, SGD-02).
-- **Software:** cada cambio pasa por las pruebas automáticas de GitHub Actions (pruebas unitarias, validación
-  del fichero de Compose y construcción de imágenes) antes de llegar a `main` (REQ-0055). Las imágenes base se
-  revisan cada trimestre ([R6], `10_Sostenimiento.md`).
+**Modelos.** `docker compose run --rm calibrate` recalibra con el día 1 y revalida con el día 2 de los 46
+atletas, y reescribe `data/models/` y el informe de validación. Los parámetros nuevos se revisan como un cambio
+más del repositorio (REQ-0039, SGD-02).
+
+**Software.** Cada cambio pasa por las pruebas automáticas de GitHub Actions (pruebas unitarias, validación del
+fichero de Compose y construcción de imágenes) antes de llegar a `main` (REQ-0055). Las imágenes base se revisan
+cada trimestre ([R6], `10_Sostenimiento.md`).
 
 ### 5.6 Comunicaciones y degradación
 
@@ -320,8 +324,9 @@ reloj medida en el estado de administración.
 ## 6. Diseño de interfaces
 
 El gemelo tiene dos sistemas externos: el activo, al que hoy representa el simulador y en la fase 2 la cámara
-(ambos entran por el conector edge), y el conjunto público con el que se calibra por lotes. Las interfaces internas son los temas MQTT del bus, la API REST del servicio
-de modelos, el flujo SSE hacia el panel y las consultas SQL de Grafana al historian.
+(ambos entran por el conector edge), y el conjunto público con el que se calibra por lotes. Las interfaces
+internas son los temas MQTT del bus, la API REST del servicio de modelos, el flujo SSE hacia el panel y las
+consultas SQL de Grafana al historian.
 
 | Interfaz | Tipo | Extremos | Especificación |
 | --- | --- | --- | --- |
@@ -333,10 +338,10 @@ de modelos, el flujo SSE hacia el panel y las consultas SQL de Grafana al histor
 
 ## 7. Asignación de requisitos
 
-Matriz requisitos → componentes. Cada uno de los 47 requisitos vigentes de [R2] está asignado al menos a
-un componente; el sentido inverso (requisito → componente) figura en la última columna de cada fila de [R2], y la
-prueba que lo verifica en `09_Verificacion.md`, lo que cierra la cadena capacidad → requisito → componente →
-prueba. (F2) marca los requisitos de la fase 2.
+La matriz asigna los requisitos a los componentes. Cada uno de los 47 requisitos vigentes de [R2] está asignado
+al menos a un componente. El sentido inverso, de cada requisito a sus componentes, figura en la última columna de
+cada fila de [R2], y la prueba que lo verifica, en `09_Verificacion.md`; con eso queda cerrada la cadena que va de
+la capacidad al requisito, al componente y a la prueba. (F2) marca los requisitos de la fase 2.
 
 <!-- generado:matriz -->
 | Componente | Elemento | Requisitos asignados | N.º |
