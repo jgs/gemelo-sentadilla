@@ -36,7 +36,9 @@ def test_occluded_rep_is_flagged_and_not_used(day1, day2):
     assert [(r["set"], r["rep"]) for r in bad] == [(2, 3)]
     assert all(t["k"] == K_MARKER_LOST for t in bad[0]["tags"])
     alerts = [m["body"] for _, m in out if m["type"] == "alert"]
-    assert any(a["mode"] == "DATO_NO_VALIDO" and a["set"] == 2 and a["rep"] == 3 for a in alerts)
+    assert any(a["mode"] == "DATO_NO_VALIDO" and a["set"] == 2 and a["rep"] == 3 and "marcador perdido" in a["message"]
+               for a in alerts)
+    assert any(a["mode"] == "DATO_NO_VALIDO" and a["rep"] is None and "repetición 3" in a["message"] for a in alerts)
     advice = [m["body"] for _, m in out if m["type"] == "advice" and m["body"]["rep"] > 0 and m["body"]["set"] == 2]
     assert 3 not in [a["rep"] for a in advice]  # sin consejo con un dato no fiable…
     assert len(advice) == day2.sets[1].n_reps - 1  # …pero sí en todas las demás

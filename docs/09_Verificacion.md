@@ -36,7 +36,7 @@ Estado: **Cumple**, **Parcial** (cumple con reservas explicadas), **No cumple**,
 | REQ-0030 | A | Error medio de la velocidad de la primera repetición del día 2: 0,038 m/s (requisito ≤ 0,05) | Cumple |
 | REQ-0032 | A | Error medio de RIR con RIR real ≤ 4: 1,21 repeticiones (requisito ≤ 2) | Cumple |
 | REQ-0034 | T | `test_models.py::test_mod003_rules` | Cumple |
-| REQ-0035 | I | `GET /models` devuelve entradas, salidas, parámetros y rango validado de cada modelo | Cumple |
+| REQ-0035 | I, T | `GET /models` devuelve entradas, salidas, parámetros y rango validado de cada modelo; MOD-002 y MOD-003 también se consultan como servicios sin estado (`POST /mod002/predict`, `/mod003/check`, `test_models_as_stateless_services`) | Cumple |
 | REQ-0036 | T | `test_recommender_never_proposes_a_load_outside_the_validated_range`; `/simulate` y la previsión indican `in_validated_range` | Cumple |
 | REQ-0037 | A | MOD-001 v0.2 (relación velocidad–%1RM individual): error absoluto medio del 1RM del día 2 de 4,7 % en desarrollo, 3,1 % en prueba y 3,9 % con los 45 atletas (antes 14 %). Reserva: el 29 % de los atletas queda fuera de ±5 % y el estudio midió el 1RM una sola vez (`07_Validacion.md`) | Cumple |
 | REQ-0038 | T | Regla implementada y probada; sin trayectoria real no tiene sentido | Fase 2 |
@@ -63,9 +63,11 @@ Estado: **Cumple**, **Parcial** (cumple con reservas explicadas), **No cumple**,
 | REQ-0053 | T | Registro centralizado `data/logs/incidencias.jsonl` (una línea JSON con marca UTC por incidencia: caída y recuperación de sensor, bus y base de datos, arranque, fallos de simulación), visible en el panel para el administrador y en `GET /incidents`. Prueba: `test_incidents_logged_on_transitions` y parada real de TimescaleDB (caído 16:37:59, recuperado 16:38:09) | Cumple |
 | REQ-0054 | D | Prueba de copia y restauración del 7-12-2026 (`08_Despliegue_y_operacion.md`, apartado 5) | Cumple |
 | REQ-0055 | I, D | `.github/workflows/ci.yml`: pruebas y construcción de Compose en cada cambio; primera ejecución en GitHub el 2026-12-07, correcta | Cumple |
+| REQ-0066 | T | `test_fallos.py::test_occluded_rep_is_flagged_and_not_used` (repetición tapada: K = 20, DATO_NO_VALIDO, sin consejo en ella pero sí en las demás, no se sube carga) y `test_lost_rep_still_counts_for_the_estimate` (antes de la corrección del 8-dic el RIR salía medio punto alto tras una repetición perdida). Demostrable en vivo con `gemelo.replay --fallo 2:3` | Cumple |
+| REQ-0067 | T | `test_salud_y_api.py::test_health_opens_and_closes_an_incident`, `test_service_watches_model_error_with_truth`. Reserva: en la fase 1 el RIR real lo da el simulador; en uso real solo se conoce en las series llevadas hasta el fallo | Cumple |
 | REQ-0056 | T | Bus: sin acceso anónimo, usuarios `operador`, `observador` y `administrador` con ACL por tema (probado: anónimo y contraseña errónea rechazados; el observador no puede publicar). Panel y API: HTTP Basic con los mismos tres roles (`test_roles_and_health`). Reserva: sin TLS en la red local y contraseñas por defecto solo de laboratorio | Cumple |
 
-**Resumen:** de los 43 requisitos en vigor (47 menos 2 retirados y 2 de fase 2), 42 cumplen y 1 se cumple
+**Resumen:** de los 45 requisitos en vigor (49 menos 2 retirados y 2 de fase 2), 44 cumplen y 1 se cumple
 parcialmente (REQ-0012: la detección de repeticiones solo se ha probado con trayectorias simuladas; con cámara
 real se repite en fase 2). Ningún requisito queda sin cumplir ni sin implementar. Varias filas que cumplen llevan
 una reserva explícita (REQ-0037, REQ-0056): se dejan a la vista a propósito.

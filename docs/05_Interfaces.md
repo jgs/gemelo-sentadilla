@@ -142,6 +142,9 @@ Las contraseñas por defecto son el nombre del rol y valen solo para el laborato
 | `GET /athletes` | Atletas con instancia calibrada |
 | `GET /validation` | Resultados de la validación independiente (`data/models/validation.json`) |
 | `POST /mod001/predict` | Velocidad prevista de la primera repetición para una carga |
+| `POST /mod002/predict` | MOD-002 sin estado: con `{"load", "mv": [...], "reps_done"?, "capacity_factor"?}`, RIR estimado, parte de velocidad, capacidad, consejo y si la carga está en el rango validado. No toca la sesión |
+| `POST /mod003/check` | MOD-003 sin estado: con `{"vmean"?, "q"?, "k"?, "vloss"?, "pain"?}`, modos de fallo detectados con los umbrales del atleta en curso |
+| `GET /models/health` | Error de MOD-002 frente al RIR real en las últimas 3 series del atleta y estado «en tolerancia» o «fuera de tolerancia» (REQ-0067) |
 | `POST /simulate` | «¿Qué pasa si…?»: con `{"load", "reps"}`, repeticiones previstas hasta el fallo, reserva esperada y repetición en que parar, sin registrar nada (REQ-0049) |
 | `GET /state` | Estado de la sesión en curso, con el RIR real ya publicado por el simulador |
 | `GET /health` | Estado de sensor (antigüedad del latido), bus, base de datos y modelos; deriva de reloj medida (REQ-0024, REQ-0050). Sin autenticación |
@@ -151,7 +154,7 @@ Las contraseñas por defecto son el nombre del rol y valen solo para el laborato
 | `GET /gemelo` | Vista del gemelo: explorador de la maqueta, escena 3D, inspector y línea de tiempo (`04_Servicios_e_IHM.md`, 4.2) |
 | `GET /whoami` | Rol del usuario autenticado |
 | `POST /input` | Entradas del usuario (`athlete`, `load`, `goal_reps`, `pain`, `decision`, `stop_perceived`: repetición en la que el usuario habría parado, tag `ATL1.set.stop_perceived`, REQ-0065); se publican en `gd/est1/input` |
-| `POST /demo` | Lanza el simulador desde el panel con `{"athlete", "day", "speed"}`; 409 si ya hay una simulación o falta el conjunto |
+| `POST /demo` | Lanza el simulador desde el panel con `{"athlete", "day", "speed", "fallo"?}` (`fallo`: anomalía provocada, `"2:3"` tapa el marcador en la repetición 3 de la serie 2); 409 si ya hay una simulación o falta el conjunto |
 | `GET /events` | Flujo SSE para el panel |
 
 Documentación interactiva generada: `http://localhost:8000/docs`.

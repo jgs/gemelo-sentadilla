@@ -3,7 +3,8 @@
 Tres roles, de menos a más:
 
 - ``observador``: solo lectura (panel, estado, validación, eventos).
-- ``operador``: además registra entradas y lanza simulaciones (POST /input, /demo, /simulate, /mod001/predict).
+- ``operador``: además registra entradas y lanza simulaciones (POST /input, /demo, /simulate,
+  /mod001/predict, /mod002/predict, /mod003/check).
 - ``administrador``: además consulta el registro de incidencias (GET /incidents).
 
 Autenticación HTTP Basic (el navegador la pide sola y la recuerda también para /events). Las contraseñas se
