@@ -15,7 +15,7 @@ diseño de la arquitectura, concepto de ejecución, diseño de interfaces, asign
 | Sistema | Gemelo digital del sistema atleta–barra en sentadilla (estación `EST1`) |
 | Documento | GD-SQ-SDD, versión 0.3 |
 | Versión del sistema que describe | Rama `main` del repositorio `gemelo-sentadilla` en la fecha del documento |
-| Autor | Anxo Fandiño |
+| Autor | Anxo Fandiño García |
 | Documentos hermanos | CONOPS (GD-SQ-CONOPS), requisitos (GD-SQ-SRS), interfaces (GD-SQ-IDS), despliegue (GD-SQ-OPS) |
 
 ### 1.2 Visión general del sistema
@@ -319,17 +319,17 @@ reloj medida en el estado de administración.
 
 ## 6. Diseño de interfaces
 
-El gemelo tiene un sistema externo, el activo, al que hoy representa el simulador y en la fase 2 la cámara.
-Ambos entran por el conector edge. Las interfaces internas son los temas MQTT del bus, la API REST del servicio
+El gemelo tiene dos sistemas externos: el activo, al que hoy representa el simulador y en la fase 2 la cámara
+(ambos entran por el conector edge), y el conjunto público con el que se calibra por lotes. Las interfaces internas son los temas MQTT del bus, la API REST del servicio
 de modelos, el flujo SSE hacia el panel y las consultas SQL de Grafana al historian.
 
 | Interfaz | Tipo | Extremos | Especificación |
 | --- | --- | --- | --- |
-| IF-EXT-01 Activo → conector | Externa | Simulador o cámara → SW-EDGE | [R3] §3–6 |
-| IF-INT-01 Bus `gd/est1/*` | Interna, MQTT, JSON con envoltura común | Todos los servicios | [R3] §5.1–5.2 |
-| IF-INT-02 API REST | Interna, HTTP + JSON, HTTP Basic | SW-MOD ↔ panel y terceros | [R3] §5.3 |
-| IF-INT-03 Eventos al panel | Interna, SSE | SW-MOD → SW-UI | [R3] §5.3 (`/events`) |
-| IF-INT-04 Historian | Interna, SQL | SW-ING → SW-DB → Grafana | `infra/timescale/init.sql` |
+| IF-01 Activo → conector edge | Externa | Simulador (hoy) o cámara (fase 2) → SW-EDGE | [R3] §1, §3–6 |
+| IF-02 Panel y API | Con las personas, HTTP REST + SSE, HTTP Basic | SW-MOD ↔ SW-UI | [R3] §5.3 |
+| IF-03 Bus `gd/est1/*` | Interna, MQTT, JSON con envoltura común | Todos los servicios | [R3] §5.1–5.2 |
+| IF-04 Conjunto público | Externa, por lotes, Excel con SHA-256 | DS-PUB → SW-CAL | [R3] §1, `data/publico/LEEME.md` |
+| Historian (sin código IF) | Interna, SQL | SW-ING → SW-DB → Grafana | `infra/timescale/init.sql` |
 
 ## 7. Asignación de requisitos
 

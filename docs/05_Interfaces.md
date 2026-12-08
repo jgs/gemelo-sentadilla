@@ -5,34 +5,38 @@ Documento GD-SQ-IDS · versión 0.2 · 7 de diciembre de 2026
 
 ## 1. Introducción
 
-El gemelo intercambia información con dos sistemas externos y con un bus interno:
+El gemelo intercambia información con dos sistemas externos (el activo y el conjunto de calibración), con las
+personas a través del panel y, por dentro, a través de un bus:
 
 | Interfaz | Sistema externo | Sentido | Protocolo |
 | --- | --- | --- | --- |
-| IF-01 | Cámara IP (móvil en trípode, EST1.CAM1) | Activo → gemelo | HTTP, MJPEG sobre Wi-Fi local |
+| IF-01 | Activo: hoy, simulador del conjunto público (`gemelo.replay`); en fase 2, cámara IP (móvil en trípode, EST1.CAM1) | Activo → gemelo | Trayectoria de la barra a 60 muestras/s entregada al conector edge dentro del contenedor del simulador; fase 2: HTTP MJPEG sobre Wi-Fi local |
 | IF-02 | Atleta y entrenador (panel web) | Bidireccional | HTTP REST + Server-Sent Events |
 | IF-03 | Bus interno entre servicios | Interno | MQTT 3.1.1/5 (Mosquitto) |
-| IF-04 | Referencia de validación (phyphox) | Activo → gemelo, por lotes | Fichero CSV |
+| IF-04 | Conjunto público de Jukic et al. (2024) (`data/publico/Dataset.xlsx`) | Datos → calibración y validación, por lotes | Fichero Excel con huella SHA-256 comprobada |
 
 ```mermaid
 flowchart LR
-  CAM["EST1.CAM1<br/>móvil, IP Webcam"] -- "IF-01 HTTP MJPEG" --> EDGE["Conector visión<br/>(edge)"]
+  SIM["Simulador<br/>conjunto público"] -- "IF-01 trayectoria 60/s" --> EDGE["Conector edge<br/>(EdgePipeline)"]
+  CAM["Fase 2: EST1.CAM1<br/>móvil, IP Webcam"] -. "IF-01 HTTP MJPEG" .-> EDGE
   EDGE -- "IF-03 MQTT gd/est1/#" --> BUS["Mosquitto"]
   BUS --> ING["Ingesta → lago + TimescaleDB"]
   BUS <--> MOD["Modelos y recomendador"]
   MOD -- "IF-02 HTTP + SSE" --> UI["Panel (atleta, entrenador)"]
   UI -- "IF-02 POST /input" --> MOD
-  REF["phyphox CSV"] -. "IF-04" .-> VAL["Script de validación"]
+  DS["Dataset.xlsx"] -. "IF-04" .-> CAL["Calibración y validación"]
+  CAL -. "parámetros por atleta" .-> MOD
 ```
 
 *Figura 1. Interfaces externas e internas. Fuente: elaboración propia.*
 
-**Un único conector por sistema externo** (guía 3.3): solo `gemelo.vision.connector` habla con la cámara.
-Ningún servicio accede a la cámara directamente; todos se suscriben al bus.
+**Un único conector por sistema externo** (guía 3.3): el conector edge (`gemelo.vision.pipeline`) es la única
+entrada de datos del activo, venga del simulador o, en fase 2, de la cámara a través de `gemelo.vision.connector`.
+Ningún servicio accede al activo directamente; todos se suscriben al bus.
 
 ## 2. Documentos de referencia
 
-- GD-SQ-CONOPS v0.1 y GD-SQ-SRS v0.1.
+- GD-SQ-CONOPS v0.2, GD-SQ-SRS v0.2 y GD-SQ-SDD v0.3.
 - Catálogo de tags: `config/tags.json` (fuente única; el código lo lee de ahí).
 - Guía, apartados 4.5.1 a 4.5.4 y anexo 10.2.
 

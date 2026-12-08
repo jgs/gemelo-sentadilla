@@ -168,8 +168,8 @@ flowchart LR
 
 *Figura 1. OV-1 del gemelo digital atleta–barra. Fuente: elaboración propia.*
 
-Pendiente: contrastar este OV-1 con una persona ajena al proyecto (idealmente un entrenador) y registrar sus
-comentarios en el anexo B.
+El OV-1 y la demostración se contrastaron el 7 de diciembre de 2026 con tres personas ajenas al proyecto, entre
+ellas una entrenadora de fuerza; sus comentarios y los cambios que provocaron están en el anexo B.
 
 ## 5. Actores y roles
 
