@@ -4,16 +4,17 @@ Documento GD-SQ-VER · versión 0.3 · 8 de diciembre de 2026
 
 ## 1. Cómo se verifica
 
-- **T (test):** pruebas automáticas en `tests/` (50 el 8 de diciembre de 2026), que se ejecutan con `pytest` y en GitHub Actions en cada
-  cambio, con datos sintéticos de la misma estructura que el conjunto público.
-- **A (análisis):** protocolo de validación con el conjunto público (`docs/07_Validacion.md`, generado por
-  `python -m gemelo.calibrate`). Calibración con el día 1, evaluación con el día 2; decisiones de diseño en 23
-  atletas de desarrollo y cifras en los otros 23.
-- **D (demostración):** ejecución registrada del sistema desplegado.
-- **I (inspección):** revisión del código, los mensajes o la documentación.
+- T (test): pruebas automáticas en `tests/` (50 el 8 de diciembre de 2026), que se ejecutan con `pytest` y en
+  GitHub Actions en cada cambio, con datos sintéticos de la misma estructura que el conjunto público.
+- A (análisis): protocolo de validación con el conjunto público (`docs/07_Validacion.md`, generado por
+  `python -m gemelo.calibrate`). Calibro con el día 1 y evalúo con el día 2; las decisiones de diseño las tomé con
+  23 atletas de desarrollo y las cifras que doy salen de los otros 23.
+- D (demostración): ejecución registrada del sistema desplegado.
+- I (inspección): revisión del código, de los mensajes o de la documentación.
 
-Estado: **Cumple**, **Parcial** (cumple con reservas explicadas), **No cumple**, **Pendiente** (no verificado aún),
-**Fase 2** (solo aplica con cámara) o **No implementado** (deseable fuera de alcance).
+Cada requisito acaba en uno de estos estados: Cumple; Parcial, si cumple con reservas explicadas; No cumple;
+Pendiente, si aún no se ha verificado; Fase 2, si solo aplica con cámara, o No implementado, si es un deseable que
+quedó fuera de alcance.
 
 ## 2. Niveles de prueba
 
@@ -21,7 +22,7 @@ Estado: **Cumple**, **Parcial** (cumple con reservas explicadas), **No cumple**,
 | --- | --- | --- | --- |
 | Unitarias | Detector de repeticiones, códigos Q/K, modelos, recomendador, ingesta, autenticación, vigilancia de MOD-002 | `pytest` con datos sintéticos, en desarrollo y en GitHub Actions en cada cambio | 50 de 50 |
 | Integración | Pila completa en contenedores: bus con ACL, ingesta, historian, servicio de modelos y panel | `docker compose up` y simulación de un atleta; construcción de imágenes en GitHub Actions | Correcta (registro de pruebas) |
-| Aceptación en fábrica, con el simulador del activo | Cadena de extremo a extremo con los 92 días de los 46 atletas; caída provocada de la base de datos | Simulador → conector → bus → modelos → panel, en desarrollo y en el PC de Anxo | 2.601 de 2.601 repeticiones; sin pérdida de datos al caer la base |
+| Aceptación en fábrica, con el simulador del activo | Cadena de extremo a extremo con los 92 días de los 46 atletas; caída provocada de la base de datos | Simulador → conector → bus → modelos → panel, en desarrollo y en mi PC | 2.601 de 2.601 repeticiones; sin pérdida de datos al caer la base |
 | Aceptación en el emplazamiento, con el activo real | Cámara del móvil en una sala real | Fase 2 | Pendiente: es la causa de que REQ-0012 sea parcial |
 
 ## 3. Matriz de verificación
@@ -67,7 +68,7 @@ Estado: **Cumple**, **Parcial** (cumple con reservas explicadas), **No cumple**,
 | REQ-0048 | D | Desarrollo | Tarjeta «Barra en 3D» del panel: barra y discos dibujados a partir de `config/maqueta.json` (diámetros, masas e inventario), con la carga fijada y la altura medida de la barra en tiempo real; avisa si el inventario no permite formar la carga | Cumple |
 | REQ-0049 | D | Desarrollo | `POST /simulate` con `{"load": 120, "reps": 5}` | Cumple |
 | REQ-0050 | D | Desarrollo | Cabecera del panel y `GET /health`: sensor (con antigüedad del último latido), bus, base de datos, servicio de modelos y deriva de reloj, actualizados cada 5 s. Probado parando TimescaleDB | Cumple |
-| REQ-0051 | D | Desarrollo | 2026-12-07: el sistema se levantó con `docker compose up -d` en el PC con Windows de Anxo, distinto del de desarrollo, y simuló A08 | Cumple |
+| REQ-0051 | D | Desarrollo | 2026-12-07: el sistema se levantó con `docker compose up -d` en mi PC con Windows, distinto del de desarrollo, y simuló A08 | Cumple |
 | REQ-0052 | D | Desarrollo | `replay --athlete A08 --day 2` y `replay --session` | Cumple |
 | REQ-0053 | T | Desarrollo | Registro centralizado `data/logs/incidencias.jsonl` (una línea JSON con marca UTC por incidencia: caída y recuperación de sensor, bus y base de datos, arranque, fallos de simulación), visible en el panel para el administrador y en `GET /incidents`. Prueba: `test_incidents_logged_on_transitions` y parada real de TimescaleDB (caído 16:37:59, recuperado 16:38:09) | Cumple |
 | REQ-0054 | D | Desarrollo | Prueba de copia y restauración del 7-12-2026 (`08_Despliegue_y_operacion.md`, apartado 5) | Cumple |
@@ -76,24 +77,25 @@ Estado: **Cumple**, **Parcial** (cumple con reservas explicadas), **No cumple**,
 | REQ-0067 | T | Desarrollo | `test_salud_y_api.py::test_health_opens_and_closes_an_incident`, `test_service_watches_model_error_with_truth`. Reserva: en la fase 1 el RIR real lo da el simulador; en uso real solo se conoce en las series llevadas hasta el fallo | Cumple |
 | REQ-0056 | T | Desarrollo | Bus: sin acceso anónimo, usuarios `operador`, `observador` y `administrador` con ACL por tema (probado: anónimo y contraseña errónea rechazados; el observador no puede publicar). Panel y API: HTTP Basic con los mismos tres roles (`test_roles_and_health`). Reserva: sin TLS en la red local y contraseñas por defecto solo de laboratorio | Cumple |
 
-**Resumen:** de los 45 requisitos en vigor (49 menos 2 retirados y 2 de fase 2), 44 cumplen y 1 se cumple
-parcialmente (REQ-0012: la detección de repeticiones solo se ha probado con trayectorias simuladas; con cámara
-real se repite en fase 2). Ningún requisito queda sin cumplir ni sin implementar. Varias filas que cumplen llevan
-una reserva explícita (REQ-0037, REQ-0056): se dejan a la vista a propósito.
+De los 45 requisitos en vigor (49 menos 2 retirados y 2 de fase 2), 44 cumplen y 1 se cumple en parte: REQ-0012,
+porque la detección de repeticiones solo se ha probado con trayectorias simuladas y habrá que repetirla con cámara
+real en fase 2. Ninguno queda sin cumplir ni sin implementar. Algunas filas que cumplen llevan una reserva
+explícita (REQ-0037, REQ-0056); las he dejado a la vista a propósito.
 
 ## 4. Validación (¿es el gemelo que hacía falta?)
 
-La validación responde a si el gemelo sirve para su usuario (guía, cap. 5), no solo a si cumple requisitos:
+Verificar dice si el gemelo cumple sus requisitos; validar, si sirve a su usuario (guía, cap. 5).
 
-- **Valor demostrado:** con atletas y días que el modelo no ha visto, el consejo de parar deja la reserva
-  objetivo bastante más a menudo que la práctica habitual (64 % frente a 38 %), y para de media a 2,2
-  repeticiones del fallo frente a 4,1.
-- **Valor no demostrado:** si seguir el consejo mejora el entrenamiento. Los atletas del estudio no lo siguieron;
-  para medirlo haría falta un estudio con el gemelo en uso (fase 2).
-- **Contraste con usuarios (7-12-2026):** tres personas (entrenadora, deportista con años de experiencia y
-  principiante). Entienden la pantalla (3,7 de 5) y les serviría (3,7), pero se fían poco del consejo (2,7). Sus
-  comentarios produjeron siete cambios (anexo B del CONOPS), entre ellos mostrar el margen de error, el aviso
-  por voz y el lenguaje llano. Falta repetir el contraste tras los cambios para ver si sube la confianza.
+Con atletas y días que el modelo no ha visto, el consejo de parar deja la reserva objetivo bastante más a menudo
+que la práctica habitual (64 % frente a 38 %), y de media para a 2,2 repeticiones del fallo, frente a 4,1. Ese
+valor está demostrado. Lo que no he podido demostrar es que seguir el consejo mejore el entrenamiento, porque los
+atletas del estudio no lo siguieron; para medirlo haría falta un estudio con el gemelo en uso (fase 2).
+
+El contraste con usuarios (7-12-2026) lo hice con tres personas (entrenadora, deportista con años de
+experiencia y principiante). Entienden la pantalla (3,7 de 5) y creen que les serviría (3,7), pero se fían poco
+del consejo (2,7). Sus comentarios produjeron siete cambios (anexo B del CONOPS), entre ellos mostrar el margen de
+error, el aviso por voz y el lenguaje llano. Me falta repetir el contraste tras los cambios para ver si sube la
+confianza.
 
 ## 5. Registro de pruebas
 
@@ -108,8 +110,8 @@ La validación responde a si el gemelo sirve para su usuario (guía, cap. 5), no
 | 2026-12-07 | `pytest` tras los cambios de cierre | 36 pruebas superadas |
 | 2026-12-07 | Pila completa en Docker con usuarios y ACL en el bus | Simulación de A03 y A08: 29 repeticiones en la base; anónimo rechazado; deriva p95 12,9 ms |
 | 2026-12-07 | Parada de TimescaleDB con el panel abierto (REQ-0050, REQ-0053) | Incidencia «db caído» y «db recuperado» registradas con marca UTC |
-| 2026-12-07 | Prueba de Anxo con A08 (día 2, ×20) | Encontró cuatro fallos de interfaz (pistas antes de responder, datos del atleta anterior, «Serie en curso» al terminar y propuesta poco clara). Corregidos y comprobados con A20 → A08 en modo «A ciegas» |
-| 2026-12-07 | Despliegue en el PC de Anxo (Windows, Docker Desktop) y simulación de A08 | Correcto, tras corregir la construcción en paralelo de las imágenes |
-| 2026-12-07 | Revisión de código de Anxo (7 comentarios) y prueba en navegador | Corregidos: consejo que llega antes que la repetición, histórico mezclado con la serie en curso, cola de la ingesta perdida al reiniciar (nueva prueba `test_ingest.py`), decisión sin serie tras recargar, respuesta rechazada que destapaba la solución, modo a ciegas perdido al recargar y escena 3D invisible en móvil. Comprobados en Chromium: consejo antes que repetición, retroceder a la serie 1 mientras entra la 2 (carga 149 kg frente a 132) y recarga a ciegas con respuesta pendiente rechazada (sigue oculta). `pytest`: 37 superadas |
+| 2026-12-07 | Prueba propia con A08 (día 2, ×20) | Encontró cuatro fallos de interfaz (pistas antes de responder, datos del atleta anterior, «Serie en curso» al terminar y propuesta poco clara). Corregidos y comprobados con A20 → A08 en modo «A ciegas» |
+| 2026-12-07 | Despliegue en mi PC (Windows, Docker Desktop) y simulación de A08 | Correcto, tras corregir la construcción en paralelo de las imágenes |
+| 2026-12-07 | Revisión propia del código (7 comentarios) y prueba en navegador | Corregidos: consejo que llega antes que la repetición, histórico mezclado con la serie en curso, cola de la ingesta perdida al reiniciar (nueva prueba `test_ingest.py`), decisión sin serie tras recargar, respuesta rechazada que destapaba la solución, modo a ciegas perdido al recargar y escena 3D invisible en móvil. Comprobados en Chromium: consejo antes que repetición, retroceder a la serie 1 mientras entra la 2 (carga 149 kg frente a 132) y recarga a ciegas con respuesta pendiente rechazada (sigue oculta). `pytest`: 37 superadas |
 | 2026-12-08 | Revisión de errores del código (casos límite y concurrencia) | Corregidos: un mensaje mal formado bloqueaba la cola de la ingesta y podía tumbarla (ahora se aparta a `descartados_bd.jsonl`); una carga negativa o desmesurada en `POST /input` daba error 500 o congelaba el servicio (ahora se rechaza); por debajo del rango validado el recomendador proponía bajar (ahora mantiene); un %1RM repetido en la calibración dividía por cero; una marca temporal sin zona descartaba el mensaje; reproducir una sesión ya reproducida duplicaba sus repeticiones; carreras en `/state` y en el botón Simular. Cifras de los documentos comprobadas contra `validation.json`: coinciden. `pytest`: 43 superadas |
 | 2026-12-08 | `pytest` tras integrar las revisiones de interfaz, errores y modelos | 50 pruebas superadas; GitHub Actions correcto |
