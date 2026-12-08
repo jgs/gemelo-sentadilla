@@ -16,7 +16,7 @@ en unos 15 minutos.
 1. Descarga `Dataset.xlsx` de <https://osf.io/5ejcp/> (Jukic et al., 2024).
 2. Cópialo en `data/publico/Dataset.xlsx`.
 
-El sistema comprueba su SHA-256 al cargarlo; si el fichero no es el publicado, se niega a usarlo. Sin el fichero
+El sistema comprueba su SHA-256 al cargarlo; si el fichero no es el publicado, se niega a usarlo. Sin el fichero,
 el servicio arranca igual con los modelos ya calibrados del repositorio, pero no se puede simular ni recalibrar.
 
 ## 3. Arranque
@@ -33,7 +33,7 @@ El panel pide usuario y contraseña (REQ-0056). En el laboratorio, la contraseñ
 | Usuario | Puede |
 | --- | --- |
 | `observador` | Ver el panel |
-| `operador` | Además, registrar entradas y pulsar **Simular** |
+| `operador` | Además, registrar entradas y pulsar «Simular» |
 | `administrador` | Además, ver el registro de incidencias |
 
 Para la demostración, entra como `administrador`. Las contraseñas se cambian en `.env` (ver `.env.example`).
@@ -48,26 +48,27 @@ docker compose run --rm calibrate
 
 Calibra los 46 atletas con su día 1, los valida con su día 2 y escribe `data/models/athletes/*.json`,
 `data/models/validation.json` y el informe `data/models/07_Validacion.md` (desde Python, en `docs/`). Tarda
-unos segundos. Debe dar exactamente las mismas cifras que `docs/07_Validacion.md`: el proceso es determinista.
+unos segundos. Como el proceso es determinista, debe dar exactamente las mismas cifras que `docs/07_Validacion.md`.
 
 ## 5. Demostración
 
-1. En el panel, elige un atleta (por ejemplo, A08) y pulsa **Simular**: reproduce su día 2, que el gemelo no ha
+1. En el panel, elige un atleta (por ejemplo, A08) y pulsa «Simular»: se reproduce su día 2, que el gemelo no ha
    visto, a ×20. También se puede lanzar desde la terminal:
 
    ```bash
    docker compose run --rm replay --athlete A08 --day 2 --speed 20
    ```
 
-   `--speed 20` comprime los 10 minutos de descanso del estudio en 30 s. A velocidad real, `--speed 1`.
-2. La cabecera muestra el estado de sensor, bus, base de datos y gemelo, y el 1RM estimado hoy a partir de la
-   velocidad (MOD-001). La tarjeta «Barra en 3D» carga los discos de la serie y sigue la altura de la barra.
+   `--speed 20` comprime los 10 minutos de descanso del estudio en 30 s. Para verlo a velocidad real, usa
+   `--speed 1`.
+2. La cabecera muestra el estado del sensor, el bus, la base de datos y el gemelo, y el 1RM de hoy estimado a
+   partir de la velocidad (MOD-001). La tarjeta «Barra en 3D» carga los discos de la serie y sigue la altura de la barra.
 3. Antes de cada serie aparece la previsión («se esperan unas 9 repeticiones: para hacia la 6»). Durante la
    serie, cada barra muestra la velocidad y el RIR estimado, y el indicador pasa de SEGUIR a PARAR. Al acabar la
-   serie aparece debajo de cada barra el RIR real del estudio y una frase que compara el consejo con la realidad.
-4. Tras cada serie aparece la recomendación de carga para la siguiente, con sus razones.
+   serie aparecen, debajo de cada barra, el RIR real del estudio y una frase que compara el consejo con la realidad.
+4. Tras cada serie llega la recomendación de carga para la siguiente, con sus razones.
 
-Lista de atletas y su 1RM: `docker compose run --rm replay --athletes`.
+Para ver la lista de atletas y su 1RM: `docker compose run --rm replay --athletes`.
 
 ## 6. Comprobaciones rápidas
 

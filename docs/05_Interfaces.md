@@ -30,9 +30,9 @@ flowchart LR
 
 *Figura 1. Interfaces externas e internas. Fuente: elaboración propia.*
 
-**Un único conector por sistema externo** (guía 3.3): el conector edge (`gemelo.vision.pipeline`) es la única
-entrada de datos del activo, venga del simulador o, en fase 2, de la cámara a través de `gemelo.vision.connector`.
-Ningún servicio accede al activo directamente; todos se suscriben al bus.
+Seguí la regla de un único conector por sistema externo (guía 3.3): el conector edge (`gemelo.vision.pipeline`)
+es la única entrada de datos del activo, tanto si vienen del simulador como si, en fase 2, llegan de la cámara a
+través de `gemelo.vision.connector`. Ningún servicio accede al activo directamente; todos se suscriben al bus.
 
 ## 2. Documentos de referencia
 
@@ -66,9 +66,9 @@ Ningún servicio accede al activo directamente; todos se suscriben al bus.
 
 ### 4.2 Concepto de tag
 
-Cada señal es un tag con valor **V**, calidad de comunicación **Q** y coherencia **K**, y viaja con marca
-temporal UTC en ISO 8601 con milisegundos. Nomenclatura `EQUIPO.magnitud.cualificador`, donde el equipo
-procede de la maqueta (`EST1.BAR1` → `BAR1`). Los tags escritos por el gemelo llevan prefijo `GD.` y son los
+Cada señal es un tag con valor V, calidad de comunicación Q y coherencia K, y viaja con una marca temporal UTC
+en ISO 8601 con milisegundos. Los nombres siguen la forma `EQUIPO.magnitud.cualificador`, donde el equipo
+procede de la maqueta (`EST1.BAR1` → `BAR1`). Los tags que escribe el gemelo llevan el prefijo `GD.` y son los
 únicos de escritura (lista blanca).
 
 | Q | Significado |
@@ -85,25 +85,25 @@ procede de la maqueta (`EST1.BAR1` → `BAR1`). Los tags escritos por el gemelo 
 | 50 | Incoherente | Recorrido < 0,25 m o subida > 6 s |
 | 60 | Manual sin confirmar | Reservado |
 
-Un dato con Q ≠ 0 o K ≠ 0 se guarda (nunca se descarta en el lago) pero **no se usa** para aprender ni
+Un dato con Q ≠ 0 o K ≠ 0 se guarda (en el lago nunca se descarta), pero no se usa para aprender ni para
 recomendar (MON-02).
 
 ### 4.3 Suscripción, históricos y desconexión
 
-- **Suscripción:** la cámara solo admite lectura continua; el conector la lee y publica en el bus **solo
-  eventos** (una repetición, un cambio de estado de serie, un latido) más la posición a 10 Hz para la vista en
+- Suscripción: la cámara solo admite lectura continua, así que el conector la lee y publica en el bus solo
+  eventos (una repetición, un cambio de estado de serie, un latido) más la posición a 10 Hz para la vista en
   directo. El resto del sistema se suscribe por temas (`gd/est1/rep`, `gd/est1/#`).
-- **Latido:** `gd/est1/heartbeat` cada 5 s con `CAM1.status.on` y `CAM1.fps`. El panel marca la cámara como
+- Latido: `gd/est1/heartbeat` cada 5 s con `CAM1.status.on` y `CAM1.fps`. El panel marca la cámara como
   caída si no recibe latido en 12 s.
-- **Desconexión de la cámara:** el conector reintenta abrir el flujo cada 0,5 s, sigue emitiendo latidos con
+- Desconexión de la cámara: el conector reintenta abrir el flujo cada 0,5 s, sigue emitiendo latidos con
   `CAM1.status.on = 0` y marca Q = 1 en la serie afectada, que el recomendador no usa (REQ-0042).
-- **Desconexión del broker:** los clientes reconectan con espera exponencial de 1 a 10 s.
-- **Base de datos caída:** la ingesta sigue escribiendo en el lago y vuelca lo pendiente al volver (REQ-0023).
-- **Mensaje mal formado** (sin nombre de tag, marca temporal ilegible…): queda en el lago, la base no lo puede
-  guardar y se aparta a `data/pendiente/descartados_bd.jsonl` con el motivo, sin bloquear la cola de los demás.
-- **Reproducción:** las copias que deja una reproducción en el lago llevan `replay: true` y no se vuelven a
+- Desconexión del broker: los clientes reconectan con espera exponencial de 1 a 10 s.
+- Base de datos caída: la ingesta sigue escribiendo en el lago y vuelca lo pendiente al volver (REQ-0023).
+- Mensaje mal formado (sin nombre de tag, marca temporal ilegible…): queda en el lago, pero como la base no lo
+  puede guardar se aparta a `data/pendiente/descartados_bd.jsonl` con el motivo, sin bloquear la cola de los demás.
+- Reproducción: las copias que deja una reproducción en el lago llevan `replay: true` y no se vuelven a
   reproducir ni se cuentan en `--list`.
-- **Históricos:** la API de históricos es TimescaleDB (`tag_values`, `events`, vista `reps`). Para
+- Históricos: la API de históricos es TimescaleDB (`tag_values`, `events`, vista `reps`). Para
   recuperar una sesión completa se lee el lago (`data/raw/AAAA-MM-DD.jsonl`), que es la fuente de la réplica.
 
 ### 4.4 Seguridad (REQ-0056)
@@ -117,8 +117,8 @@ recomendar (MON-02).
 | Cifrado | Pendiente: sin TLS en la red local del laboratorio. Para salir de ella: listener 8883 con TLS y panel detrás de un proxy HTTPS |
 | Datos personales | Datos públicos seudonimizados; todo en local; copias cifradas si salen de la máquina |
 
-Las contraseñas por defecto son el nombre del rol y valen solo para el laboratorio: se cambian en `.env`
-(ver `.env.example`).
+Las contraseñas por defecto coinciden con el nombre del rol y solo valen para el laboratorio; se cambian en
+`.env` (ver `.env.example`).
 
 ## 5. Especificación funcional
 
@@ -165,7 +165,7 @@ Las contraseñas por defecto son el nombre del rol y valen solo para el laborato
 | `POST /demo` | Lanza el simulador desde el panel con `{"athlete", "day", "speed", "fallo"?}` (`fallo`: anomalía provocada, `"2:3"` tapa el marcador en la repetición 3 de la serie 2); 409 si ya hay una simulación o falta el conjunto |
 | `GET /events` | Flujo SSE para el panel |
 
-Documentación interactiva generada: `http://localhost:8000/docs`.
+La documentación interactiva generada está en `http://localhost:8000/docs`.
 
 ## 6. Especificación física
 

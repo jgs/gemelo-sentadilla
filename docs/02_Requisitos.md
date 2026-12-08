@@ -9,10 +9,12 @@ Este documento recoge los requisitos del gemelo descrito en el CONOPS (GD-SQ-CON
 deriva de una capacidad del CONOPS, se asigna a un componente del documento de diseño y se verifica con uno de
 los cuatro métodos de la guía: Demostración (D), Test (T), Análisis (A) o Inspección (I).
 
-Reglas de redacción: identificador `REQ-nnnn` único y nunca reutilizado; frase en futuro con sujeto claro;
-un requisito por fila; valores pendientes marcados como `TBD`. Cada fila es una ficha con los campos del anexo 10.1 de la guía (identificador, enunciado, prioridad, origen, método y lugar de verificación, componente y estado: Propuesto, Aprobado, Verificado o Retirado, tomado de la matriz de verificación). Un requisito que deja de aplicar se marca
-**Retirado** con el motivo, y su identificador no se reutiliza. Los marcados **Fase 2** aplican solo con la cámara
-en una sala real.
+Para redactarlos seguí unas reglas fijas: identificador `REQ-nnnn` único y nunca reutilizado; frase en futuro con
+sujeto claro; un requisito por fila; valores pendientes marcados como `TBD`. Cada fila es una ficha con los campos
+del anexo 10.1 de la guía: identificador, enunciado, prioridad, origen, método y lugar de verificación, componente
+y estado (Propuesto, Aprobado, Verificado o Retirado, tomado de la matriz de verificación). Cuando un requisito deja
+de aplicar, lo marco como Retirado y anoto el motivo, pero su identificador no vuelve a usarse. Los marcados como
+Fase 2 solo aplican con la cámara en una sala real.
 
 ## 2. Documentos de referencia
 
@@ -40,8 +42,8 @@ en una sala real.
 
 ## 4. Requisitos
 
-Lugar de verificación: **Dev** = entorno de desarrollo con el simulador; **Val** = protocolo de validación con
-el conjunto público (`docs/07_Validacion.md`); **Lab** = sala con el activo real (fase 2).
+En la columna de lugar de verificación, Dev es el entorno de desarrollo con el simulador; Val, el protocolo de
+validación con el conjunto público (`docs/07_Validacion.md`), y Lab, una sala con el activo real (fase 2).
 
 ### 4.1 Interfaces externas y adquisición
 
@@ -117,12 +119,13 @@ el conjunto público (`docs/07_Validacion.md`); **Lab** = sala con el activo rea
 | REQ-0067 | El servicio comparará, al conocerse el RIR real de una serie, el RIR estimado en vivo con el real y registrará una incidencia «MOD-002 fuera de tolerancia» si el error medio de las últimas 3 series supera 2 repeticiones (REQ-0032), y otra al volver dentro. | Imprescindible | SGD-02 | T | Dev | SW-MOD | Verificado |
 | REQ-0056 | El bus y el panel exigirán usuario y contraseña, con roles operador, administrador y observador. | Deseable | PLA-08 | T | Dev | SW-BUS, SW-UI | Verificado |
 
-Total: 49 requisitos: 40 imprescindibles, 5 deseables, 2 de fase 2 y 2 retirados.
+En total hay 49 requisitos: 40 imprescindibles, 5 deseables, 2 de fase 2 y 2 retirados.
 
 ## 5. Requisitos de calificación
 
-El método de cada requisito está en su fila. Los requisitos A se verifican con los datos del informe de
-validación de modelos (`docs/07_Validacion.md`, generado por `python -m gemelo.calibrate`) y de las fichas de modelo (`docs/07_Fichas_de_modelo.md`); los T con pruebas automáticas en `tests/` o pruebas
+El método de cada requisito figura en su fila. Los de análisis (A) se verifican con los datos del informe de
+validación de modelos (`docs/07_Validacion.md`, generado por `python -m gemelo.calibrate`) y con las fichas de
+modelo (`docs/07_Fichas_de_modelo.md`); los de test (T), con las pruebas automáticas de `tests/` o con pruebas
 manuales registradas en la matriz de verificación (`docs/09_Verificacion.md`).
 
 ## 6. Trazabilidad hacia el CONOPS
@@ -154,7 +157,8 @@ manuales registradas en la matriz de verificación (`docs/09_Verificacion.md`).
 | SGD-03 | REQ-0054 |
 | SGD-04 | REQ-0055 |
 
-PLA-02 (bus MQTT) es una decisión de diseño y se verifica por inspección del documento de diseño.
+PLA-02 (bus MQTT) no tiene requisito propio porque es una decisión de diseño; se verifica por inspección del
+documento de diseño.
 
 ## 7. Acrónimos
 
