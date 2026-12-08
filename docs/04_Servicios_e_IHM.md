@@ -116,7 +116,7 @@ exacta al pie de la letra.
 
 | Modo | Señal | Aviso | Alarma | Qué ve la persona |
 | --- | --- | --- | --- | --- |
-| REP_LENTA | Velocidad media de la repetición | < MVT del atleta + 0,05 m/s | < MVT | «Repetición a 0,26 m/s, por debajo del umbral mínimo (0,34)» |
+| REP_LENTA | Velocidad media de la repetición | < MVT del atleta + 0,11 m/s | < MVT + 0,06 m/s | «Repetición a 0,36 m/s: muy cerca del fallo (alarma por debajo de 0,40; umbral mínimo 0,34)» |
 | VL_EXCESIVA | Pérdida de velocidad de la serie | > 20 % | > 30 % | «Pérdida de velocidad del 45 %» |
 | DOLOR | Marca de dolor | — | = 1 | Alerta y bloqueo de subidas de carga |
 | DATO_NO_VALIDO | Q o K de cualquier tag | — | Q ≠ 0 o K ≠ 0 | La repetición se pinta en gris y no se usa |

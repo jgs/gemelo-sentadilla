@@ -233,7 +233,8 @@ def models() -> dict:
         mod003.MODEL_ID: {"version": mod003.VERSION, "nivel": 3, "tipo": "reglas (diagnóstico)",
                           "modos": ["REP_LENTA", "VL_EXCESIVA", "DESVIO", "DOLOR", "DATO_NO_VALIDO"],
                           "umbrales": {"vl_aviso": mod003.VL_WARN, "vl_alarma": mod003.VL_ALARM,
-                                       "mvt": m.rir.mvt, "margen_lenta": mod003.SLOW_MARGIN}},
+                                       "mvt": m.rir.mvt, "margen_alarma_lenta": mod003.ALARM_MARGIN,
+                                       "margen_aviso_lenta": mod003.SLOW_MARGIN}},
     }
 
 
