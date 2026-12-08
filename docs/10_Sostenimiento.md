@@ -2,8 +2,8 @@
 
 Documento GD-SQ-SOS · versión 0.4 · 8 de diciembre de 2026
 
-El gemelo es un sistema que hay que mantener vivo: sus modelos envejecen, sus dependencias cambian y sus datos
-crecen (guía, cap. 6). Este plan dice qué se vigila, cada cuánto y quién lo hace.
+Un gemelo no se deja funcionando sin más: con el tiempo sus modelos envejecen, sus dependencias cambian y sus
+datos crecen (guía, cap. 6). En este plan recojo qué se vigila, cada cuánto y quién se encarga.
 
 ## 1. Responsables
 
@@ -13,10 +13,11 @@ crecen (guía, cap. 6). Este plan dice qué se vigila, cada cuánto y quién lo 
 | Usuario operador | Atleta o entrenador | Avisar si el consejo no encaja con lo que siente; registrar dolor y decisiones |
 | Usuario observador | Quien solo mira (otro entrenador, tribunal) | Ninguna: solo lectura |
 
-Administración de usuarios (REQ-0056): los tres roles tienen una contraseña cada uno en el panel y en el bus
-(`.env`). Se cambian al pasar de la demostración a un uso real y cada vez que alguien deja de necesitar
-acceso; tras cambiarlas, `docker compose up -d --force-recreate`. No hay cuentas personales: si hiciera falta
-saber quién hizo qué, el siguiente paso sería un usuario por persona.
+En cuanto a la administración de usuarios (REQ-0056), cada uno de los tres roles tiene una contraseña en el
+panel y en el bus (`.env`). Hay que cambiarlas al pasar de la demostración a un uso real y cada vez que alguien
+deja de necesitar acceso, y después ejecutar `docker compose up -d --force-recreate`. No hay cuentas
+personales, de modo que si hiciera falta saber quién hizo qué, el siguiente paso sería crear un usuario por
+persona.
 
 ## 2. Modelos
 
@@ -24,7 +25,7 @@ saber quién hizo qué, el siguiente paso sería un usuario por persona.
 | --- | --- | --- |
 | Cambio de código de un modelo o del detector | `docker compose run --rm calibrate`; revisar `docs/07_Validacion.md` y confirmar los cambios en git | En los atletas de prueba: paradas con RIR 1–3 ≥ 52 % (límite inferior del IC actual), error de RIR ≤ 2 (REQ-0032) y mejor que la regla del 20 % (REQ-0060) |
 | Fase 2, atleta propio | Recalibrar con una sesión hasta el fallo a dos cargas (con barras de seguridad) cada 4 semanas, o tras un cambio de técnica, equipamiento o peso corporal superior al 3 % (SGD-02) | El consejo de la sesión siguiente deja entre 1 y 3 en reserva en al menos 2 de cada 3 series |
-| Incidencia «MOD-002 fuera de tolerancia» (automática, REQ-0067) | El administrador la ve en el registro de incidencias. Revisar `GET /models/health` (sesgo positivo: el atleta rinde más de lo calibrado; negativo: menos) y recalibrar ese atleta con una sesión hasta el fallo | Tras recalibrar, la incidencia «en tolerancia» aparece sola en las 3 series siguientes |
+| Incidencia «MOD-002 fuera de tolerancia» (automática, REQ-0067) | El administrador la ve en el registro de incidencias, revisa `GET /models/health` (sesgo positivo: el atleta rinde más de lo calibrado; negativo: menos) y recalibra a ese atleta con una sesión hasta el fallo | Tras recalibrar, la incidencia «en tolerancia» aparece sola en las 3 series siguientes |
 | Deriva observada | Si en vivo el factor de capacidad del día se aleja de 1 en más de un 20 % durante 3 sesiones seguidas, recalibrar | — |
 
 Cada calibración queda versionada en git (`data/models/athletes/*.json` y `validation.json`), así que siempre
@@ -45,7 +46,7 @@ se puede volver a la anterior.
 | Qué | Frecuencia | Cómo |
 | --- | --- | --- |
 | Pruebas automáticas | En cada cambio | GitHub Actions (REQ-0055) |
-| Actualización de imágenes base (Python, Mosquitto, TimescaleDB, Grafana) | Trimestral | Subir versión en una rama, `docker compose build`, pruebas y simulación de un atleta antes de fusionar |
+| Actualización de imágenes base (Python, Mosquitto, TimescaleDB, Grafana) | Trimestral | Subir la versión en una rama, `docker compose build`, pruebas y simulación de un atleta antes de fusionar |
 | Versiones | En cada entrega | Se prueba en desarrollo (pruebas y simulación de un atleta), se etiqueta `git tag v0.x` con su nota de cambios y versiones de terceros, y solo entonces se despliega en el laboratorio como actualización completa (`docker compose up -d --build`). Cualquier versión anterior se restaura con su etiqueta y la copia de datos |
 
 ## 5. Gestión de incidencias y mejoras
@@ -56,5 +57,5 @@ se puede volver a la anterior.
 | De los usuarios (un consejo que no encaja, un fallo de pantalla, una idea) | *Issue* en el repositorio con la etiqueta `incidencia` o `mejora`, o aviso directo al administrador, que la abre | El administrador la clasifica en 48 h; una incidencia que impide entrenar se atiende antes de la sesión siguiente |
 | Cierre | Cada *issue* se cierra con el commit que la resuelve y se cita en la nota de la versión | El administrador |
 
-La tabla de síntomas, causas y acciones para el día a día está en el documento de despliegue y operación
+Para el día a día, la tabla de síntomas, causas y acciones está en el documento de despliegue y operación
 (`08_Despliegue_y_operacion.md`, apartado 10).
