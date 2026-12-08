@@ -99,3 +99,31 @@ def test_roles_and_health(monkeypatch):
     assert "vista del gemelo" in c.get("/gemelo", auth=("observador", "observador")).text
     tags = c.get("/tags", auth=("observador", "observador")).json()
     assert "BAR1.rep.vmean" in str(tags)
+
+
+def test_unmarking_pain_recomputes_the_recommendation_and_forecast_is_kept_per_set(day1, day2):
+    s, _, out = run(day1, day2)
+    n = max(s.sets)
+
+    def last_rec():
+        return [m["body"]["detail"] for _, m in out if m["type"] == "recommendation"][-1]
+
+    before = last_rec()
+    s.handle("input", {"type": "input", "body": {"session": s.session_id, "set": n, "tags": [{"t": "ATL1.set.pain", "v": 1}]}})
+    assert any("dolor" in b for b in last_rec()["blocked_increase"])
+    s.handle("input", {"type": "input", "body": {"session": s.session_id, "set": n, "tags": [{"t": "ATL1.set.pain", "v": 0}]}})
+    assert last_rec() == before  # desmarcar el dolor devuelve la propuesta sin dolor
+    snap = s.snapshot()
+    assert all(x["forecast"] is not None for x in snap["sets"])
+
+
+def test_decision_needs_a_finished_set(monkeypatch):
+    monkeypatch.setenv("GEMELO_NO_BUS", "1")
+    from fastapi.testclient import TestClient
+
+    from gemelo.models import service
+
+    c = TestClient(service.app)
+    auth = ("operador", "operador")
+    assert c.post("/input", json={"decision": "ajustar"}, auth=auth).status_code == 409
+    assert c.post("/input", json={"set": 999, "decision": "ajustar"}, auth=auth).status_code == 409
