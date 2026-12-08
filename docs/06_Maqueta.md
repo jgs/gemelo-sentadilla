@@ -33,7 +33,7 @@ flowchart TB
 
 | Elemento | Atributos | Tags | Modelos |
 | --- | --- | --- | --- |
-| EST1.ATL1 | ID del estudio, sexo, masa corporal, 1RM del día de calibración | `ATL1.set.pain`, `ATL1.set.decision` | MOD-001, MOD-002 (instancia propia) |
+| EST1.ATL1 | ID del estudio, sexo, masa corporal, 1RM del día de calibración | `ATL1.set.rpe`, `ATL1.set.pain`, `ATL1.set.decision` | MOD-001, MOD-002 (instancia propia) |
 | EST1.BAR1 | Masa nominal y medida, longitud, diámetro de manga | 9 de medida (`BAR1.*`) y 5 escritos por el gemelo (`GD.BAR1.*`) | MOD-001, MOD-002, MOD-003 |
 | EST1.DSC.Dxx | Masa nominal, diámetro, unidades, masa medida | — (la carga se publica en `BAR1.set.load`) | — |
 | EST1.CAM1 | En fase 2: modelo, aplicación, resolución, fps, distancia | `CAM1.status.on`, `CAM1.fps` (latido) | — |
