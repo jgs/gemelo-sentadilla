@@ -1,7 +1,7 @@
 # Guion de la exposición y la demostración
 
 **Gemelo digital del sistema atleta–barra en sentadilla**
-Documento GD-SQ-DEM · versión 0.3 · 7 de diciembre de 2026
+Documento GD-SQ-DEM · versión 0.4 · 8 de diciembre de 2026
 
 Quince minutos con demostración en vivo y después preguntas (rúbrica, apartado B). El guion sigue el orden
 que pide la rúbrica: problema, usuarios, arquitectura, demostración de extremo a extremo con una anomalía
@@ -31,8 +31,8 @@ A03.
 | 1:30–2:30 | Usuarios y servicio | Los usuarios son el atleta, el entrenador, el entrenador en formación y el administrador. El gemelo les dice «sigue» o «para» en cada repetición, les da una previsión antes de la serie y les propone la carga siguiente. Pero quien decide es la persona. |
 | 2:30–4:00 | Activo y arquitectura | El activo son 46 atletas reales del estudio de Jukic et al. (2024). Un simulador genera la trayectoria de la barra y la pasa por el mismo conector que usaría la cámara. La arquitectura tiene seis capas: simulador, conector, MQTT, lago y TimescaleDB, modelos y, arriba del todo, panel y Grafana. Y todo esto se levanta en cualquier ordenador con un comando. |
 | 4:00–10:00 | Demostración (sección 3) | |
-| 10:00–12:30 | Resultados | He validado con atletas y días que el modelo no había visto. Consigue un 64 % de paradas a tiempo, frente al 38 % de la regla del 20 %. Al 70 % baja al 52 %, y el panel lo avisa. Con solo la velocidad sale casi lo mismo, pero mantengo la mezcla porque deja prever antes de la serie. Y el 1RM del día sale con un 3,9 % de error. |
-| 12:30–14:30 | Madurez y reflexión | Es nivel 4, prescriptivo, y el lazo de retorno pasa por la persona: por eso es un gemelo y no una sombra. Cuento los errores y lo que aprendí (sección 4). La fase 2 es la cámara y el uso real. |
+| 10:00–12:30 | Resultados | He validado con atletas y días que el modelo no había visto. Consigue un 64 % de paradas a tiempo, frente al 38 % de la regla del 20 %. Al 70 % baja al 52 %, y el panel lo avisa. Con solo la velocidad sale casi lo mismo, pero mantengo la mezcla porque deja prever antes de la serie. Y el 1RM del día sale con un 3,1 % de error en los atletas de prueba. |
+| 12:30–14:30 | Madurez y reflexión | Es nivel 4, prescriptivo: el consejo de parar es una prescripción validada (64 % frente a 38 %), y la propuesta de carga, también prescriptiva, está implementada pero sin validar. El lazo de retorno pasa por la persona: por eso es un gemelo y no una sombra. Cuento los errores y lo que aprendí (sección 4). La fase 2 es la cámara y el uso real. |
 | 14:30–15:00 | Cierre | Cierro con una frase sobre lo que aporta y con los siguientes pasos. |
 
 ## 3. Demostración (6 minutos)
@@ -45,11 +45,9 @@ A03.
 3. **El modelo aporta lo que el dato no da (1 min).** «Cada barra es una repetición. La velocidad es el dato; el
    número de dentro, las repeticiones que quedan, lo pone el modelo.» Pasa de SEGUIR a PARAR y suena el aviso.
    Señalar la línea de error del atleta y la de confianza a esa carga.
-4. **Adiestramiento a ciegas (1 min).** Antes de la segunda serie, activar «A ciegas» en la cabecera. Durante la
-   serie solo se ven las velocidades, sin consejo ni reserva real. Al acabar, el panel me pregunta en qué
-   repetición habría parado yo; respondo, y entonces aparecen el consejo del gemelo, mi respuesta y la realidad.
-   Desactivar «A ciegas» para la tercera serie.
-5. **Anomalía provocada (1 min 30 s).** Durante la segunda serie, en la terminal:
+   A ×20 una serie pasa en uno o dos segundos y el descanso de 10 min se queda en 30 s. Por eso lo que hay que
+   señalar se señala en el resumen de la serie, al cerrarse, y las acciones en la terminal se hacen en el descanso.
+4. **Anomalía provocada (1 min 30 s).** En el descanso entre la primera y la segunda serie, en la terminal:
 
    ```bash
    docker compose stop timescaledb
@@ -63,8 +61,9 @@ A03.
    docker compose start timescaledb
    ```
 
-   Aparece la incidencia «db recuperado». «En Grafana están todas las repeticiones de la serie: no se ha perdido
-   nada» (REQ-0023).
+   La segunda serie llega con la base caída. Al terminar, en el descanso siguiente, arrancarla otra vez. Aparece la
+   incidencia «db recuperado». «En Grafana están todas las repeticiones de la serie: no se ha perdido nada»
+   (REQ-0023).
 
    Variante con fallo del sensor, si prefiero una anomalía del propio activo o quiero enseñar una segunda: en
    lugar de pulsar «Simular», lanzar la sesión desde la terminal tapando el marcador en la repetición 3 de la
@@ -78,8 +77,22 @@ A03.
    perdido)» de MOD-003. «El gemelo no usa esa repetición para estimar, pero la cuenta: el consejo sigue llegando
    en la 4 y siguientes sin retrasarse, y la propuesta de carga no sube. Lo que acabo de provocar en directo es un
    modo de fallo de la ficha de MOD-003, el del marcador perdido.» (REQ-0066)
+5. **Adiestramiento a ciegas (1 min).** En el descanso antes de la tercera serie, activar «A ciegas» en la
+   cabecera. Durante la serie solo se ven las velocidades, sin consejo ni reserva real. Al acabar, el panel me
+   pregunta en qué repetición habría parado yo; respondo, y entonces aparecen el consejo del gemelo, mi respuesta y
+   la realidad.
 6. **Lazo de retorno (1 min).** Al cerrar la serie aparece la propuesta de carga como rango, con sus razones.
    Pulsar «Ajustar»: la decisión queda registrada y la próxima propuesta tiene en cuenta el rendimiento del día.
+   Como el atleta reproducido no puede obedecer, enseño la consecuencia de la propuesta con la consulta «¿qué pasa
+   si…?» (REQ-0049), con la carga que proponga el panel (aquí, 140 kg):
+
+   ```bash
+   curl -s -u operador:operador -H 'Content-Type: application/json' \
+     -d '{"load": 140, "reps": 5}' http://localhost:8000/simulate
+   ```
+
+   Devuelve las repeticiones previstas hasta el fallo y en cuál pararía. «Con una persona real, aquí es donde el
+   lazo se cierra.»
    Señalar en la cabecera el 1RM estimado hoy.
    Opcional (30 s, si sobra tiempo): botón «Vista 3D» del panel. Pulsar «Barra olímpica» en el árbol y una
    repetición en la línea de tiempo; la escena la reproduce y el inspector enseña sus tags con Q y K.
