@@ -189,6 +189,7 @@ def construir_html(e: Entregable, mjs: str, paginas: dict[str, int] | None) -> t
     rotulo = f"Entregable {e.num}" if e.num != "0" else "Índice de la entrega"
     portada = (f"<section class='portada'><p class='asig'>Asignatura de Gemelos Digitales · UIE · {rotulo}</p>"
                f"<h1 class='titulo'>{html.escape(e.titulo)}</h1><p class='sub'>{PROYECTO}</p>"
+               f"<p class='sub autor'><strong>{AUTOR}</strong></p>"
                f"<table class='meta'>{tabla_meta}</table>"
                f"<h2 class='indice-t'>Índice</h2><ol class='toc' id='toc' data-paginas='{'1' if paginas else ''}'></ol>"
                f"</section>")
@@ -238,7 +239,7 @@ def main() -> int:
             continue
         destino = a.salida / e.fichero
         h, (codigo, version) = construir_html(e, mjs, None)
-        pie = f"{codigo} v{version} · {e.titulo}" if codigo else e.titulo
+        pie = (f"{codigo} v{version} · {e.titulo}" if codigo else e.titulo) + f" · {AUTOR}"
         imprimir(h, destino, pie)
         pags = paginas_de(destino)
         h, _ = construir_html(e, mjs, pags)
