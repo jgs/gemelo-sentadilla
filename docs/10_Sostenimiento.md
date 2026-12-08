@@ -10,6 +10,7 @@ datos crecen (guía, cap. 6). En este plan recojo qué se vigila, cada cuánto y
 | Rol | Persona | Responsabilidades |
 | --- | --- | --- |
 | Administrador del gemelo | Anxo Fandiño García | Versiones, copias, recalibración, incidencias |
+| Administrador suplente | El entrenador del grupo, con rol administrador | Si el administrador no está: revisar incidencias antes de la sesión, reiniciar con `docker compose restart` y restaurar la última copia con `scripts/restore.sh`. No recalibra ni publica versiones |
 | Usuario operador | Atleta o entrenador | Avisar si el consejo no encaja con lo que siente; registrar dolor y decisiones |
 | Usuario observador | Quien solo mira (otro entrenador, tribunal) | Ninguna: solo lectura |
 
@@ -24,9 +25,11 @@ persona.
 | Disparador | Acción | Criterio para aceptar la nueva versión |
 | --- | --- | --- |
 | Cambio de código de un modelo o del detector | `docker compose run --rm calibrate`; revisar `docs/07_Validacion.md` y confirmar los cambios en git | En los atletas de prueba: paradas con RIR 1–3 ≥ 52 % (límite inferior del IC actual), error de RIR ≤ 2 (REQ-0032) y mejor que la regla del 20 % (REQ-0060) |
+| MOD-001: nuevo 1RM medido, o cada 8 semanas | Recalibrar el perfil carga–velocidad con la sesión del test o con la primera repetición de 3 cargas | Error del 1RM estimado frente al medido ≤ 5 % (REQ-0037) |
+| MOD-003: cambio de un umbral, o revisión semestral | Revisar la tasa de alarmas de las últimas sesiones frente a las series que terminaron en fallo | Ninguna repetición fallida sin alarma previa; menos de 1 falsa alarma por sesión |
 | Fase 2, atleta propio | Recalibrar con una sesión hasta el fallo a dos cargas (con barras de seguridad) cada 4 semanas, o tras un cambio de técnica, equipamiento o peso corporal superior al 3 % (SGD-02) | El consejo de la sesión siguiente deja entre 1 y 3 en reserva en al menos 2 de cada 3 series |
 | Incidencia «MOD-002 fuera de tolerancia» (automática, REQ-0067) | El administrador la ve en el registro de incidencias, revisa `GET /models/health` (sesgo positivo: el atleta rinde más de lo calibrado; negativo: menos) y recalibra a ese atleta con una sesión hasta el fallo | Tras recalibrar, la incidencia «en tolerancia» aparece sola en las 3 series siguientes |
-| Deriva observada | Si en vivo el factor de capacidad del día se aleja de 1 en más de un 20 % durante 3 sesiones seguidas, recalibrar | — |
+| Deriva observada | Si en vivo el factor de capacidad del día se aleja de 1 en más de un 20 % durante 3 sesiones seguidas, recalibrar | El mismo que tras la incidencia automática: el factor vuelve a ± 10 % de 1 en la sesión siguiente |
 
 Cada calibración queda versionada en git (`data/models/athletes/*.json` y `validation.json`), así que siempre
 se puede volver a la anterior.
