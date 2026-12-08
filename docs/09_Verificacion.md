@@ -20,7 +20,7 @@ quedó fuera de alcance.
 
 | Nivel (guía, 4.10) | Qué se prueba | Cómo y dónde | Resultado |
 | --- | --- | --- | --- |
-| Unitarias | Detector de repeticiones, códigos Q/K, modelos, recomendador, ingesta, autenticación, vigilancia de MOD-002 | `pytest` con datos sintéticos, en desarrollo y en GitHub Actions en cada cambio | 50 de 50 |
+| Unitarias | Detector de repeticiones, códigos Q/K, modelos, recomendador, ingesta, autenticación, vigilancia de MOD-002 | `pytest` con datos sintéticos, en desarrollo y en GitHub Actions en cada cambio | 54 de 54 |
 | Integración | Pila completa en contenedores: bus con ACL, ingesta, historian, servicio de modelos y panel | `docker compose up` y simulación de un atleta; construcción de imágenes en GitHub Actions | Correcta (registro de pruebas) |
 | Aceptación en fábrica, con el simulador del activo | Cadena de extremo a extremo con los 92 días de los 46 atletas; caída provocada de la base de datos | Simulador → conector → bus → modelos → panel, en desarrollo y en mi PC | 2.601 de 2.601 repeticiones; sin pérdida de datos al caer la base |
 | Aceptación en el emplazamiento, con el activo real | Cámara del móvil en una sala real | Fase 2 | Pendiente: es la causa de que REQ-0012 sea parcial |

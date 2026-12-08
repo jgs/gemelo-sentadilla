@@ -47,7 +47,7 @@ A03.
    Señalar la línea de error del atleta y la de confianza a esa carga.
    A ×20 una serie pasa en uno o dos segundos y el descanso de 10 min se queda en 30 s. Por eso lo que hay que
    señalar se señala en el resumen de la serie, al cerrarse, y las acciones en la terminal se hacen en el descanso.
-4. **Anomalía provocada (1 min 30 s).** En el descanso entre la primera y la segunda serie, en la terminal:
+4. **Anomalía principal: caída de la base de datos (1 min 30 s).** Es la que ensayo y la que hago siempre. En el descanso entre la primera y la segunda serie, en la terminal:
 
    ```bash
    docker compose stop timescaledb
@@ -62,10 +62,11 @@ A03.
    ```
 
    La segunda serie llega con la base caída. Al terminar, en el descanso siguiente, arrancarla otra vez. Aparece la
-   incidencia «db recuperado». «En Grafana están todas las repeticiones de la serie: no se ha perdido nada»
-   (REQ-0023).
+   incidencia «db recuperado». La ingesta tarda uno o dos minutos en volcar lo pendiente, así que Grafana se
+   enseña al final de la demostración: «En Grafana están todas las repeticiones de la serie: no se ha perdido
+   nada» (REQ-0023).
 
-   Variante con fallo del sensor, si prefiero una anomalía del propio activo o quiero enseñar una segunda: en
+   Fallo del sensor, solo para preguntas o si sobra tiempo (no entra en los 15 minutos): en
    lugar de pulsar «Simular», lanzar la sesión desde la terminal tapando el marcador en la repetición 3 de la
    serie 2:
 

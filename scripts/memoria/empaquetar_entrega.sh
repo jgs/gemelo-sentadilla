@@ -33,6 +33,10 @@ Anxo Fandiño García · Gemelos Digitales (UIE) · trabajo individual
 
 ACCESO AL PANEL (http://localhost:8000): usuario administrador, contraseña administrador
 
+REPOSITORIO: https://github.com/jgs/gemelo-sentadilla
+VERSIÓN ENTREGADA: etiqueta v1.0-entrega (commit $COMMIT), https://github.com/jgs/gemelo-sentadilla/tree/v1.0-entrega
+Historial de cambios: https://github.com/jgs/gemelo-sentadilla/commits/v1.0-entrega
+
 Contenido
 - Documentos/: un PDF por entregable de la tabla 7.1 de la guía (00 es el índice de la entrega y la
   comprobación de las cinco condiciones del apartado 7.2).
