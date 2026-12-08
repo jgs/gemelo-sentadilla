@@ -1,0 +1,199 @@
+"""Mantiene sincronizadas las tablas de los documentos que se derivan de otras fuentes.
+
+Uso (desde la raíz del repositorio): python scripts/memoria/sincronizar_docs.py
+
+- 02_Requisitos.md: columna «Estado» de cada ficha (anexo 10.1 de la guía), a partir del estado de la matriz
+  de verificación de 09_Verificacion.md.
+- 09_Verificacion.md: columna «Lugar» de la matriz, a partir de la ficha de cada requisito en 02_Requisitos.md.
+- 03_Diseno.md: matriz requisitos → componentes (apartado 7), a partir de 02_Requisitos.md.
+- 05_Interfaces.md: catálogo de tags con los campos de la ficha del anexo 10.2, a partir de config/tags.json.
+
+Es idempotente: se puede ejecutar tantas veces como se quiera. Las tablas generadas van entre marcas
+<!-- generado:… --> y no se editan a mano.
+"""
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+
+RAIZ = Path(__file__).resolve().parents[2]
+DOCS = RAIZ / "docs"
+
+COMPONENTES = {
+    "DS-PUB": "Conjunto de datos público", "HW-PC": "Servidor del gemelo", "HW-CAM": "Cámara IP (fase 2)",
+    "SW-EDGE": "Conector edge", "SW-SIM": "Simulador del activo", "SW-CAL": "Calibración y validación",
+    "SW-BUS": "Bus MQTT", "SW-ING": "Ingesta", "SW-LAGO": "Lago de datos", "SW-DB": "Historian TimescaleDB",
+    "SW-MOD": "Servicio de modelos", "SW-UI": "Panel y Grafana", "SW-OPS": "Orquestación y procedimientos",
+}
+LUGAR = {"Dev": "Desarrollo", "Val": "Validación", "Lab": "Laboratorio", "Op": "Operación"}
+ESTADO_FICHA = {"Cumple": "Verificado", "Parcial": "Verificado (parcial)", "Fase 2": "Aprobado (fase 2)",
+                "Pendiente": "Aprobado", "No cumple": "Aprobado (no cumple)", "No implementado": "Propuesto"}
+
+
+def celdas(linea: str) -> list[str]:
+    return [c.strip() for c in linea.strip().strip("|").split("|")]
+
+
+def fila(c: list[str]) -> str:
+    return "| " + " | ".join(c) + " |"
+
+
+def leer_matriz() -> dict[str, dict[str, str]]:
+    """Estado y método de cada requisito en la matriz de 09_Verificacion.md."""
+    res = {}
+    for l in (DOCS / "09_Verificacion.md").read_text(encoding="utf-8").splitlines():
+        if l.startswith("| REQ-"):
+            c = celdas(l)
+            res[c[0]] = {"estado": c[-1]}
+    return res
+
+
+def leer_requisitos() -> dict[str, list[str]]:
+    res = {}
+    for l in (DOCS / "02_Requisitos.md").read_text(encoding="utf-8").splitlines():
+        if l.startswith("| REQ-"):
+            c = celdas(l)
+            res[c[0]] = c
+    return res
+
+
+def sincronizar_02(matriz: dict[str, dict[str, str]]) -> None:
+    p = DOCS / "02_Requisitos.md"
+    salida = []
+    for l in p.read_text(encoding="utf-8").splitlines():
+        if l.startswith("| ID | Requisito |"):
+            c = celdas(l)
+            if c[-1] != "Estado":
+                c.append("Estado")
+            l = fila(c)
+        elif l.startswith("| --- |") and salida and salida[-1].startswith("| ID | Requisito |"):
+            l = fila(["---"] * len(celdas(salida[-1])))
+        elif l.startswith("| REQ-"):
+            c = celdas(l)
+            base = c[:7]
+            if "Retirado" in base[2]:
+                estado = "Retirado"
+            else:
+                m = matriz.get(base[0], {}).get("estado", "Pendiente")
+                m = re.sub(r"\*", "", m)
+                estado = next((v for k, v in ESTADO_FICHA.items() if m.startswith(k)), "Aprobado")
+            l = fila(base + [estado])
+        salida.append(l)
+    texto = "\n".join(salida) + "\n"
+    texto = texto.replace(
+        "un requisito por fila; valores pendientes marcados como `TBD`.",
+        "un requisito por fila; valores pendientes marcados como `TBD`. Cada fila es una ficha con los campos del "
+        "anexo 10.1 de la guía (identificador, enunciado, prioridad, origen, método y lugar de verificación, "
+        "componente y estado: Propuesto, Aprobado, Verificado o Retirado, tomado de la matriz de verificación).",
+        1) if "anexo 10.1 de la guía (identificador" not in texto else texto
+    p.write_text(texto, encoding="utf-8")
+
+
+def sincronizar_09(reqs: dict[str, list[str]]) -> None:
+    p = DOCS / "09_Verificacion.md"
+    salida = []
+    for l in p.read_text(encoding="utf-8").splitlines():
+        if l.startswith("| Requisito | Método |"):
+            c = celdas(l)
+            if "Lugar" not in c:
+                c.insert(2, "Lugar")
+            l = fila(c)
+        elif l.startswith("| --- |") and salida and salida[-1].startswith("| Requisito | Método |"):
+            l = fila(["---"] * len(celdas(salida[-1])))
+        elif l.startswith("| REQ-"):
+            c = celdas(l)
+            lugar = LUGAR.get(reqs.get(c[0], ["", "", "", "", "", "—"])[5], "—") if c[0] in reqs else "—"
+            if len(c) == 4:
+                c.insert(2, lugar)
+            else:
+                c[2] = lugar
+            l = fila(c)
+        salida.append(l)
+    p.write_text("\n".join(salida) + "\n", encoding="utf-8")
+
+
+def reemplazar_bloque(texto: str, nombre: str, contenido: str, ancla: str | None = None) -> str:
+    ini, fin = f"<!-- generado:{nombre} -->", f"<!-- /generado:{nombre} -->"
+    bloque = f"{ini}\n{contenido.strip()}\n{fin}"
+    if ini in texto:
+        return re.sub(re.escape(ini) + r".*?" + re.escape(fin), lambda _: bloque, texto, flags=re.S)
+    if ancla and ancla in texto:
+        return texto.replace(ancla, bloque + "\n\n" + ancla, 1)
+    return texto.rstrip() + "\n\n" + bloque + "\n"
+
+
+def sincronizar_03(reqs: dict[str, list[str]]) -> None:
+    p = DOCS / "03_Diseno.md"
+    por = {k: [] for k in COMPONENTES}
+    vigentes = 0
+    for rid, c in sorted(reqs.items()):
+        if "Retirado" in c[2]:
+            continue
+        vigentes += 1
+        for k in COMPONENTES:
+            if k in c[6]:
+                por[k].append(rid + (" (F2)" if "Fase 2" in c[2] else ""))
+    t = ["| Componente | Elemento | Requisitos asignados | N.º |", "| --- | --- | --- | --- |"]
+    for k, nombre in COMPONENTES.items():
+        r = por[k]
+        txt = ", ".join(r) if r else "— (fuente de datos: el adaptador comprueba su SHA-256 antes de usarla)"
+        t.append(f"| {k} | {nombre} | {txt} | {len(r)} |")
+    texto = p.read_text(encoding="utf-8")
+    texto = re.sub(r"Cada uno de los \d+ requisitos vigentes", f"Cada uno de los {vigentes} requisitos vigentes", texto)
+    if "<!-- generado:matriz -->" not in texto:
+        # Primera vez: sustituye la tabla que había bajo el apartado 7.
+        texto = re.sub(r"\| Componente \| Elemento \| Requisitos asignados \| N\.º \|\n(\|.*\|\n)+",
+                       "<!-- generado:matriz -->\n<!-- /generado:matriz -->\n", texto)
+    p.write_text(reemplazar_bloque(texto, "matriz", "\n".join(t)), encoding="utf-8")
+
+
+def sincronizar_05() -> None:
+    p = DOCS / "05_Interfaces.md"
+    d = json.loads((RAIZ / "config" / "tags.json").read_text(encoding="utf-8"))
+    origen_txt = {"visión": "Conector edge (`gemelo.vision.pipeline`) con el simulador; fase 2: cámara"}
+    filas = ["| Nombre | Elemento | Tipo y unidad | Rango físico | Origen | Periodo / disparo | Sentido | Calidad y coherencia | Servicios que la usan |",
+             "| --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
+    for t in d["tags"]:
+        tipo = t["tipo"] + (f", {t['unidad']}" if t.get("unidad") not in (None, "-") else "")
+        if t.get("min") is not None:
+            rango = f"{t['min']} a {t['max']}".replace(".", ",") + " (K = 30/40 si sale más de un 10 %)"
+        elif t.get("valores"):
+            rango = " / ".join(str(v) for v in t["valores"])
+        else:
+            rango = "Texto"
+        origen = t["origen"]
+        for k, v in origen_txt.items():
+            if origen.startswith(k):
+                origen = v
+        if t["t"].startswith("GD."):
+            qk = "Q y K de las entradas; si alguna entrada tiene Q ≠ 0 o K ≠ 0 no se recomienda subir carga"
+        elif "panel" in t["origen"]:
+            qk = "Q = 0 al validarse la entrada en la API; K = 30/40 fuera de rango"
+        elif t["t"].startswith("BAR1.rep") or t["t"].startswith("BAR1.set.vloss"):
+            qk = "Q = 1 sin muestras > 1 s o < 20/s; K = 20 marcador perdido, 50 repetición incoherente"
+        else:
+            qk = "Q = 1 sin muestras > 1 s o < 20/s; K = 30/40 fuera de rango"
+        filas.append(fila([f"`{t['t']}`", t["elemento"], tipo, rango, origen, t["disparo"], t["sentido"], qk,
+                           ", ".join(t.get("consumidores", []))]))
+    contenido = ("## Anexo B. Catálogo de tags\n\n"
+                 f"Fichas de las {len(d['tags'])} señales según la plantilla del anexo 10.2 de la guía, generadas a "
+                 "partir de `config/tags.json` (fuente única: el código las lee de ahí y la prueba "
+                 "`tests/test_config.py` comprueba que cada tag pertenece a un elemento de la maqueta).\n\n"
+                 + "\n".join(filas))
+    texto = p.read_text(encoding="utf-8")
+    p.write_text(reemplazar_bloque(texto, "catalogo-tags", contenido), encoding="utf-8")
+
+
+def main() -> None:
+    matriz = leer_matriz()
+    sincronizar_02(matriz)
+    reqs = leer_requisitos()
+    sincronizar_09(reqs)
+    sincronizar_03(reqs)
+    sincronizar_05()
+    print(f"Sincronizados: {len(reqs)} requisitos, {len(matriz)} filas de matriz.")
+
+
+if __name__ == "__main__":
+    main()

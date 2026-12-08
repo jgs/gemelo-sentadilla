@@ -17,55 +17,55 @@ Estado: **Cumple**, **Parcial** (cumple con reservas explicadas), **No cumple**,
 
 ## 2. Matriz de verificación
 
-| Requisito | Método | Evidencia | Estado |
-| --- | --- | --- | --- |
-| REQ-0010 | T | Requiere cámara | Fase 2 |
-| REQ-0011 | T | `test_reps.py::test_detects_every_rep_with_accurate_mean_velocity`, `test_slow_grinding_rep_is_detected` | Cumple |
-| REQ-0012 | A | Los 92 días de los 46 atletas pasados por la cadena: 2.601 de 2.601 repeticiones detectadas, 0 falsas (`test_no_false_reps_when_standing_still`). Reserva: la trayectoria simulada es limpia; con cámara hay que repetirlo | Parcial |
-| REQ-0013 | A | La repetición se publica al cerrarse (3 muestras bajo 0,03 m/s: 50 ms a 60 Hz) | Cumple |
-| REQ-0014 | I, T | Envoltura con `ts` ISO 8601 en ms y Q, K en cada tag (`test_published_tags_are_in_the_catalog_and_coherent`) | Cumple |
-| REQ-0015 | T | `test_vision_pipeline.py::test_camera_dropout_sets_q1_on_the_set` | Cumple |
-| REQ-0016 | T | `test_marker_loss_sets_k20`, `test_partial_rep_is_incoherent` | Cumple |
-| REQ-0017 | D | Latido cada 5 s visible en Grafana («Sensor: muestras por segundo») | Cumple |
-| REQ-0018 | A | Error de la cadena frente al transductor: 0,014 m/s de media (sesgo +0,011) en los atletas de prueba (requisito < 0,03) | Cumple |
-| REQ-0020 | I, D | `ingest.py` escribe en el lago antes que en la base; `data/raw/*.jsonl` tras cada simulación | Cumple |
-| REQ-0021 | D | Tags y eventos de la simulación de A08 en TimescaleDB en el momento (`08_Despliegue_y_operacion.md`, apartado 7) | Cumple |
-| REQ-0022 | A | Dimensionado en `08_Despliegue_y_operacion.md`, apartado 1; sin borrado programado | Cumple |
-| REQ-0023 | D | 2026-12-07: con TimescaleDB parada se simuló A20 (día 2); la ingesta siguió escribiendo en el lago, reintentó la conexión y al volver la base volcó las 27 de 27 repeticiones | Cumple |
-| REQ-0024 | A | Los contenedores usan el reloj del anfitrión, sincronizado por NTP por el sistema operativo. El servicio de modelos mide la diferencia entre la marca temporal de cada mensaje y su llegada (`/health`, campo `clock`): con el simulador en otro contenedor, mediana 6,7 ms y p95 12,9 ms (límite 100 ms), incluida la latencia del bus | Cumple |
-| REQ-0030 | A | Error medio de la velocidad de la primera repetición del día 2: 0,038 m/s (requisito ≤ 0,05) | Cumple |
-| REQ-0032 | A | Error medio de RIR con RIR real ≤ 4: 1,21 repeticiones (requisito ≤ 2) | Cumple |
-| REQ-0034 | T | `test_models.py::test_mod003_rules` | Cumple |
-| REQ-0035 | I, T | `GET /models` devuelve entradas, salidas, parámetros y rango validado de cada modelo; MOD-002 y MOD-003 también se consultan como servicios sin estado (`POST /mod002/predict`, `/mod003/check`, `test_models_as_stateless_services`) | Cumple |
-| REQ-0036 | T | `test_recommender_never_proposes_a_load_outside_the_validated_range`; `/simulate` y la previsión indican `in_validated_range` | Cumple |
-| REQ-0037 | A | MOD-001 v0.2 (relación velocidad–%1RM individual): error absoluto medio del 1RM del día 2 de 4,7 % en desarrollo, 3,1 % en prueba y 3,9 % con los 45 atletas (antes 14 %). Reserva: el 29 % de los atletas queda fuera de ±5 % y el estudio midió el 1RM una sola vez (`07_Validacion.md`) | Cumple |
-| REQ-0038 | T | Regla implementada y probada; sin trayectoria real no tiene sentido | Fase 2 |
-| REQ-0039 | D | `docker compose run --rm calibrate`: 46 instancias, mismas cifras en local y en contenedor | Cumple |
-| REQ-0060 | A | Paradas con RIR real 1–3: 64 % (IC 95 % 52–74 %) frente al 38 % de la regla del 20 % | Cumple |
-| REQ-0040 | T | La propuesta se publica en el mismo ciclo que el cierre de serie (`test_forecast_before_each_set_and_recommendation_after`) | Cumple |
-| REQ-0041 | T | `test_recommender_targets_reps_in_reserve_and_caps_increase` | Cumple |
-| REQ-0042 | T | `test_recommender_blocks_increase_with_pain`; bloqueo por repetición bajo la MVT visto en la demostración con A08 | Cumple |
-| REQ-0043 | I | Campo `detail` de `recommendation` (`05_Interfaces.md`, anexo A) | Cumple |
-| REQ-0061 | T | `test_twin_advises_stopping_with_reps_in_reserve`: un consejo por repetición, en el mismo ciclo | Cumple |
-| REQ-0062 | T | `test_forecast_before_each_set_and_recommendation_after` | Cumple |
-| REQ-0063 | T | `test_twin_never_receives_the_true_rir` | Cumple |
-| REQ-0064 | D | Captura del panel del 7-12-2026: error medio del atleta junto al consejo; aviso sonoro y hablado con interruptor «Voz» | Cumple |
-| REQ-0065 | D | Captura del panel: pregunta antes de revelar la serie y comparación de tres cifras | Cumple |
-| REQ-0044 | D | Panel por SSE: cada repetición aparece al instante en la demostración | Cumple |
-| REQ-0045 | D | Alertas de MOD-003 en el panel durante la demostración | Cumple |
-| REQ-0046 | D | Carga, dolor y decisión con un toque cada una | Cumple |
-| REQ-0047 | I | Cada serie guarda la propuesta previa (`recommendation_before`), la decisión (`ATL1.set.decision`) y lo observado (repeticiones, velocidades) | Cumple |
-| REQ-0048 | D | Tarjeta «Barra en 3D» del panel: barra y discos dibujados a partir de `config/maqueta.json` (diámetros, masas e inventario), con la carga fijada y la altura medida de la barra en tiempo real; avisa si el inventario no permite formar la carga | Cumple |
-| REQ-0049 | D | `POST /simulate` con `{"load": 120, "reps": 5}` | Cumple |
-| REQ-0050 | D | Cabecera del panel y `GET /health`: sensor (con antigüedad del último latido), bus, base de datos, servicio de modelos y deriva de reloj, actualizados cada 5 s. Probado parando TimescaleDB | Cumple |
-| REQ-0051 | D | 2026-12-07: el sistema se levantó con `docker compose up -d` en el PC con Windows de Anxo, distinto del de desarrollo, y simuló A08 | Cumple |
-| REQ-0052 | D | `replay --athlete A08 --day 2` y `replay --session` | Cumple |
-| REQ-0053 | T | Registro centralizado `data/logs/incidencias.jsonl` (una línea JSON con marca UTC por incidencia: caída y recuperación de sensor, bus y base de datos, arranque, fallos de simulación), visible en el panel para el administrador y en `GET /incidents`. Prueba: `test_incidents_logged_on_transitions` y parada real de TimescaleDB (caído 16:37:59, recuperado 16:38:09) | Cumple |
-| REQ-0054 | D | Prueba de copia y restauración del 7-12-2026 (`08_Despliegue_y_operacion.md`, apartado 5) | Cumple |
-| REQ-0055 | I, D | `.github/workflows/ci.yml`: pruebas y construcción de Compose en cada cambio; primera ejecución en GitHub el 2026-12-07, correcta | Cumple |
-| REQ-0066 | T | `test_fallos.py::test_occluded_rep_is_flagged_and_not_used` (repetición tapada: K = 20, DATO_NO_VALIDO, sin consejo en ella pero sí en las demás, no se sube carga) y `test_lost_rep_still_counts_for_the_estimate` (antes de la corrección del 8-dic el RIR salía medio punto alto tras una repetición perdida). Demostrable en vivo con `gemelo.replay --fallo 2:3` | Cumple |
-| REQ-0067 | T | `test_salud_y_api.py::test_health_opens_and_closes_an_incident`, `test_service_watches_model_error_with_truth`. Reserva: en la fase 1 el RIR real lo da el simulador; en uso real solo se conoce en las series llevadas hasta el fallo | Cumple |
-| REQ-0056 | T | Bus: sin acceso anónimo, usuarios `operador`, `observador` y `administrador` con ACL por tema (probado: anónimo y contraseña errónea rechazados; el observador no puede publicar). Panel y API: HTTP Basic con los mismos tres roles (`test_roles_and_health`). Reserva: sin TLS en la red local y contraseñas por defecto solo de laboratorio | Cumple |
+| Requisito | Método | Lugar | Evidencia | Estado |
+| --- | --- | --- | --- | --- |
+| REQ-0010 | T | Laboratorio | Requiere cámara | Fase 2 |
+| REQ-0011 | T | Laboratorio | `test_reps.py::test_detects_every_rep_with_accurate_mean_velocity`, `test_slow_grinding_rep_is_detected` | Cumple |
+| REQ-0012 | A | Validación | Los 92 días de los 46 atletas pasados por la cadena: 2.601 de 2.601 repeticiones detectadas, 0 falsas (`test_no_false_reps_when_standing_still`). Reserva: la trayectoria simulada es limpia; con cámara hay que repetirlo | Parcial |
+| REQ-0013 | A | Laboratorio | La repetición se publica al cerrarse (3 muestras bajo 0,03 m/s: 50 ms a 60 Hz) | Cumple |
+| REQ-0014 | I, T | Desarrollo | Envoltura con `ts` ISO 8601 en ms y Q, K en cada tag (`test_published_tags_are_in_the_catalog_and_coherent`) | Cumple |
+| REQ-0015 | T | Desarrollo | `test_vision_pipeline.py::test_camera_dropout_sets_q1_on_the_set` | Cumple |
+| REQ-0016 | T | Desarrollo | `test_marker_loss_sets_k20`, `test_partial_rep_is_incoherent` | Cumple |
+| REQ-0017 | D | Desarrollo | Latido cada 5 s visible en Grafana («Sensor: muestras por segundo») | Cumple |
+| REQ-0018 | A | Validación | Error de la cadena frente al transductor: 0,014 m/s de media (sesgo +0,011) en los atletas de prueba (requisito < 0,03) | Cumple |
+| REQ-0020 | I, D | Desarrollo | `ingest.py` escribe en el lago antes que en la base; `data/raw/*.jsonl` tras cada simulación | Cumple |
+| REQ-0021 | D | Desarrollo | Tags y eventos de la simulación de A08 en TimescaleDB en el momento (`08_Despliegue_y_operacion.md`, apartado 7) | Cumple |
+| REQ-0022 | A | Desarrollo | Dimensionado en `08_Despliegue_y_operacion.md`, apartado 1; sin borrado programado | Cumple |
+| REQ-0023 | D | Desarrollo | 2026-12-07: con TimescaleDB parada se simuló A20 (día 2); la ingesta siguió escribiendo en el lago, reintentó la conexión y al volver la base volcó las 27 de 27 repeticiones | Cumple |
+| REQ-0024 | A | Desarrollo | Los contenedores usan el reloj del anfitrión, sincronizado por NTP por el sistema operativo. El servicio de modelos mide la diferencia entre la marca temporal de cada mensaje y su llegada (`/health`, campo `clock`): con el simulador en otro contenedor, mediana 6,7 ms y p95 12,9 ms (límite 100 ms), incluida la latencia del bus | Cumple |
+| REQ-0030 | A | Validación | Error medio de la velocidad de la primera repetición del día 2: 0,038 m/s (requisito ≤ 0,05) | Cumple |
+| REQ-0032 | A | Validación | Error medio de RIR con RIR real ≤ 4: 1,21 repeticiones (requisito ≤ 2) | Cumple |
+| REQ-0034 | T | Desarrollo | `test_models.py::test_mod003_rules` | Cumple |
+| REQ-0035 | I, T | Desarrollo | `GET /models` devuelve entradas, salidas, parámetros y rango validado de cada modelo; MOD-002 y MOD-003 también se consultan como servicios sin estado (`POST /mod002/predict`, `/mod003/check`, `test_models_as_stateless_services`) | Cumple |
+| REQ-0036 | T | Desarrollo | `test_recommender_never_proposes_a_load_outside_the_validated_range`; `/simulate` y la previsión indican `in_validated_range` | Cumple |
+| REQ-0037 | A | Validación | MOD-001 v0.2 (relación velocidad–%1RM individual): error absoluto medio del 1RM del día 2 de 4,7 % en desarrollo, 3,1 % en prueba y 3,9 % con los 45 atletas (antes 14 %). Reserva: el 29 % de los atletas queda fuera de ±5 % y el estudio midió el 1RM una sola vez (`07_Validacion.md`) | Cumple |
+| REQ-0038 | T | Desarrollo | Regla implementada y probada; sin trayectoria real no tiene sentido | Fase 2 |
+| REQ-0039 | D | Desarrollo | `docker compose run --rm calibrate`: 46 instancias, mismas cifras en local y en contenedor | Cumple |
+| REQ-0060 | A | Validación | Paradas con RIR real 1–3: 64 % (IC 95 % 52–74 %) frente al 38 % de la regla del 20 % | Cumple |
+| REQ-0040 | T | Desarrollo | La propuesta se publica en el mismo ciclo que el cierre de serie (`test_forecast_before_each_set_and_recommendation_after`) | Cumple |
+| REQ-0041 | T | Desarrollo | `test_recommender_targets_reps_in_reserve_and_caps_increase` | Cumple |
+| REQ-0042 | T | Desarrollo | `test_recommender_blocks_increase_with_pain`; bloqueo por repetición bajo la MVT visto en la demostración con A08 | Cumple |
+| REQ-0043 | I | Desarrollo | Campo `detail` de `recommendation` (`05_Interfaces.md`, anexo A) | Cumple |
+| REQ-0061 | T | Desarrollo | `test_twin_advises_stopping_with_reps_in_reserve`: un consejo por repetición, en el mismo ciclo | Cumple |
+| REQ-0062 | T | Desarrollo | `test_forecast_before_each_set_and_recommendation_after` | Cumple |
+| REQ-0063 | T | Desarrollo | `test_twin_never_receives_the_true_rir` | Cumple |
+| REQ-0064 | D | Desarrollo | Captura del panel del 7-12-2026: error medio del atleta junto al consejo; aviso sonoro y hablado con interruptor «Voz» | Cumple |
+| REQ-0065 | D | Desarrollo | Captura del panel: pregunta antes de revelar la serie y comparación de tres cifras | Cumple |
+| REQ-0044 | D | Laboratorio | Panel por SSE: cada repetición aparece al instante en la demostración | Cumple |
+| REQ-0045 | D | Laboratorio | Alertas de MOD-003 en el panel durante la demostración | Cumple |
+| REQ-0046 | D | Desarrollo | Carga, dolor y decisión con un toque cada una | Cumple |
+| REQ-0047 | I | Operación | Cada serie guarda la propuesta previa (`recommendation_before`), la decisión (`ATL1.set.decision`) y lo observado (repeticiones, velocidades) | Cumple |
+| REQ-0048 | D | Desarrollo | Tarjeta «Barra en 3D» del panel: barra y discos dibujados a partir de `config/maqueta.json` (diámetros, masas e inventario), con la carga fijada y la altura medida de la barra en tiempo real; avisa si el inventario no permite formar la carga | Cumple |
+| REQ-0049 | D | Desarrollo | `POST /simulate` con `{"load": 120, "reps": 5}` | Cumple |
+| REQ-0050 | D | Desarrollo | Cabecera del panel y `GET /health`: sensor (con antigüedad del último latido), bus, base de datos, servicio de modelos y deriva de reloj, actualizados cada 5 s. Probado parando TimescaleDB | Cumple |
+| REQ-0051 | D | Desarrollo | 2026-12-07: el sistema se levantó con `docker compose up -d` en el PC con Windows de Anxo, distinto del de desarrollo, y simuló A08 | Cumple |
+| REQ-0052 | D | Desarrollo | `replay --athlete A08 --day 2` y `replay --session` | Cumple |
+| REQ-0053 | T | Desarrollo | Registro centralizado `data/logs/incidencias.jsonl` (una línea JSON con marca UTC por incidencia: caída y recuperación de sensor, bus y base de datos, arranque, fallos de simulación), visible en el panel para el administrador y en `GET /incidents`. Prueba: `test_incidents_logged_on_transitions` y parada real de TimescaleDB (caído 16:37:59, recuperado 16:38:09) | Cumple |
+| REQ-0054 | D | Desarrollo | Prueba de copia y restauración del 7-12-2026 (`08_Despliegue_y_operacion.md`, apartado 5) | Cumple |
+| REQ-0055 | I, D | Desarrollo | `.github/workflows/ci.yml`: pruebas y construcción de Compose en cada cambio; primera ejecución en GitHub el 2026-12-07, correcta | Cumple |
+| REQ-0066 | T | Desarrollo | `test_fallos.py::test_occluded_rep_is_flagged_and_not_used` (repetición tapada: K = 20, DATO_NO_VALIDO, sin consejo en ella pero sí en las demás, no se sube carga) y `test_lost_rep_still_counts_for_the_estimate` (antes de la corrección del 8-dic el RIR salía medio punto alto tras una repetición perdida). Demostrable en vivo con `gemelo.replay --fallo 2:3` | Cumple |
+| REQ-0067 | T | Desarrollo | `test_salud_y_api.py::test_health_opens_and_closes_an_incident`, `test_service_watches_model_error_with_truth`. Reserva: en la fase 1 el RIR real lo da el simulador; en uso real solo se conoce en las series llevadas hasta el fallo | Cumple |
+| REQ-0056 | T | Desarrollo | Bus: sin acceso anónimo, usuarios `operador`, `observador` y `administrador` con ACL por tema (probado: anónimo y contraseña errónea rechazados; el observador no puede publicar). Panel y API: HTTP Basic con los mismos tres roles (`test_roles_and_health`). Reserva: sin TLS en la red local y contraseñas por defecto solo de laboratorio | Cumple |
 
 **Resumen:** de los 45 requisitos en vigor (49 menos 2 retirados y 2 de fase 2), 44 cumplen y 1 se cumple
 parcialmente (REQ-0012: la detección de repeticiones solo se ha probado con trayectorias simuladas; con cámara

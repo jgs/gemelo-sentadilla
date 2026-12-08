@@ -333,11 +333,12 @@ de modelos, el flujo SSE hacia el panel y las consultas SQL de Grafana al histor
 
 ## 7. Asignación de requisitos
 
-Matriz requisitos → componentes. Cada uno de los 45 requisitos vigentes de [R2] está asignado al menos a
+Matriz requisitos → componentes. Cada uno de los 47 requisitos vigentes de [R2] está asignado al menos a
 un componente; el sentido inverso (requisito → componente) figura en la última columna de cada fila de [R2], y la
 prueba que lo verifica en `09_Verificacion.md`, lo que cierra la cadena capacidad → requisito → componente →
 prueba. (F2) marca los requisitos de la fase 2.
 
+<!-- generado:matriz -->
 | Componente | Elemento | Requisitos asignados | N.º |
 | --- | --- | --- | --- |
 | DS-PUB | Conjunto de datos público | — (fuente de datos: el adaptador comprueba su SHA-256 antes de usarla) | 0 |
@@ -350,9 +351,10 @@ prueba. (F2) marca los requisitos de la fase 2.
 | SW-ING | Ingesta | REQ-0020, REQ-0021, REQ-0023 | 3 |
 | SW-LAGO | Lago de datos | REQ-0020 | 1 |
 | SW-DB | Historian TimescaleDB | REQ-0021, REQ-0022, REQ-0047 | 3 |
-| SW-MOD | Servicio de modelos | REQ-0030, REQ-0032, REQ-0034, REQ-0035, REQ-0036, REQ-0037, REQ-0038 (F2), REQ-0040, REQ-0041, REQ-0042, REQ-0043, REQ-0045, REQ-0047, REQ-0049, REQ-0060, REQ-0061, REQ-0062, REQ-0063 | 18 |
+| SW-MOD | Servicio de modelos | REQ-0030, REQ-0032, REQ-0034, REQ-0035, REQ-0036, REQ-0037, REQ-0038 (F2), REQ-0040, REQ-0041, REQ-0042, REQ-0043, REQ-0045, REQ-0047, REQ-0049, REQ-0060, REQ-0061, REQ-0062, REQ-0063, REQ-0066, REQ-0067 | 20 |
 | SW-UI | Panel y Grafana | REQ-0043, REQ-0044, REQ-0045, REQ-0046, REQ-0048, REQ-0049, REQ-0050, REQ-0056, REQ-0064, REQ-0065 | 10 |
 | SW-OPS | Orquestación y procedimientos | REQ-0024, REQ-0051, REQ-0053, REQ-0054, REQ-0055 | 5 |
+<!-- /generado:matriz -->
 
 ## 8. Notas y acrónimos
 
