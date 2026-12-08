@@ -90,6 +90,7 @@ class Session:
         self.capacity_factor = 1.0
         self.last_recommendation: dict | None = None
         self.last_forecast: dict | None = None
+        self.forecasts: dict[int, float] = {}  # previsión de repeticiones hasta el fallo anunciada para cada serie
         self.alerts: list[dict] = []
 
     # ---------------------------------------------------------------------------------------------- entrada
@@ -121,6 +122,7 @@ class Session:
         self.capacity_factor = 1.0
         self.last_recommendation = None
         self.last_forecast = None
+        self.forecasts.clear()
         self.alerts.clear()
 
     def _set(self, n: int) -> SetState:
@@ -157,7 +159,7 @@ class Session:
                 target.pain = int(tags["ATL1.set.pain"])
                 if target.pain:
                     self._publish_findings(mod003.check_set(None, target.pain), target.number)
-                    self._recommend_after(target)
+                self._recommend_after(target)  # marcar o desmarcar el dolor cambia la propuesta
             if "ATL1.set.decision" in tags:
                 target.decision = tags["ATL1.set.decision"]
             if "ATL1.set.stop_perceived" in tags:
@@ -208,6 +210,7 @@ class Session:
         n = set_n or (max(self.sets) + 1 if self.sets else 1)
         self.last_forecast = {"set": n, "load": self.pending_load, "pct": round(p, 3), "capacity": round(cap, 1),
                               "suggested_stop_rep": stop_rep, "in_validated_range": self.models.rir.in_validated_range(p)}
+        self.forecasts[n] = round(cap, 1)
         self.emit(topic_for("advice"), envelope("advice", {
             "session": self.session_id, "set": n, "rep": 0,
             "tags": [tag_value("GD.BAR1.capacity.forecast", round(cap, 1))],
@@ -272,7 +275,7 @@ class Session:
             "pending_load": self.pending_load,
             "goal": self.goal.__dict__,
             "sets": [{"number": s.number, "load": s.load, "vmeans": s.valid_vmeans(), "reps": s.rep_rows(),
-                      "vloss": s.vloss,
+                      "vloss": s.vloss, "forecast": self.forecasts.get(s.number),
                       "advice": s.advice, "rpe": s.rpe, "pain": s.pain, "decision": s.decision,
                       "stop_perceived": s.stop_perceived,
                       "recommendation_before": s.recommendation} for s in self.sets.values()],

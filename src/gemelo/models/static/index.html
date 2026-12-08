@@ -21,6 +21,7 @@
   .card h2 { font-size:14px; text-transform:uppercase; letter-spacing:.04em; color:var(--quiet); margin:0 0 12px; }
   .advice { display:flex; align-items:center; gap:20px; }
   .verdict { font-size:44px; font-weight:800; padding:6px 22px; border-radius:12px; background:#252a35; }
+  .verdict.nodata { background:#3a2f0b; color:var(--warn); font-size:30px; white-space:nowrap; }
   .verdict.seguir { background:#12331f; color:var(--acc); } .verdict.parar { background:#3d1414; color:var(--bad); }
   .big { font-size:40px; font-weight:700; }
   .plain { font-size:24px; font-weight:600; margin:0 0 4px; }
@@ -40,6 +41,7 @@
   .bar .truth { position:absolute; bottom:-20px; left:0; right:0; text-align:center; font-size:12px; color:var(--truth); }
   .legend { display:flex; flex-wrap:wrap; gap:4px 14px; margin-top:26px; font-size:13px; color:var(--quiet); }
   button { background:#252a35; color:var(--ink); border:1px solid var(--line); border-radius:8px; padding:10px 12px; font-size:15px; cursor:pointer; }
+  button:disabled { opacity:.45; cursor:not-allowed; }
   button.on { background:var(--acc); color:#06120c; border-color:var(--acc); }
   .row { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0; align-items:center; }
   input, select { background:#11141a; color:var(--ink); border:1px solid var(--line); border-radius:8px; padding:9px; font-size:15px; width:84px; }
@@ -123,7 +125,7 @@
     <h2>Propuesta de carga</h2>
     <div id="rec"><p class="muted">Aún no hay recomendación. Termina una serie con la carga fijada.</p></div>
     <p class="muted" style="margin-top:14px">¿Qué haces con la propuesta?</p>
-    <div class="row"><button onclick="decide('seguir')">Seguir</button><button onclick="decide('ajustar')">Ajustar</button><button onclick="decide('anular')">Anular</button></div>
+    <div class="row"><button class="dec" disabled onclick="decide('seguir')">Seguir</button><button class="dec" disabled onclick="decide('ajustar')">Ajustar</button><button class="dec" disabled onclick="decide('anular')">Anular</button></div>
   </section>
 
   <section class="card">
@@ -146,6 +148,7 @@ const $ = id => document.getElementById(id);
 const fmt = (v, d=2) => v == null ? '–' : Number(v).toFixed(d).replace('.', ',');
 let restStart = null, blind = localStorage.getItem('gemelo.blind') === '1', endedSets = {}, curSession = null, curAth = null;
 setInterval(() => { if (restStart) { const t = Math.round((Date.now() - restStart) / 1000); $('rest').textContent = `descanso ${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; } }, 1000);
+let chainGap = null, hasRec = false;
 let curSet = null, lastEnded = null, reps = {}, advice = {}, truth = {}, perceived = {}, revealed = {}, pain = 0, lastHb = 0, voice = localStorage.getItem('gemelo.voice') !== '0', spoken = {}, valid = null,
     byLoad = null, curPct = null, e1rmToday = null, oneRm = null, mvt = null, barY = 0, yaw = -0.55, inventory = [], plates = [], missing = 0;
 
@@ -161,6 +164,7 @@ function confidence() {
   const v = byLoad[k], ok = v.stop_in_1_3_pct, lvl = ok >= 65 ? 'alta' : ok >= 55 ? 'media' : 'baja';
   let t = `Confianza a esta carga (≈${k} %): <b class="${lvl}">${lvl}</b>. En atletas de prueba el consejo llegó a tiempo en el ${fmt(ok, 0)} % de las series y tarde en el ${fmt(v.stop_at_failure_pct, 0)} %.`;
   if (lvl === 'baja') t += ' Con cargas ligeras la velocidad cae poco: si notas que no sale otra, para aunque diga seguir.';
+  if (chainGap) t += ` <span class="muted">Cifra con las velocidades del estudio; con la cadena de medida completa el acierto global baja del ${fmt(chainGap[0], 0)} % al ${fmt(chainGap[1], 0)} %.</span>`;
   return t;
 }
 async function simulate() {
@@ -188,8 +192,10 @@ function sendStop(id = 'in-stop2') {
 }
 function reveal() { revealed[curSet] = true; draw(); }
 function sendPre() { post({load: parseFloat($('in-load').value), goal_reps: parseInt($('in-reps').value)}); }
-function togglePain() { pain = 1 - pain; $('pain').textContent = 'Dolor: ' + (pain ? 'sí' : 'no'); $('pain').classList.toggle('on', !!pain); post({set: lastEnded, pain}); }
-function decide(d) { post({set: lastEnded, decision: d}); }
+function showPain(v) { pain = v ? 1 : 0; $('pain').textContent = 'Dolor: ' + (pain ? 'sí' : 'no'); $('pain').classList.toggle('on', !!pain); }
+function togglePain() { if (lastEnded == null) return; const v = 1 - pain; post({set: lastEnded, pain: v}).then(ok => { if (ok) showPain(v); }); }
+function decide(d) { if (lastEnded != null && hasRec) post({set: lastEnded, decision: d}); }
+function decisionButtons() { document.querySelectorAll('button.dec').forEach(b => { b.disabled = lastEnded == null || !hasRec; b.title = b.disabled ? 'Termina una serie para decidir sobre su propuesta' : ''; }); }
 
 function draw() {
   const rs = reps[curSet] || [], ad = advice[curSet] || {}, tr = truth[curSet];
@@ -208,6 +214,7 @@ function draw() {
   $('set-label').textContent = curSet == null ? 'Serie' : ended ? 'Serie terminada' : 'Serie en curso';
   const first = Object.values(ad).find(a => a.action === 'parar');
   const n = last ? Math.max(0, Math.round(last.rir_estimate)) : null;
+  const lastBad = rs.length && rs[rs.length - 1].bad && !ended;  // la última repetición no es fiable: no hay estimación nueva
   if (hide) {
     $('rir').textContent = '?'; $('verdict').textContent = 'A CIEGAS'; $('verdict').className = 'verdict';
     $('plain').textContent = ended ? 'Serie terminada. Responde abajo antes de ver el consejo y la realidad.'
@@ -215,17 +222,19 @@ function draw() {
     $('conf').innerHTML = ''; $('errline').textContent = ''; $('forecast').style.visibility = 'hidden';
   } else {
     $('forecast').style.visibility = '';
-    $('rir').textContent = last ? fmt(last.rir_estimate, 1) : '–';
-    $('verdict').textContent = last ? (ended ? 'FIN' : last.action.toUpperCase()) : '–';
-    $('verdict').className = 'verdict ' + (last && !ended ? last.action : '');
-    $('plain').textContent = !last ? 'Esperando la primera repetición.'
+    $('rir').textContent = last && !lastBad ? fmt(last.rir_estimate, 1) : '–';
+    $('verdict').textContent = lastBad ? 'SIN DATO' : last ? (ended ? 'FIN' : last.action.toUpperCase()) : '–';
+    $('verdict').className = 'verdict ' + (lastBad ? 'nodata' : last && !ended ? last.action : '');
+    $('plain').textContent = lastBad ? `Repetición ${rs.length}: dato no válido (calidad del sensor), sin estimación nueva.`
+        + (last ? ` Último consejo válido: ${last.action} tras la repetición ${last.rep}${first ? `; ya se aconsejó parar tras la ${first.rep}` : ''}.` : ' Aún no hay consejo válido.')
+      : !last ? 'Esperando la primera repetición.'
       : ended ? (first ? `Serie terminada: el gemelo aconsejó parar tras la repetición ${first.rep}.` : 'Serie terminada sin consejo de parar.')
       : last.action !== 'parar' ? `Sigue: creemos que te quedan unas ${n}.`
       : first && first.rep < last.rep ? `Ya tocaba parar: el gemelo lo aconsejó tras la repetición ${first.rep}.`
       : `Para aquí: creemos que te quedan unas ${n}.`;
     $('conf').innerHTML = confidence();
     $('errline').textContent = valid ? `Con este atleta, cerca del fallo el gemelo se equivoca de media en ${fmt(valid.rir_mae_near, 1)} repeticiones (comprobado con su día 2).` : '';
-    if (last && last.action === 'parar' && !spoken[curSet] && !ended) { spoken[curSet] = true; say(`Para. Te quedan unas ${n}.`); }
+    if (!lastBad && last && last.action === 'parar' && !spoken[curSet] && !ended) { spoken[curSet] = true; say(`Para. Te quedan unas ${n}.`); }
   }
   if (tr && hide) {
     if (!$('in-stop2')) $('truth').innerHTML = `<div class="truthbox">¿En qué repetición habrías parado tú para dejar 2 en reserva?
@@ -239,6 +248,7 @@ function draw() {
   } else $('truth').innerHTML = '';
 }
 function showRec(d) {
+  hasRec = !!d; decisionButtons();
   if (!d) return;
   const verb = d.action[0].toUpperCase() + d.action.slice(1);
   $('rec').innerHTML = `<div class="rec-action ${d.action}">${verb}: entre ${fmt(Math.max(20, d.load - 5), 1)} y ${fmt(d.load, 1)} kg × ${d.reps}</div>
@@ -371,10 +381,11 @@ function addAlert(a) {
 }
 function reset() {
   reps = {}; advice = {}; truth = {}; perceived = {}; revealed = {}; spoken = {}; endedSets = {};
+  hasRec = false; showPain(0);
   curSet = null; lastEnded = null; restStart = null; e1rmToday = null; curPct = null; barY = 0;
   $('rest').textContent = ''; $('set-n').textContent = ''; $('cur-load').textContent = '–'; $('truth').innerHTML = '';
   $('forecast').textContent = 'Fija la carga para ver cuántas repeticiones se esperan.';
-  $('rec').innerHTML = '<p class="muted">Aún no hay recomendación. Termina una serie con la carga fijada.</p>';
+  $('rec').innerHTML = '<p class="muted">Aún no hay recomendación. Termina una serie con la carga fijada.</p>'; decisionButtons();
   $('alerts').innerHTML = '<p class="muted">Sin alertas.</p>'; loadPlates(0); draw();
 }
 // Otra sesión u otro atleta: no se mezcla nada de lo anterior.
@@ -397,6 +408,7 @@ function onMsg({topic, msg}) {
     if (msg.last_forecast) showForecast(msg.last_forecast);
     valid = msg.validation;
     for (const s of msg.sets || []) { reps[s.number] = (s.reps || s.vmeans.map(v => ({v}))).map(r => ({v: r.v, bad: !!r.bad})); advice[s.number] = Object.fromEntries(s.advice.map(a => [a.rep, a])); curSet = s.number; $('cur-load').textContent = fmt(s.load, 1); if (s.load && oneRm) { curPct = s.load / oneRm; loadPlates(s.load); } $('set-n').textContent = '#' + s.number; if (s.vloss) { endedSets[s.number] = true; lastEnded = s.number; if (!blind) revealed[s.number] = true; } if (s.stop_perceived) { perceived[s.number] = s.stop_perceived; revealed[s.number] = true; } }
+    { const le = (msg.sets || []).filter(s => s.vloss).pop(); showPain(le ? le.pain : 0); decisionButtons(); }
     Object.assign(truth, msg.truth || {});
     (msg.alerts || []).forEach(addAlert); draw(); return;
   }
@@ -411,7 +423,7 @@ function onMsg({topic, msg}) {
       break;
     case 'set':
       if (tags['BAR1.set.state'].v === 'in_set') { endedSets[b.set] = false; restStart = null; $('rest').textContent = ''; curSet = b.set; reps[b.set] = []; draw(); $('set-n').textContent = '#' + b.set; }
-      else { lastEnded = b.set; endedSets[b.set] = true; if (!blind) revealed[b.set] = true; draw(); restStart = Date.now(); setTimeout(refreshState, 500); pain = 0; $('pain').textContent = 'Dolor: no'; $('pain').classList.remove('on'); }
+      else { lastEnded = b.set; endedSets[b.set] = true; if (!blind) revealed[b.set] = true; draw(); restStart = Date.now(); setTimeout(refreshState, 500); showPain(0); decisionButtons(); }
       break;
     case 'rep': {
       const v = tags['BAR1.rep.vmean'];
@@ -433,6 +445,7 @@ async function init() {
   $('in-ath').innerHTML = ids.map(a => `<option>${a}</option>`).join('');
   const v = await (await fetch('/validation')).json();
   byLoad = v.test_by_load || null;
+  chainGap = v.test && v.chain_test ? [v.test.twin.stop_in_1_3_pct, v.chain_test.stop_in_1_3_pct] : null;
   if (v.test) {
     const t = v.test.twin, c = v.chain_test;
     $('val').innerHTML = `<div class="valgrid"><div><table>

@@ -162,6 +162,9 @@ async function refresh() {
     const rows = s.reps || s.vmeans.map((v, i) => ({rep: i + 1, v}));  // por número de repetición, también las no fiables
     for (const r of rows) S.reps[r.rep - 1] = {...(S.reps[r.rep - 1] || {}), v: r.v, advice: ad[r.rep]?.action, rir: ad[r.rep]?.rir_estimate};
     if (st.truth && st.truth[s.number]) S.truth = st.truth[s.number];
+    // Al abrir la vista a media sesión, los tags de serie (pérdida y previsión) se recuperan del estado.
+    if (s.vloss && !S.tags['BAR1.set.vloss']) S.tags['BAR1.set.vloss'] = {t: 'BAR1.set.vloss', q: 0, k: 0, ...s.vloss};
+    if (s.forecast != null && !S.tags['GD.BAR1.capacity.forecast']) S.tags['GD.BAR1.capacity.forecast'] = {t: 'GD.BAR1.capacity.forecast', v: s.forecast, q: 0, k: 0};
   }
   const f = st.last_forecast;  // la previsión se emite antes de la serie: al abrir la vista a media sesión se recupera del estado
   if (f && f.set) {
@@ -319,10 +322,11 @@ function drawTimeline() {
   if (c) {
     const real = c.S.truth ? c.S.truth.rir[c.rep - 1] : null;
     $('tlinfo').innerHTML = `Serie ${c.set} · repetición ${c.rep}${live ? ' · en vivo' : ''}<small>${fmt(c.R.v)} m/s · reserva estimada ${fmt(c.R.rir, 1)}${real != null ? ' · real ' + real : ''}</small>`;
-    const S = c.S, v = S.reps.map(r => r.v).filter(x => x != null);
+    // Pérdida de velocidad hasta la repetición mostrada (en vivo, la última): no se mezcla con el final de la serie.
+    const S = c.S, v = S.reps.slice(0, c.rep).map(r => r.v).filter(x => x != null);
     const vl = v.length > 1 ? 100 * (Math.max(...v) - v[v.length - 1]) / Math.max(...v) : null;
     $('strip').innerHTML = `<span>Velocidad de la serie <canvas id="spark" width="520" height="80"></canvas></span>
-      <span>Pérdida de velocidad <b>${fmt(vl, 0)} %</b></span><span>Carga <b>${fmt(S.load, 1)} kg</b></span>
+      <span>Pérdida de velocidad hasta la rep. ${c.rep} <b>${fmt(vl, 0)} %</b></span><span>Carga <b>${fmt(S.load, 1)} kg</b></span>
       <span>Previsión hasta el fallo <b>${(f => f ? fmt(f.v, 0) : '–')(tagAt('GD.BAR1.capacity.forecast', c).x)}</b></span>
       <span>Sensor <b id="s-fps">${tagv['CAM1.fps'] ? fmt(tagv['CAM1.fps'].v, 0) + ' fps' : '–'}</b></span>`;
     spark(S, c.rep);

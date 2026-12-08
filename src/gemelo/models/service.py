@@ -305,6 +305,11 @@ def state() -> dict:
 
 @app.post("/input")
 def post_input(b: InputBody) -> dict:
+    if b.decision is not None:  # una decisión sobre la propuesta solo tiene sentido para una serie terminada
+        with _lock:
+            st = session.sets.get(b.set) if b.set is not None else None
+            if st is None or st.end_ts is None:
+                raise HTTPException(409, "La decisión necesita una serie terminada: termina una serie antes de seguir, ajustar o anular")
     tags = []
     if b.load is not None:
         tags.append(tag_value("BAR1.set.load", b.load))
