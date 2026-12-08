@@ -4,9 +4,9 @@ Documento GD-SQ-MAQ · versión 0.3 · 8 de diciembre de 2026
 
 ## 1. Objeto
 
-La maqueta es la estructura del activo: qué elementos tiene, cómo se llaman, qué atributos los describen, qué
-señales (tags) produce cada uno, qué modelos los representan y qué geometría los dibuja (guía, 4.6). Es la fuente
-única de identificadores: el catálogo de tags, la geometría y los modelos usan los mismos nombres.
+La maqueta describe la estructura del activo: qué elementos tiene, cómo se llaman, qué atributos los describen, qué
+señales (tags) produce cada uno, qué modelos los representan y qué geometría los dibuja (guía, 4.6). La planteé como
+fuente única de identificadores, de modo que el catálogo de tags, la geometría y los modelos usan los mismos nombres.
 
 | Fichero | Contenido |
 | --- | --- |
@@ -46,9 +46,9 @@ que escribe el gemelo empiezan por `GD.` y están en una lista blanca (guía, 4.
 
 ## 4. Configuración as-built
 
-La guía distingue tres estados de la configuración (4.6): **as-designed** (lo diseñado), **as-built** (lo que
-realmente hay) y **as-maintained** (lo que hay en cada momento). En esta fase el activo físico se representa
-con datos medidos, así que cada elemento declara en qué estado está y de dónde sale su valor.
+La guía distingue tres estados de la configuración (4.6): as-designed (lo diseñado), as-built (lo que realmente
+hay) y as-maintained (lo que hay en cada momento). En esta fase el activo físico se representa con datos medidos,
+así que cada elemento declara en qué estado está y de dónde sale su valor.
 
 | Elemento | Estado | Atributo de configuración | Valor en esta entrega | Fuente |
 | --- | --- | --- | --- | --- |
@@ -58,15 +58,15 @@ con datos medidos, así que cada elemento declara en qué estado está y de dón
 | EST1.BAR1, EST1.DSC.Dxx | As-designed | Masa, longitud o diámetro, unidades | Barra de 20 kg, 2,2 m y manga de 50 mm; parejas de 25 a 1,25 kg; masas medidas vacías | Normas olímpicas; en fase 2 se pesan |
 | EST1.RACK1, EST1.MRK1 | As-designed (fase 2) | Alturas del rack; color y rango HSV del marcador | Por medir en la sala; marcador verde de 50 mm | `config/maqueta.json` |
 
-**Cambios de configuración y discrepancias.** La maqueta se versiona en Git: cada cambio (un disco nuevo, una
-cámara distinta, una recalibración) queda registrado como un commit con su motivo, que es el registro
-as-maintained. El gemelo detecta dos tipos de discrepancia entre la configuración documentada y la real: si la
-carga de una serie no se puede formar con el inventario de discos de la maqueta, el panel lo avisa en lugar de
-dibujar una barra imposible; y la prueba `tests/test_config.py` falla si un tag del catálogo o un nodo de la
-geometría no corresponde a un elemento de la maqueta.
+**Cambios de configuración y discrepancias.** La maqueta se versiona en Git, de forma que cada cambio (un disco
+nuevo, una cámara distinta, una recalibración) queda registrado como un commit con su motivo; ese historial hace de
+registro as-maintained. El gemelo detecta dos tipos de discrepancia entre la configuración documentada y la real.
+Si la carga de una serie no se puede formar con el inventario de discos de la maqueta, el panel lo avisa en lugar
+de dibujar una barra imposible. Además, la prueba `tests/test_config.py` falla si un tag del catálogo o un nodo de
+la geometría no corresponde a un elemento de la maqueta.
 
-**Instancias.** Una maqueta por atleta (misma estructura, distinta configuración), como pide la guía para varias
-unidades del mismo activo.
+**Instancias.** Hay una maqueta por atleta, con la misma estructura y distinta configuración, que es lo que pide la
+guía cuando hay varias unidades del mismo activo.
 
 ## 5. Geometría
 
@@ -75,13 +75,14 @@ diámetros de la maqueta y colores de competición. Se regenera con `python scri
 maqueta. La prueba `tests/test_config.py` comprueba que cada nodo de geometría citado en la maqueta existe en el
 fichero y que cada tag del catálogo pertenece a un elemento de la maqueta.
 
-Vista 3D en el panel (REQ-0048): la tarjeta «Barra en 3D» lee la maqueta (`GET /maqueta`), reparte la carga de
-la serie en discos por lado con el inventario configurado (`unidades` de cada pareja) y dibuja la barra con esos
-discos, con sus diámetros y colores, a la altura que mide el sensor (`BAR1.position.vertical`, 10 Hz). Se dibuja
-en un `canvas` con una proyección propia, sin librerías, para que el panel funcione sin Internet (DD-11); por
-eso no lee el `.glb`, sino los mismos datos de la maqueta con los que se genera. Si la carga no se puede formar
-con el inventario, lo dice: es la maqueta comprobando la configuración, no solo dibujándola.
+En el panel, la vista 3D (REQ-0048) es la tarjeta «Barra en 3D». Lee la maqueta (`GET /maqueta`), reparte la
+carga de la serie en discos por lado según el inventario configurado (`unidades` de cada pareja) y dibuja la barra
+con esos discos, con sus diámetros y colores, a la altura que mide el sensor (`BAR1.position.vertical`, 10 Hz).
+Decidí dibujarla en un `canvas` con una proyección propia, sin librerías, para que el panel funcione sin Internet
+(DD-11). Por eso no lee el `.glb`, sino los mismos datos de la maqueta con los que este se genera. Si la carga no
+se puede formar con el inventario, la tarjeta lo indica, y en ese caso la maqueta sirve para comprobar la
+configuración y no únicamente para dibujarla.
 
-Vista del gemelo (`/gemelo`): recorre la jerarquía de la maqueta como un explorador y dibuja la estación completa
-(rack, atleta, barra, discos, marcador y sensor). Seleccionar un elemento en el árbol lo resalta en la escena y
-muestra sus atributos y tags vinculados; así se ve que cada dato del gemelo cuelga de un elemento de la maqueta.
+La vista del gemelo (`/gemelo`) recorre la jerarquía de la maqueta como un explorador y dibuja la estación completa
+(rack, atleta, barra, discos, marcador y sensor). Al seleccionar un elemento en el árbol, se resalta en la escena y
+se muestran sus atributos y tags vinculados; así se ve que cada dato del gemelo cuelga de un elemento de la maqueta.
