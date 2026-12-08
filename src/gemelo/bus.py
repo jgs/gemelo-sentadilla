@@ -19,6 +19,8 @@ def settings() -> dict[str, Any]:
         "port": int(os.environ.get("MQTT_PORT", "1883")),
         "user": os.environ.get("MQTT_USER") or None,
         "password": os.environ.get("MQTT_PASSWORD") or None,
+        # Producción (docker-compose.prod.yml): TLS con la CA propia del despliegue (scripts/generar_certificados.sh)
+        "tls_ca": os.environ.get("MQTT_TLS_CA") or None,
     }
 
 
@@ -31,6 +33,8 @@ class Bus:
         self.client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id=client_id)
         if cfg["user"]:
             self.client.username_pw_set(cfg["user"], cfg["password"])
+        if cfg["tls_ca"]:
+            self.client.tls_set(ca_certs=cfg["tls_ca"])  # verifica el certificado y el nombre del broker
         self.client.reconnect_delay_set(min_delay=1, max_delay=10)
         self._subs = subscriptions or []
         self._handler = on_message

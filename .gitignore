@@ -13,3 +13,4 @@ data/logs/
 data/pendiente/
 entrega/
 *.egg-info/
+infra/certs/

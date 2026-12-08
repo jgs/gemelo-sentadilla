@@ -114,7 +114,7 @@ recomendar (MON-02).
 | Roles en el bus | `operador` publica y lee `gd/est1/#` (simulador, conector de visión, servicio de modelos); `observador` solo lee (ingesta); `administrador` todo, incluido `$SYS` (comprobación de salud). ACL en `infra/mosquitto/acl` |
 | Roles en el panel y la API | HTTP Basic con `observador` (solo GET), `operador` (además POST: entradas, simulación, consultas «¿qué pasa si…?») y `administrador` (además `GET /incidents`). Contraseñas en `PANEL_PASSWORD_<ROL>`. `/health` queda abierto para la comprobación de salud de Docker |
 | Grafana | Lectura anónima (rol Viewer de Grafana); edición con el usuario admin de Grafana |
-| Cifrado | Pendiente: sin TLS en la red local del laboratorio. Para salir de ella: listener 8883 con TLS y panel detrás de un proxy HTTPS |
+| Cifrado | Laboratorio (`docker-compose.yml`): sin TLS, solo en la red local de la sala. Producción (`docker-compose.prod.yml`): MQTT solo por TLS en 8883, panel, API y Grafana por HTTPS, con una CA propia (`scripts/generar_certificados.sh`); la base de datos no publica puerto y las contraseñas son obligatorias |
 | Datos personales | Datos públicos seudonimizados; todo en local; copias cifradas si salen de la máquina |
 
 Las contraseñas por defecto coinciden con el nombre del rol y solo valen para el laboratorio; se cambian en

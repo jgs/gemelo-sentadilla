@@ -75,7 +75,7 @@ quedó fuera de alcance.
 | REQ-0055 | I, D | Desarrollo | `.github/workflows/ci.yml`: pruebas y construcción de Compose en cada cambio; primera ejecución en GitHub el 2026-12-07, correcta | Cumple |
 | REQ-0066 | T | Desarrollo | `test_fallos.py::test_occluded_rep_is_flagged_and_not_used` (repetición tapada: K = 20, DATO_NO_VALIDO, sin consejo en ella pero sí en las demás, no se sube carga) y `test_lost_rep_still_counts_for_the_estimate` (antes de la corrección del 8-dic el RIR salía medio punto alto tras una repetición perdida). Demostrable en vivo con `gemelo.replay --fallo 2:3` | Cumple |
 | REQ-0067 | T | Desarrollo | `test_salud_y_api.py::test_health_opens_and_closes_an_incident`, `test_service_watches_model_error_with_truth`. Reserva: en la fase 1 el RIR real lo da el simulador; en uso real solo se conoce en las series llevadas hasta el fallo | Cumple |
-| REQ-0056 | T | Desarrollo | Bus: sin acceso anónimo, usuarios `operador`, `observador` y `administrador` con ACL por tema (probado: anónimo y contraseña errónea rechazados; el observador no puede publicar). Panel y API: HTTP Basic con los mismos tres roles (`test_roles_and_health`). Reserva: sin TLS en la red local y contraseñas por defecto solo de laboratorio | Cumple |
+| REQ-0056 | T | Desarrollo | Bus: sin acceso anónimo, usuarios `operador`, `observador` y `administrador` con ACL por tema (probado: anónimo y contraseña errónea rechazados; el observador no puede publicar). Panel y API: HTTP Basic con los mismos tres roles (`test_roles_and_health`). Producción (`docker-compose.prod.yml`, probado con Docker): el broker solo acepta TLS en 8883 (un cliente sin TLS no conecta), panel y Grafana solo por HTTPS, la base sin puerto publicado y sin contraseñas por defecto (rechazadas con 401). Reserva: en el laboratorio, sin TLS y con contraseñas de laboratorio | Cumple |
 
 De los 45 requisitos en vigor (49 menos 2 retirados y 2 de fase 2), 43 cumplen y 2 se cumplen en parte:
 
@@ -85,8 +85,8 @@ De los 45 requisitos en vigor (49 menos 2 retirados y 2 de fase 2), 43 cumplen y
   Acción: usar la estimación para ajustar la carga, no como sustituto de un test, y revisarla con 1RM medidos en
   varias fechas.
 
-Ninguno queda sin cumplir ni sin implementar. Dos filas que cumplen llevan una reserva: REQ-0056 (no hay TLS en la
-red local y las contraseñas por defecto son de laboratorio) y REQ-0067 (en la fase 1 el RIR real lo da el
+Ninguno queda sin cumplir ni sin implementar. Dos filas que cumplen llevan una reserva: REQ-0056 (en la configuración de
+laboratorio no hay TLS y las contraseñas por defecto son de laboratorio; la de producción sí cifra) y REQ-0067 (en la fase 1 el RIR real lo da el
 simulador).
 
 ## 4. Validación (¿es el gemelo que hacía falta?)

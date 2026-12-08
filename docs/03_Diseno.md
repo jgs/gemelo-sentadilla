@@ -66,8 +66,8 @@ son perfiles que se lanzan cuando hacen falta. No se necesita GPU.
 
 El bus no admite conexiones anónimas y aplica una ACL por rol. El panel y la API exigen HTTP Basic con los
 mismos tres roles. Las contraseñas se leen de `.env` y, si no existe, toman un valor por defecto que solo vale
-para el laboratorio. No activé TLS porque el sistema solo funciona en la red local de la sala (DD-13), pero dejo
-documentado cómo activarlo (listener 8883 y proxy HTTPS, [R3] §4.4). Los datos son públicos y seudonimizados, y
+para el laboratorio. En el laboratorio no hay TLS, porque funciona solo en la red local de la sala (DD-13); la configuración de
+producción (`docker-compose.prod.yml`) lo activa: MQTT solo en 8883 con TLS y panel y Grafana por HTTPS ([R3] §4.4). Los datos son públicos y seudonimizados, y
 nunca salen de la máquina. Además, aislé el RIR real en un tema propio que la sesión del gemelo no lee
 (REQ-0063), para que la validación no pueda contaminarse por diseño.
 

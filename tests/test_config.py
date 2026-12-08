@@ -34,3 +34,13 @@ def test_glb_has_a_node_per_bar_and_disc():
     maq = json.loads((config_dir() / "maqueta.json").read_text(encoding="utf-8"))
     geo = {n["geometria"]["nodo"] for n in nodes(maq["raiz"]) if "geometria" in n}
     assert geo <= names, geo - names
+
+
+def test_bus_uses_tls_only_when_configured(monkeypatch):
+    from gemelo import bus
+
+    monkeypatch.delenv("MQTT_TLS_CA", raising=False)
+    assert bus.settings()["tls_ca"] is None  # laboratorio: sin TLS, como hasta ahora
+    monkeypatch.setenv("MQTT_TLS_CA", "/certs/ca.crt")
+    monkeypatch.setenv("MQTT_PORT", "8883")
+    assert bus.settings()["tls_ca"] == "/certs/ca.crt" and bus.settings()["port"] == 8883

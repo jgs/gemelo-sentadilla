@@ -97,6 +97,7 @@ copia y lanzar `docker compose up -d` (el procedimiento completo está en `docs/
 | 2026-12-08 | Parada de TimescaleDB ~30 s durante la reproducción, como en el guion | Punto BD en rojo en ~4 s; incidencias «db caído» y «db recuperado»; el consejo sigue llegando; ninguna repetición perdida. Reinicio de la ingesta con la base caída: «Recuperados 732 mensajes pendientes» y volcados al volver |
 | 2026-12-08 | `replay --fallo 2:3` (marcador tapado) | Repetición 3 de la serie 2 con K = 20 en sus 6 tags; alarmas por repetición y por serie; consejo en las repeticiones 4–9; la propuesta pasa de «subir» a «mantener» |
 | 2026-12-08 | `scripts/backup.sh` y `scripts/restore.sh` (tras vaciar tablas y tras `down -v` + `up -d`) | Sumas SHA-256 verificadas; 48 526 / 87 / 108 filas restauradas en ambos casos |
+| 2026-12-08 | Producción: `scripts/generar_certificados.sh` y `docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d` | 5 servicios en marcha; panel solo por HTTPS (con http no responde); contraseña por defecto rechazada (401); Grafana por HTTPS y sin acceso anónimo (401); 1883 y 5432 cerrados desde fuera; un cliente con TLS en 8883 conecta y uno sin TLS no; una entrada del panel llega a TimescaleDB por el bus cifrado. Después, `docker compose up -d` de laboratorio sigue igual |
 
 ## 9. Entornos
 
@@ -104,6 +105,25 @@ En desarrollo trabajo con `pytest` (con datos sintéticos, sin el conjunto públ
 ordenador de trabajo, y GitHub Actions ejecuta las pruebas en cada cambio. La producción es el portátil de la
 sala del laboratorio, que recibe versiones etiquetadas (`git tag v0.x`); solo despliego una etiqueta cuyas
 pruebas han pasado (REQ-0055).
+
+**Laboratorio y producción.** `docker-compose.yml` solo es la configuración de laboratorio y de la demostración:
+red local, sin TLS y con contraseñas por defecto. Para producción se superpone `docker-compose.prod.yml`:
+
+```bash
+scripts/generar_certificados.sh            # una vez: CA propia y certificado del servidor en infra/certs/ (no se versiona)
+cp .env.example .env                       # y cambiar TODAS las contraseñas: en producción son obligatorias
+docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+```
+
+| | Laboratorio | Producción |
+| --- | --- | --- |
+| Bus MQTT | 1883 sin cifrar | Solo 8883 con TLS (el 1883 queda dentro del contenedor para su comprobación de salud) |
+| Panel y API | http://…:8000 | https://…:8000 (`curl --cacert infra/certs/ca.crt`) |
+| Grafana | http, lectura anónima | https, sin acceso anónimo |
+| TimescaleDB | puerto 5432 publicado | sin puerto publicado |
+| Contraseñas | por defecto = nombre del rol | obligatorias en `.env`; sin ellas no arranca |
+
+Los clientes del bus solo necesitan `infra/certs/ca.crt` (variable `MQTT_TLS_CA`).
 
 ## 10. Resolución de problemas
 
