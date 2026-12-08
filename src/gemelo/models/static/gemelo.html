@@ -161,6 +161,12 @@ async function refresh() {
     S.reps = s.vmeans.map((v, i) => ({...(S.reps[i] || {}), v, advice: ad[i + 1]?.action, rir: ad[i + 1]?.rir_estimate}));
     if (st.truth && st.truth[s.number]) S.truth = st.truth[s.number];
   }
+  const f = st.last_forecast;  // la previsión se emite antes de la serie: al abrir la vista a media sesión se recupera del estado
+  if (f && f.set) {
+    const ft = {t: 'GD.BAR1.capacity.forecast', v: f.capacity, q: 0, k: 0};
+    const S = setOf(f.set); if (!S.tags[ft.t]) S.tags[ft.t] = ft;
+    if (!tagv[ft.t]) tagv[ft.t] = {v: f.capacity, q: 0, k: 0, ts: Date.now()};
+  }
   alerts = st.alerts || alerts;
   header(); drawTree(); drawTimeline(); inspect();
 }
@@ -316,7 +322,7 @@ function drawTimeline() {
     $('strip').innerHTML = `<span>Velocidad de la serie <canvas id="spark" width="520" height="80"></canvas></span>
       <span>Pérdida de velocidad <b>${fmt(vl, 0)} %</b></span><span>Carga <b>${fmt(S.load, 1)} kg</b></span>
       <span>Previsión hasta el fallo <b>${(f => f ? fmt(f.v, 0) : '–')(tagAt('GD.BAR1.capacity.forecast', c).x)}</b></span>
-      <span>Sensor <b>${tagv['CAM1.fps'] ? fmt(tagv['CAM1.fps'].v, 0) + ' fps' : '–'}</b></span>`;
+      <span>Sensor <b id="s-fps">${tagv['CAM1.fps'] ? fmt(tagv['CAM1.fps'].v, 0) + ' fps' : '–'}</b></span>`;
     spark(S, c.rep);
   }
 }
@@ -427,7 +433,7 @@ function loop() {
   // etiquetas
   const L = [];
   if (opts.labels) {
-    const at = (p3, html, cls = '') => { const p = P(...p3); L.push(`<div class="lab ${cls}" style="left:${p[0] / dpr}px;top:${p[1] / dpr}px">${html}</div>`); };
+    const at = (p3, html, cls = '') => { const p = P(...p3); L.push({x: p[0] / dpr, y: p[1] / dpr, html, cls, w: 18 + 7.2 * html.replace(/<[^>]+>/g, '').length}); };
     if (c && !hidden.ATL1) at([sh[0], sh[1] + 0.42, 0], `<b>${adv ? adv.toUpperCase() : '–'}</b> · reserva ${fmt(c.R.rir, 1)}${c.S.truth ? ` · real ${c.S.truth.rir[c.rep - 1]}` : ''}`, adv || '');
     if (c && !hidden.BAR1) at([-0.03, y + 0.05, -1.1], `<b>${fmt(c.R.v)} m/s</b> · rep. ${c.rep}`);
     if (!hidden.BAR1) at([-0.03, y + 0.05, 1.1], `altura ${fmt(y, 2)} m`, 'dim');
@@ -435,7 +441,14 @@ function loop() {
     if (!hidden.CAM1) at([0.3, 1.25, 2.2], `Sensor ${tagv['CAM1.fps'] ? fmt(tagv['CAM1.fps'].v, 0) + ' fps' : 'sin latido'}`, tagv['CAM1.status.on']?.v === 1 ? '' : 'dim');
     if (!hidden.RACK1) at([0.6, 0.8, -0.6], 'Barras de seguridad', 'dim');
   }
-  $('labels').innerHTML = L.join('');
+  // Sin solapes: en orden de importancia, cada etiqueta baja hasta dejar libres las ya colocadas.
+  const placed = [];
+  for (const l of L) {
+    for (let k = 0; k < 8 && placed.some(o => Math.abs(o.x - l.x) < (o.w + l.w) / 2 + 4 && Math.abs(o.y - l.y) < 28); k++) l.y += 28;
+    placed.push(l);
+  }
+  $('labels').innerHTML = placed.map(l => `<div class="lab ${l.cls}" style="left:${l.x}px;top:${l.y}px">${l.html}</div>`).join('');
+  const fps = $('s-fps'); if (fps) fps.textContent = tagv['CAM1.fps'] ? fmt(tagv['CAM1.fps'].v, 0) + ' fps' : '–';
   requestAnimationFrame(loop);
 }
 function shade(hex, k) {
