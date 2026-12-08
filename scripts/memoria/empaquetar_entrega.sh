@@ -31,6 +31,8 @@ cat > "$C/LEEME.txt" <<EOF
 Gemelo digital del sistema atleta-barra en sentadilla
 Anxo Fandiño García · Gemelos Digitales (UIE) · trabajo individual
 
+ACCESO AL PANEL (http://localhost:8000): usuario administrador, contraseña administrador
+
 Contenido
 - Documentos/: un PDF por entregable de la tabla 7.1 de la guía (00 es el índice de la entrega y la
   comprobación de las cinco condiciones del apartado 7.2).
@@ -43,7 +45,13 @@ Cómo reproducirlo
 1. Descomprimir el repositorio e instalar Docker.
 2. Descargar Dataset.xlsx del conjunto público (OSF 5ejcp) a data/publico/ (ver data/publico/LEEME.md).
    No se incluye porque no tiene licencia explícita de redistribución.
-3. docker compose up -d --build y abrir http://localhost:8000 (usuario administrador).
+3. Con Docker Desktop abierto: docker compose up -d --build
+4. Abrir http://localhost:8000 con
+      usuario:    administrador
+      contraseña: administrador
+   (otros roles: operador/operador y observador/observador).
+   Grafana: http://localhost:3000 entra como visor; administrador admin / gemelo.
+5. Lanzar un atleta: docker compose run --build --rm replay --athlete A08 --day 2 --speed 20
    Procedimiento completo: docs/00_Reproducir_el_gemelo.md.
 EOF
 rm -f "$SALIDA/Gemelo_Sentadilla_Trabajo_completo.zip"
