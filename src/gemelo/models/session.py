@@ -54,6 +54,15 @@ class SetState:
                 out.append(v["v"])
         return out
 
+    def rep_rows(self) -> list[dict]:
+        """Todas las repeticiones por su número, también las no fiables (para redibujar sin desplazar las barras)."""
+        out = []
+        for r in self.reps:
+            v = {t["t"]: t for t in r["tags"]}.get("BAR1.rep.vmean")
+            if v:
+                out.append({"rep": r.get("rep"), "v": v["v"], "bad": not (v["q"] == 0 and v["k"] == K_OK)})
+        return out
+
     def all_valid(self) -> bool:
         return all(t["q"] == 0 and t["k"] == K_OK for r in self.reps for t in r["tags"])
 
@@ -262,7 +271,8 @@ class Session:
             "e1rm_today": self.e1rm_today(),
             "pending_load": self.pending_load,
             "goal": self.goal.__dict__,
-            "sets": [{"number": s.number, "load": s.load, "vmeans": s.valid_vmeans(), "vloss": s.vloss,
+            "sets": [{"number": s.number, "load": s.load, "vmeans": s.valid_vmeans(), "reps": s.rep_rows(),
+                      "vloss": s.vloss,
                       "advice": s.advice, "rpe": s.rpe, "pain": s.pain, "decision": s.decision,
                       "stop_perceived": s.stop_perceived,
                       "recommendation_before": s.recommendation} for s in self.sets.values()],

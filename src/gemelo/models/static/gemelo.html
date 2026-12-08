@@ -158,7 +158,8 @@ async function refresh() {
     if (s.load != null && !S.tags['BAR1.set.load']) S.tags['BAR1.set.load'] = {t: 'BAR1.set.load', v: s.load, q: 0, k: 0};
     S.load = s.load;
     const ad = Object.fromEntries(s.advice.map(a => [a.rep, a]));
-    S.reps = s.vmeans.map((v, i) => ({...(S.reps[i] || {}), v, advice: ad[i + 1]?.action, rir: ad[i + 1]?.rir_estimate}));
+    const rows = s.reps || s.vmeans.map((v, i) => ({rep: i + 1, v}));  // por número de repetición, también las no fiables
+    for (const r of rows) S.reps[r.rep - 1] = {...(S.reps[r.rep - 1] || {}), v: r.v, advice: ad[r.rep]?.action, rir: ad[r.rep]?.rir_estimate};
     if (st.truth && st.truth[s.number]) S.truth = st.truth[s.number];
   }
   const f = st.last_forecast;  // la previsión se emite antes de la serie: al abrir la vista a media sesión se recupera del estado

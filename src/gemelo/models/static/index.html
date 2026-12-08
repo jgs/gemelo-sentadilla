@@ -199,7 +199,7 @@ function draw() {
     return `<div class="bar ${cls}" style="height:${100 * r.v / max}%"><small><span><b>#${i + 1}</b><br>${fmt(r.v)}</span></small>
       ${a && !hide ? `<span class="rir">${fmt(a.rir_estimate, 1)}</span>` : ''}${showTruth ? `<span class="truth">${tr.rir[i] ?? ''}</span>` : ''}</div>`;
   }).join('');
-  const last = ad[rs.length], ended = !!endedSets[curSet];
+  const lastRep = Math.max(0, ...Object.keys(ad).map(Number)), last = ad[lastRep], ended = !!endedSets[curSet];
   $('set-label').textContent = curSet == null ? 'Serie' : ended ? 'Serie terminada' : 'Serie en curso';
   const first = Object.values(ad).find(a => a.action === 'parar');
   const n = last ? Math.max(0, Math.round(last.rir_estimate)) : null;
@@ -355,8 +355,8 @@ function shade(hex, k) {
 })();
 function addAlert(a) {
   if ($('alerts').querySelector('p')) $('alerts').innerHTML = '';
-  const key = `${a.set}-${a.mode}`;
-  $('alerts').querySelector(`[data-key="${key}"]`)?.remove();  // una línea por serie y modo de fallo
+  const key = `${a.set}-${a.rep || ''}-${a.mode}`;
+  $('alerts').querySelector(`[data-key="${key}"]`)?.remove();  // una línea por serie, repetición y modo de fallo
   const div = document.createElement('div');
   div.dataset.key = key;
   div.className = 'alert ' + a.severity;
@@ -390,7 +390,7 @@ function onMsg({topic, msg}) {
     showRec(msg.last_recommendation);
     if (msg.last_forecast) showForecast(msg.last_forecast);
     valid = msg.validation;
-    for (const s of msg.sets || []) { reps[s.number] = s.vmeans.map(v => ({v})); advice[s.number] = Object.fromEntries(s.advice.map(a => [a.rep, a])); curSet = s.number; $('cur-load').textContent = fmt(s.load, 1); if (s.load && oneRm) { curPct = s.load / oneRm; loadPlates(s.load); } $('set-n').textContent = '#' + s.number; if (s.vloss) { endedSets[s.number] = true; lastEnded = s.number; if (!blind) revealed[s.number] = true; } if (s.stop_perceived) { perceived[s.number] = s.stop_perceived; revealed[s.number] = true; } }
+    for (const s of msg.sets || []) { reps[s.number] = (s.reps || s.vmeans.map(v => ({v}))).map(r => ({v: r.v, bad: !!r.bad})); advice[s.number] = Object.fromEntries(s.advice.map(a => [a.rep, a])); curSet = s.number; $('cur-load').textContent = fmt(s.load, 1); if (s.load && oneRm) { curPct = s.load / oneRm; loadPlates(s.load); } $('set-n').textContent = '#' + s.number; if (s.vloss) { endedSets[s.number] = true; lastEnded = s.number; if (!blind) revealed[s.number] = true; } if (s.stop_perceived) { perceived[s.number] = s.stop_perceived; revealed[s.number] = true; } }
     Object.assign(truth, msg.truth || {});
     (msg.alerts || []).forEach(addAlert); draw(); return;
   }
@@ -401,7 +401,7 @@ function onMsg({topic, msg}) {
     case 'heartbeat': lastHb = Date.now(); break;
     case 'input':
       follow(b.session, b.athlete);
-      if (b.athlete) { $('who').textContent = '· ' + b.athlete; $('in-ath').value = b.athlete; fetch('/state').then(r => r.json()).then(st => { valid = st.validation; mvt = st.mvt; draw(); }); }
+      if (b.athlete) { $('in-ath').value = b.athlete; fetch('/state').then(r => r.json()).then(st => { oneRm = st.one_rm_kg; e1rmToday = st.e1rm_today; valid = st.validation; mvt = st.mvt; showWho(st.athlete); draw(); }); }
       break;
     case 'set':
       if (tags['BAR1.set.state'].v === 'in_set') { endedSets[b.set] = false; restStart = null; $('rest').textContent = ''; curSet = b.set; reps[b.set] = []; draw(); $('set-n').textContent = '#' + b.set; }
