@@ -80,9 +80,13 @@ def recommend_load(model: RirModel, one_rm: float, last_load: float, goal: Goal,
         options.append(LoadOption(float(load), float(p), float(cap), float(cap - goal.reps),
                                   bool(model.in_validated_range(p))))
         load += STEP_KG
+    if not options:  # carga anterior no válida (<= 0): no hay nada que proponer
+        cap = model.capacity(max(last_load, 0.0) / one_rm) * capacity_factor
+        options = [LoadOption(float(last_load), float(last_load / one_rm), float(cap), float(cap - goal.reps), False)]
     allowed = [o for o in options if o.in_validated_range and (o.load <= last_load or not blocked)]
     if not allowed:
-        allowed = [min(options, key=lambda o: o.load)]
+        # Fuera del rango validado no se extrapola un cambio: se propone mantener (la opción más cercana a la carga actual).
+        allowed = [min(options, key=lambda o: abs(o.load - last_load))]
         blocked.append("ninguna carga cercana está dentro del rango validado del modelo")
     # La carga más alta que deja al menos el RIR objetivo; si ninguna, la que más reserva deja.
     ok = [o for o in allowed if o.expected_rir >= goal.target_rir]

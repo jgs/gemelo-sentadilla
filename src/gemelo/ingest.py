@@ -82,6 +82,7 @@ class Store:
         self.conn: psycopg.Connection | None = None
         self.pending: deque[dict] = deque(maxlen=200_000)
         self.spool = spool or spool_path()
+        self.dead_path = self.spool.with_name("descartados_bd.jsonl")
         if self.spool.exists():
             with open(self.spool, encoding="utf-8") as f:
                 for line in f:
@@ -103,6 +104,16 @@ class Store:
     def _append_spool(self, msg: dict) -> None:
         with open(self.spool, "a", encoding="utf-8") as f:
             f.write(json.dumps(msg, ensure_ascii=False) + "\n")
+
+    def _dead_letter(self, msg: Any, err: Exception) -> None:
+        """Aparta un mensaje que la base no puede guardar (sigue en el lago); no detiene la cola."""
+        log.error("Mensaje descartado de la base (%s: %s); queda en %s", type(err).__name__, err, self.dead_path)
+        try:
+            with open(self.dead_path, "a", encoding="utf-8") as f:
+                f.write(json.dumps({"error": f"{type(err).__name__}: {err}", "msg": msg}, ensure_ascii=False,
+                                   default=str) + "\n")
+        except OSError as e:
+            log.warning("No se pudo guardar el mensaje descartado: %s", e)
 
     def _connect(self) -> bool:
         if self.conn is not None and not self.conn.closed:
@@ -135,13 +146,19 @@ class Store:
             with self.conn.cursor() as cur:
                 while self.pending:
                     msg = self.pending[0]
-                    tag_rows, event = rows_for(msg)
-                    if tag_rows:
-                        cur.executemany(
-                            "INSERT INTO tag_values (ts, session, set_n, rep_n, tag, v_num, v_text, q, k, msg_type)"
-                            " VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)", tag_rows)
-                    if event:
-                        cur.execute("INSERT INTO events (ts, session, set_n, type, body) VALUES (%s,%s,%s,%s,%s)", event)
+                    try:
+                        tag_rows, event = rows_for(msg)
+                        if tag_rows:
+                            cur.executemany(
+                                "INSERT INTO tag_values (ts, session, set_n, rep_n, tag, v_num, v_text, q, k, msg_type)"
+                                " VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)", tag_rows)
+                        if event:
+                            cur.execute("INSERT INTO events (ts, session, set_n, type, body) VALUES (%s,%s,%s,%s,%s)",
+                                        event)
+                    except (psycopg.OperationalError, psycopg.InterfaceError):
+                        raise  # la base no responde: el mensaje se queda en la cola y se reintenta
+                    except Exception as e:  # mensaje mal formado: reintentarlo bloquearía toda la cola
+                        self._dead_letter(msg, e)
                     self.pending.popleft()
                     popped += 1
         except psycopg.Error as e:
@@ -173,7 +190,10 @@ def main() -> None:
     while True:
         time.sleep(5)
         with lock:
-            store.flush()
+            try:
+                store.flush()
+            except Exception:  # nunca tumbar la ingesta por un volcado fallido
+                log.exception("Fallo inesperado volcando la cola pendiente")
 
 
 if __name__ == "__main__":

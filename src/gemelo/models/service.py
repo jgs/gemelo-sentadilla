@@ -6,6 +6,7 @@ Arranque: ``uvicorn gemelo.models.service:app --host 0.0.0.0 --port 8000``
 from __future__ import annotations
 
 import asyncio
+import copy
 import json
 import logging
 import os
@@ -120,7 +121,7 @@ class WhatIf(BaseModel):
 class InputBody(BaseModel):
     set: int | None = None
     athlete: str | None = Field(None, pattern="^A[0-9]{2}$")
-    load: float | None = None
+    load: float | None = Field(None, gt=0, le=500)
     goal_reps: int | None = Field(None, ge=1, le=30)
     rpe: int | None = Field(None, ge=1, le=10)
     pain: int | None = Field(None, ge=0, le=1)
@@ -222,7 +223,8 @@ def simulate(q: WhatIf) -> dict:
 @app.get("/state")
 def state() -> dict:
     with _lock:
-        return {**session.snapshot(), "truth": truth}
+        # Copia profunda bajo el candado: el hilo del bus no puede cambiarla mientras FastAPI la serializa.
+        return copy.deepcopy({**session.snapshot(), "truth": truth})
 
 
 @app.post("/input")
@@ -258,6 +260,7 @@ class DemoBody(BaseModel):
 
 
 _demo = {"running": False}
+_demo_lock = threading.Lock()
 
 
 def _run_demo(b: DemoBody) -> None:
@@ -290,11 +293,12 @@ def demo(b: DemoBody) -> dict:
     """Lanza el simulador desde el panel (mismo camino que ``gemelo.replay``): útil para demostraciones."""
     from gemelo import dataset
 
-    if _demo["running"]:
-        raise HTTPException(409, "Ya hay una simulación en marcha")
     if not dataset.default_path().exists():
         raise HTTPException(409, "Falta data/publico/Dataset.xlsx (ver data/publico/LEEME.md)")
-    _demo["running"] = True
+    with _demo_lock:  # comprobar y marcar a la vez: dos clics seguidos no lanzan dos simulaciones
+        if _demo["running"]:
+            raise HTTPException(409, "Ya hay una simulación en marcha")
+        _demo["running"] = True
     threading.Thread(target=_run_demo, args=(b,), daemon=True).start()
     return {"ok": True, "athlete": b.athlete, "day": b.day, "speed": b.speed}
 
