@@ -26,6 +26,8 @@ def squat_set(
     seed: int = 0,
     truth: list[float] | None = None,
     exact: bool = False,
+    occlude: tuple[int, ...] = (),
+    occlude_prob: float = 0.4,
 ) -> list[Sample]:
     """Trayectoria de una serie: una repetición por cada velocidad media concéntrica pedida.
 
@@ -35,6 +37,10 @@ def squat_set(
     rellena con la velocidad media real de cada repetición. Con ``exact=True`` se ajusta ligeramente el
     recorrido de cada subida (menos de un fotograma de diferencia) para que la velocidad media simulada sea
     exactamente la pedida (lo usa el simulador del conjunto público).
+
+    ``occlude`` (números de repetición, desde 1) simula que algo tapa el marcador durante esas repeticiones: se
+    pierde una fracción ``occlude_prob`` de sus fotogramas. Es el modo de fallo «marcador perdido» (K = 20) que
+    se provoca en la demostración con ``gemelo.replay --fallo``.
     """
     rng = random.Random(seed)
     dt = 1.0 / fps
@@ -42,9 +48,12 @@ def squat_set(
     t = t0
     top = 1.4  # altura de la barra de pie, m
 
+    current = 0  # repetición en curso (0 = de pie entre repeticiones)
+
     def emit(y: float, x: float) -> None:
         nonlocal t
-        if rng.random() < lost_prob:
+        p_lost = occlude_prob if current in occlude else lost_prob
+        if rng.random() < p_lost:
             samples.append(Sample(t, None, None))
         else:
             samples.append(Sample(t, x + rng.gauss(0, noise_m), y + rng.gauss(0, noise_m)))
@@ -55,7 +64,8 @@ def squat_set(
             emit(y, x)
 
     hold(pause_s, top, 0.0)
-    for vmean in vmeans:
+    for n_rep, vmean in enumerate(vmeans, start=1):
+        current = n_rep
         n_con = max(2, int(round(rom / vmean * fps)))
         r = vmean * n_con * dt if exact else rom  # recorrido de esta repetición
         if truth is not None:
@@ -68,5 +78,6 @@ def squat_set(
         for i in range(n_con):
             phase = (1 - math.cos(math.pi * (i + 1) / n_con)) / 2
             emit(top - r + r * phase, drift_x * (1 - phase))
+        current = 0
         hold(pause_s, top, 0.0)
     return samples

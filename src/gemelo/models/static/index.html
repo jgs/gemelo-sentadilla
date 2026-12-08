@@ -13,7 +13,9 @@
   .status span { margin-left:12px; font-size:13px; color:var(--quiet); }
   .dot { display:inline-block; width:9px; height:9px; border-radius:50%; background:var(--bad); margin-right:4px; }
   .dot.ok { background:var(--acc); } .dot.idle { background:#5b6270; }
-  main { display:grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap:16px; padding:16px; }
+  main { display:grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap:16px; padding:16px; }
+  @media (max-width: 1150px) { main { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 700px) { main { grid-template-columns: 1fr; } }
   .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; }
   .card.wide { grid-column: 1 / -1; }
   .card h2 { font-size:14px; text-transform:uppercase; letter-spacing:.04em; color:var(--quiet); margin:0 0 12px; }
@@ -27,20 +29,31 @@
   .why { background:#3a2f0b; border-radius:8px; padding:8px 10px; font-size:15px; margin:8px 0; }
   .rec-action.subir { color:var(--acc); } .rec-action.bajar { color:var(--warn); }
   ul { padding-left:18px; margin:8px 0; } li { margin:4px 0; }
-  .bars { display:flex; align-items:flex-end; gap:6px; height:160px; border-bottom:1px solid var(--line); margin-top:26px; }
+  .bars { display:flex; align-items:flex-end; gap:6px; height:180px; border-bottom:1px solid var(--line); margin-top:40px; position:relative; }
+  .mvt { position:absolute; left:0; right:0; border-top:2px dashed #ef535099; pointer-events:none; z-index:1; }
+  
   .bar { flex:1; background:var(--acc); border-radius:4px 4px 0 0; position:relative; min-width:20px; max-width:56px; }
   .bar.stop { background:var(--bad); } .bar.blind { background:#6b7686; } .bar.bad { background:#555; }
-  .bar small { position:absolute; top:-18px; left:-4px; right:-4px; text-align:center; font-size:11px; color:var(--quiet); }
+  .bar small { position:absolute; top:-32px; left:-4px; right:-4px; text-align:center; font-size:11px; line-height:1.2; color:var(--quiet); z-index:2; white-space:nowrap; }
+  .bar small span { display:inline-block; background:var(--card); padding:0 2px; border-radius:3px; } .bar small b { color:#5b6270; font-weight:600; }
   .bar .rir { position:absolute; bottom:4px; left:0; right:0; text-align:center; font-size:12px; font-weight:700; color:#06120c; }
   .bar .truth { position:absolute; bottom:-20px; left:0; right:0; text-align:center; font-size:12px; color:var(--truth); }
-  .legend { display:flex; gap:14px; margin-top:26px; font-size:13px; color:var(--quiet); }
+  .legend { display:flex; flex-wrap:wrap; gap:4px 14px; margin-top:26px; font-size:13px; color:var(--quiet); }
   button { background:#252a35; color:var(--ink); border:1px solid var(--line); border-radius:8px; padding:10px 12px; font-size:15px; cursor:pointer; }
   button.on { background:var(--acc); color:#06120c; border-color:var(--acc); }
   .row { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0; align-items:center; }
-  input, select { background:#11141a; color:var(--ink); border:1px solid var(--line); border-radius:8px; padding:9px; font-size:15px; width:100px; }
+  input, select { background:#11141a; color:var(--ink); border:1px solid var(--line); border-radius:8px; padding:9px; font-size:15px; width:84px; }
   .alert { padding:8px 10px; border-radius:8px; margin:6px 0; font-size:14px; }
   .alert.aviso { background:#3a2f0b; } .alert.alarma { background:#3d1414; }
   .muted { color:var(--quiet); font-size:14px; }
+  .banner { grid-column:1 / -1; display:flex; align-items:center; gap:12px; padding:12px 16px; border-radius:10px; font-size:16px; border:1px solid; }
+  .banner:empty { display:none; } .banner b { font-size:17px; }
+  .banner.down { background:#3d1414; border-color:#7a2a2a; } .banner.up { background:#12331f; border-color:#235c42; }
+  .banner .dot { width:12px; height:12px; flex:none; animation:pulse 1.2s infinite; } .banner.up .dot { animation:none; }
+  @keyframes pulse { 50% { opacity:.3; } }
+  button.primary { background:#1c64b8; border-color:#1c64b8; color:#fff; font-weight:600; }
+  .card.val .valgrid { display:grid; grid-template-columns:minmax(0, 560px) 1fr; gap:24px; align-items:start; }
+  @media (max-width: 900px) { .card.val .valgrid { grid-template-columns:1fr; } }
   .live { display:grid; grid-template-columns: minmax(0, 1fr) 420px; gap:24px; align-items:start; }
   .live-3d canvas { height:280px; }
   .live-main .muted { font-size:16px; } .live-main .conf { font-size:17px; }
@@ -53,7 +66,7 @@
   canvas { width:100%; height:220px; background:#11141a; border-radius:8px; cursor:grab; }
   .inc { font-size:13px; padding:4px 0; border-bottom:1px solid var(--line); } .inc.alarma b { color:var(--bad); } .inc.info b { color:var(--acc); }
   table { border-collapse:collapse; width:100%; font-size:14px; } td, th { padding:4px 6px; border-bottom:1px solid var(--line); text-align:left; }
-.btn-link{color:inherit;text-decoration:none;border:1px solid #2b3a5c;border-radius:6px;padding:3px 9px;font-size:12px}.btn-link:hover{border-color:#4b6cb7}
+.btn-link{color:inherit;text-decoration:none;border:1px solid var(--line);background:#252a35;border-radius:8px;padding:4px 10px;font-size:13px;margin-left:12px}.btn-link:hover{border-color:#4b6cb7}
 </style>
 </head>
 <body>
@@ -72,6 +85,7 @@
   </div>
 </header>
 <main>
+  <div id="banner" class="banner" role="status" aria-live="polite"></div>
   <section class="card wide">
     <h2><span id="set-label">Serie</span> <span id="set-n" class="muted"></span> · <span id="cur-load">–</span> kg <span id="rest" class="rest"></span></h2>
     <div class="live"><div class="live-main">
@@ -84,7 +98,7 @@
         <p class="muted" id="forecast">Fija la carga para ver cuántas repeticiones se esperan.</p></div>
     </div>
     <div class="bars" id="bars"></div>
-    <div class="legend"><span>Barra: velocidad media (m/s)</span><span>Número en la barra: RIR estimado</span><span style="color:var(--truth)">Debajo: RIR real del estudio (al acabar la serie)</span></div>
+    <div class="legend"><span>Barra: velocidad media (m/s)</span><span>Número en la barra: RIR estimado</span><span id="mvt-leg" style="color:#ff8a87"></span><span style="color:var(--truth)">Debajo: RIR real del estudio (al acabar la serie)</span></div>
     <div id="truth"></div>
     </div>
     <div class="live-3d">
@@ -95,21 +109,21 @@
   </section>
 
   <section class="card">
-    <h2>Propuesta de carga</h2>
-    <div id="rec"><p class="muted">Aún no hay recomendación. Termina una serie con la carga fijada.</p></div>
-    <p class="muted" style="margin-top:14px">¿Qué haces con la propuesta?</p>
-    <div class="row"><button onclick="decide('seguir')">Seguir</button><button onclick="decide('ajustar')">Ajustar</button><button onclick="decide('anular')">Anular</button></div>
-  </section>
-
-  <section class="card">
     <h2>Antes de la serie</h2>
     <div class="row">Atleta <select id="in-ath" onchange="post({athlete: this.value})"></select>
-      <button onclick="simulate()" title="Reproduce el día 2 del atleta (no usado para calibrar) a ×20">Simular</button></div>
+      <button class="primary" onclick="simulate()" title="Reproduce el día 2 del atleta (no usado para calibrar) a ×20">Simular</button></div>
     <div class="row">Carga (kg) <input id="in-load" type="number" step="2.5" min="20" value="100"><button onclick="sendPre()">Fijar</button></div>
     <div class="row">Repeticiones objetivo <input id="in-reps" type="number" min="1" max="30" value="5"></div>
     <h2 style="margin-top:16px">Después de la serie</h2>
     <div class="row"><button id="pain" onclick="togglePain()">Dolor: no</button></div>
     <p class="muted" id="sent"></p>
+  </section>
+
+  <section class="card">
+    <h2>Propuesta de carga</h2>
+    <div id="rec"><p class="muted">Aún no hay recomendación. Termina una serie con la carga fijada.</p></div>
+    <p class="muted" style="margin-top:14px">¿Qué haces con la propuesta?</p>
+    <div class="row"><button onclick="decide('seguir')">Seguir</button><button onclick="decide('ajustar')">Ajustar</button><button onclick="decide('anular')">Anular</button></div>
   </section>
 
   <section class="card">
@@ -122,7 +136,7 @@
     <div id="incidents"><p class="muted">Cargando…</p></div>
   </section>
 
-  <section class="card">
+  <section class="card wide val">
     <h2>¿Cuánto acierta? (validación con atletas no vistos)</h2>
     <div id="val"><p class="muted">Sin informe de validación.</p></div>
   </section>
@@ -133,7 +147,7 @@ const fmt = (v, d=2) => v == null ? '–' : Number(v).toFixed(d).replace('.', ',
 let restStart = null, blind = localStorage.getItem('gemelo.blind') === '1', endedSets = {}, curSession = null, curAth = null;
 setInterval(() => { if (restStart) { const t = Math.round((Date.now() - restStart) / 1000); $('rest').textContent = `descanso ${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; } }, 1000);
 let curSet = null, lastEnded = null, reps = {}, advice = {}, truth = {}, perceived = {}, revealed = {}, pain = 0, lastHb = 0, voice = true, spoken = {}, valid = null,
-    byLoad = null, curPct = null, e1rmToday = null, oneRm = null, barY = 0, yaw = -0.55, inventory = [], plates = [], missing = 0;
+    byLoad = null, curPct = null, e1rmToday = null, oneRm = null, mvt = null, barY = 0, yaw = -0.55, inventory = [], plates = [], missing = 0;
 
 async function post(body) {
   const r = await fetch('/input', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
@@ -177,10 +191,12 @@ function draw() {
   // A ciegas (adiestramiento y contraste): ni consejo ni realidad hasta que la persona responda.
   const hide = blind && !revealed[curSet];
   const showTruth = tr && revealed[curSet];
-  const max = Math.max(1.0, ...rs.map(r => r.v));
-  $('bars').innerHTML = rs.map((r, i) => {
+  // Escala ajustada a la serie (deja ver la caída de velocidad) y línea del umbral mínimo del atleta (MVT).
+  const max = Math.max(0.6, mvt || 0, ...rs.map(r => r.v)) * 1.12;
+  $('mvt-leg').textContent = mvt && !hide ? `- - - umbral mínimo del atleta: ${fmt(mvt)} m/s` : '';
+  $('bars').innerHTML = (mvt && !hide && rs.length ? `<div class="mvt" style="bottom:${100 * mvt / max}%"></div>` : '') + rs.map((r, i) => {
     const a = ad[i + 1], cls = r.bad ? 'bad' : !hide && a && a.action === 'parar' ? 'stop' : hide ? 'blind' : '';
-    return `<div class="bar ${cls}" style="height:${100 * r.v / max}%"><small>${hide ? '#' + (i + 1) + ' · ' : ''}${fmt(r.v)}</small>
+    return `<div class="bar ${cls}" style="height:${100 * r.v / max}%"><small><span><b>#${i + 1}</b><br>${fmt(r.v)}</span></small>
       ${a && !hide ? `<span class="rir">${fmt(a.rir_estimate, 1)}</span>` : ''}${showTruth ? `<span class="truth">${tr.rir[i] ?? ''}</span>` : ''}</div>`;
   }).join('');
   const last = ad[rs.length], ended = !!endedSets[curSet];
@@ -236,11 +252,36 @@ function showWho(ath) {
 }
 async function refreshState() {
   const st = await (await fetch('/state')).json();
-  oneRm = st.one_rm_kg; e1rmToday = st.e1rm_today; valid = st.validation; showWho(st.athlete); draw();
+  oneRm = st.one_rm_kg; e1rmToday = st.e1rm_today; mvt = st.mvt; valid = st.validation; showWho(st.athlete); draw();
+}
+// Aviso grande cuando cae el bus o la base de datos (anomalía provocada en la demostración) y cuando vuelven.
+const DOWN = {
+  db: ['Base de datos caída', 'El consejo sigue llegando: el gemelo no necesita la base de datos para decidir y la ingesta guarda lo pendiente para volcarlo al volver.'],
+  bus: ['Bus MQTT caído', 'No llegan datos nuevos del sensor al gemelo hasta que vuelva el bus.'],
+};
+const NAME = {db: 'Base de datos', bus: 'Bus MQTT'};
+let downSince = {}, upAt = {};
+function banner(c) {
+  const now = Date.now(), hhmm = t => new Date(t).toLocaleTimeString('es-ES');
+  for (const k of Object.keys(DOWN)) {
+    const ok = c[k] && c[k].ok;
+    if (ok === false && !downSince[k]) { downSince[k] = now; delete upAt[k]; }
+    if (ok === true && downSince[k]) { upAt[k] = {at: now, was: downSince[k]}; delete downSince[k]; }
+  }
+  const down = Object.keys(downSince), up = Object.keys(upAt).filter(k => now - upAt[k].at < 20000);
+  const el = $('banner');
+  if (down.length) {
+    el.className = 'banner down';
+    el.innerHTML = down.map(k => `<i class="dot"></i><div><b>${DOWN[k][0]}</b> desde las ${hhmm(downSince[k])} (${Math.round((now - downSince[k]) / 1000)} s). ${DOWN[k][1]}</div>`).join('');
+  } else if (up.length) {
+    el.className = 'banner up';
+    el.innerHTML = up.map(k => `<i class="dot ok"></i><div><b>${NAME[k]} recuperada</b> a las ${hhmm(upAt[k].at)}, tras ${Math.round((upAt[k].at - upAt[k].was) / 1000)} s caída. Lo pendiente se vuelca ahora; compruébalo en Grafana.</div>`).join('');
+  } else el.innerHTML = '';
 }
 async function refreshHealth() {
   try {
     const h = await (await fetch('/health')).json(), c = h.components;
+    banner(c);
     const dot = (id, ok) => { const d = $(id).querySelector('.dot'); d.classList.toggle('ok', ok === true); d.classList.toggle('idle', ok == null); };
     dot('st-cam', c.sensor.ok); dot('st-mq', c.bus.ok); dot('st-db', c.db.ok);
     $('hb-age').textContent = c.sensor.last_heartbeat_age_s != null ? `(${fmt(c.sensor.last_heartbeat_age_s, 0)} s)` : '(esperando simulación)';
@@ -344,7 +385,7 @@ function onMsg({topic, msg}) {
   const b = msg.body || msg;
   if (topic === 'state') {
     curSession = msg.session; curAth = msg.athlete;
-    oneRm = msg.one_rm_kg; e1rmToday = msg.e1rm_today; showWho(msg.athlete);
+    oneRm = msg.one_rm_kg; e1rmToday = msg.e1rm_today; mvt = msg.mvt; showWho(msg.athlete);
     if (msg.athlete) $('in-ath').value = msg.athlete;
     showRec(msg.last_recommendation);
     if (msg.last_forecast) showForecast(msg.last_forecast);
@@ -360,7 +401,7 @@ function onMsg({topic, msg}) {
     case 'heartbeat': lastHb = Date.now(); break;
     case 'input':
       follow(b.session, b.athlete);
-      if (b.athlete) { $('who').textContent = '· ' + b.athlete; $('in-ath').value = b.athlete; fetch('/state').then(r => r.json()).then(st => { valid = st.validation; draw(); }); }
+      if (b.athlete) { $('who').textContent = '· ' + b.athlete; $('in-ath').value = b.athlete; fetch('/state').then(r => r.json()).then(st => { valid = st.validation; mvt = st.mvt; draw(); }); }
       break;
     case 'set':
       if (tags['BAR1.set.state'].v === 'in_set') { endedSets[b.set] = false; restStart = null; $('rest').textContent = ''; curSet = b.set; reps[b.set] = []; draw(); $('set-n').textContent = '#' + b.set; }
@@ -388,12 +429,13 @@ async function init() {
   byLoad = v.test_by_load || null;
   if (v.test) {
     const t = v.test.twin, c = v.chain_test;
-    $('val').innerHTML = `<table>
+    $('val').innerHTML = `<div class="valgrid"><div><table>
       <tr><th></th><th>Gemelo</th><th>Regla 20 %</th></tr>
       <tr><td>Consejo de parar con 1–3 en reserva</td><td>${fmt(t.stop_in_1_3_pct, 0)} %</td><td>${fmt(t.vl20_in_1_3_pct, 0)} %</td></tr>
       <tr><td>Consejo en el fallo o sin consejo</td><td>${fmt(t.stop_at_failure_pct, 0)} %</td><td>${fmt(t.vl20_at_failure_pct, 0)} %</td></tr>
       <tr><td>Reserva real media al parar (objetivo 2)</td><td>${fmt(t.stop_mean_rir, 1)}</td><td>${fmt(t.vl20_mean_rir, 1)}</td></tr></table>
-      <p class="muted">${v.test_athletes.length} atletas no usados para diseñar, ${t.n_sets} series, calibrados con su día 1 y evaluados en su día 2. Con la cadena de medida completa: ${fmt(c.stop_in_1_3_pct, 0)} % y ${fmt(c.stop_at_failure_pct, 0)} %.</p>`;
+      </div><div><p class="muted" style="margin-top:0">${v.test_athletes.length} atletas no usados para diseñar, ${t.n_sets} series, calibrados con su día 1 y evaluados en su día 2. Con la cadena de medida completa: ${fmt(c.stop_in_1_3_pct, 0)} % y ${fmt(c.stop_at_failure_pct, 0)} %.</p>
+      <p class="muted">Regla 20 %: parar cuando la velocidad cae un 20 % respecto a la repetición más rápida, la referencia habitual en el entrenamiento por velocidad.</p></div></div>`;
   }
   connect(); refreshHealth(); setInterval(refreshHealth, 5000);
   (function loop() { render3d(); requestAnimationFrame(loop); })();

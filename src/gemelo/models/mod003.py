@@ -35,11 +35,21 @@ class Finding:
         return asdict(self)
 
 
+CAUSES = {1: "sensor sin muestras", 10: "sin inicializar", 20: "marcador perdido", 30: "valor por encima del rango",
+          40: "valor por debajo del rango", 50: "medida incoherente", 60: "entrada manual sin confirmar"}
+
+
+def cause(q: int, k: int) -> str:
+    """Causa legible de un dato no fiable a partir de sus códigos Q y K (catálogo de tags)."""
+    return CAUSES.get(k) if k else CAUSES[1] if q else "dato correcto"
+
+
 def check_rep(tags: dict[str, dict], mvt: float, xdev_mean: float | None = None) -> list[Finding]:
     out: list[Finding] = []
     bad = [t for t, tg in tags.items() if tg.get("q", 0) != 0 or tg.get("k", 0) != 0]
     if bad:
-        out.append(Finding("DATO_NO_VALIDO", "alarma", "Repetición con dato no fiable; no se usa para aprender ni recomendar",
+        why = cause(tags[bad[0]].get("q", 0), tags[bad[0]].get("k", 0))
+        out.append(Finding("DATO_NO_VALIDO", "alarma", f"Repetición con dato no fiable ({why}); no se usa para aprender ni recomendar",
                            {t: {"q": tags[t]["q"], "k": tags[t]["k"]} for t in bad}))
         return out
     v = tags.get("BAR1.rep.vmean", {}).get("v")
@@ -61,13 +71,17 @@ def check_rep(tags: dict[str, dict], mvt: float, xdev_mean: float | None = None)
     return out
 
 
-def check_set(vloss: dict | None, pain: int | None) -> list[Finding]:
+def check_set(vloss: dict | None, pain: int | None, bad_reps: list[int] | None = None) -> list[Finding]:
+    """``bad_reps``: números de las repeticiones de la serie con dato no fiable, para decir cuáles en el aviso."""
     out: list[Finding] = []
     if pain:
         out.append(Finding("DOLOR", "alarma", "El atleta ha marcado dolor: no se recomienda subir carga", {"pain": pain}))
     if vloss is not None:
         if vloss.get("q", 0) != 0 or vloss.get("k", 0) != 0:
-            out.append(Finding("DATO_NO_VALIDO", "alarma", "Serie con datos no fiables", {"q": vloss["q"], "k": vloss["k"]}))
+            which = (" en la repetición " if len(bad_reps or []) == 1 else " en las repeticiones ") + ", ".join(map(str, bad_reps)) if bad_reps else ""
+            out.append(Finding("DATO_NO_VALIDO", "alarma",
+                               f"Serie con datos no fiables{which} ({cause(vloss['q'], vloss['k'])}): no se usa para subir carga",
+                               {"q": vloss["q"], "k": vloss["k"], "reps": bad_reps or []}))
         elif vloss["v"] > VL_ALARM:
             out.append(Finding("VL_EXCESIVA", "alarma", f"Pérdida de velocidad del {vloss['v']:.0f} %", {"vloss": vloss["v"]}))
         elif vloss["v"] > VL_WARN:

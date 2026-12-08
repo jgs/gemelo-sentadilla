@@ -24,6 +24,7 @@ saber quién hizo qué, el siguiente paso sería un usuario por persona.
 | --- | --- | --- |
 | Cambio de código de un modelo o del detector | `docker compose run --rm calibrate`; revisar `docs/07_Validacion.md` y confirmar los cambios en git | En los atletas de prueba: paradas con RIR 1–3 ≥ 52 % (límite inferior del IC actual), error de RIR ≤ 2 (REQ-0032) y mejor que la regla del 20 % (REQ-0060) |
 | Fase 2, atleta propio | Recalibrar con una sesión hasta el fallo a dos cargas (con barras de seguridad) cada 4 semanas, o tras un cambio de técnica, equipamiento o peso corporal superior al 3 % (SGD-02) | El consejo de la sesión siguiente deja entre 1 y 3 en reserva en al menos 2 de cada 3 series |
+| Incidencia «MOD-002 fuera de tolerancia» (automática, REQ-0067) | El administrador la ve en el registro de incidencias. Revisar `GET /models/health` (sesgo positivo: el atleta rinde más de lo calibrado; negativo: menos) y recalibrar ese atleta con una sesión hasta el fallo | Tras recalibrar, la incidencia «en tolerancia» aparece sola en las 3 series siguientes |
 | Deriva observada | Si en vivo el factor de capacidad del día se aleja de 1 en más de un 20 % durante 3 sesiones seguidas, recalibrar | — |
 
 Cada calibración queda versionada en git (`data/models/athletes/*.json` y `validation.json`), así que siempre
