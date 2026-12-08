@@ -88,7 +88,7 @@ def sincronizar_02(matriz: dict[str, dict[str, str]]) -> None:
         "un requisito por fila; valores pendientes marcados como `TBD`. Cada fila es una ficha con los campos del "
         "anexo 10.1 de la guía (identificador, enunciado, prioridad, origen, método y lugar de verificación, "
         "componente y estado: Propuesto, Aprobado, Verificado o Retirado, tomado de la matriz de verificación).",
-        1) if "anexo 10.1 de la guía (identificador" not in texto else texto
+        1) if "anexo 10.1 de la guía" not in texto else texto
     p.write_text(texto, encoding="utf-8")
 
 
