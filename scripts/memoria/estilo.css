@@ -1,0 +1,47 @@
+@page { size: A4; }
+body { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 10pt; line-height: 1.45; color: #1d1d1f; }
+h1, h2, h3, h4 { color: #0b3d5c; break-after: avoid; }
+section.capitulo { break-before: page; }
+section.capitulo > h1 { font-size: 22pt; border-bottom: 2px solid #0b3d5c; padding-bottom: 6px; margin-top: 0; }
+section.capitulo > h1 .num { color: #6b8fa8; margin-right: 8px; }
+h2 { font-size: 14pt; margin-top: 18px; } h3 { font-size: 11.5pt; } h4 { font-size: 10.5pt; }
+.fuente-doc { color: #777; font-size: 8.5pt; margin-top: -6px; }
+table { border-collapse: collapse; width: 100%; margin: 8px 0 14px; font-size: 8.5pt; break-inside: auto; }
+tr { break-inside: avoid; }
+th, td { border: 1px solid #c9d3dc; padding: 3px 5px; vertical-align: top; text-align: left; }
+th { background: #e8eef3; }
+caption { caption-side: top; text-align: left; font-size: 8.5pt; color: #444; font-style: italic; padding-bottom: 3px; }
+code { font-family: Menlo, Consolas, monospace; font-size: 8.5pt; background: #f3f5f7; padding: 0 2px; border-radius: 2px; }
+pre { background: #f3f5f7; padding: 8px; font-size: 8pt; white-space: pre-wrap; word-break: break-word; break-inside: avoid; }
+pre code { background: none; padding: 0; }
+figure { margin: 10px 0; break-inside: avoid; text-align: center; }
+div.mermaid { text-align: center; margin: 8px 0; }
+div.mermaid svg { max-width: 100%; max-height: 120mm; height: auto; }
+p.pie { text-align: center; font-size: 8.5pt; color: #444; }
+img { max-width: 100%; }
+.marca { color: #fff; font-size: 1pt; }
+.portada { height: 255mm; display: flex; flex-direction: column; justify-content: center; }
+.portada .asig { text-transform: uppercase; letter-spacing: 2px; color: #6b8fa8; font-size: 10pt; }
+.portada .titulo { font-size: 30pt; line-height: 1.15; border: none; margin: 8px 0; }
+.portada .sub { font-size: 13pt; color: #444; margin-bottom: 18px; }
+.portada .portada-img { max-height: 90mm; object-fit: contain; margin: 10px 0 20px; }
+.portada table.meta { width: auto; font-size: 10pt; } .portada table.meta td { border: none; padding: 2px 14px 2px 0; }
+.portada table.meta td:first-child { color: #6b8fa8; }
+section.indice { break-before: page; }
+ol.toc { list-style: none; padding: 0; font-size: 11pt; }
+ol.toc li { display: flex; border-bottom: 1px dotted #bbb; padding: 4px 0; }
+ol.toc li a { flex: 1; color: #1d1d1f; text-decoration: none; } ol.toc .e { display: inline-block; width: 64px; color: #6b8fa8; }
+.nota { font-size: 8.5pt; color: #666; }
+ol.biblio li { margin-bottom: 6px; }
+a { color: #0b5c8a; }
+/* Entregables separados */
+.portada { height: auto; justify-content: flex-start; padding-top: 20mm; }
+.portada table.meta { width: 100%; font-size: 9pt; margin-top: 8mm; }
+.portada table.meta td { border: none; border-bottom: 1px solid #e3e8ec; padding: 4px 10px 4px 0; }
+.portada table.meta td:first-child { width: 42mm; }
+h2.indice-t { margin-top: 10mm; }
+ol.toc li { font-size: 10pt; padding: 2px 0; }
+main.doc { break-before: page; }
+section.anexo-doc { break-before: page; } section.referencias { margin-top: 10mm; }
+.portada .titulo { font-size: 28pt; }
+table.ancha { font-size: 7pt; } table.ancha td, table.ancha th { padding: 2px 3px; } table.ancha code { font-size: 6.5pt; }

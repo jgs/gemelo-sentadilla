@@ -1,6 +1,6 @@
 # Despliegue y operación
 
-Documento GD-SQ-OPS · versión 0.2 · 7 de diciembre de 2026
+Documento GD-SQ-OPS · versión 0.3 · 8 de diciembre de 2026
 
 ## 1. Entorno de ejecución
 
@@ -93,3 +93,17 @@ otra máquina, clonar el repositorio, copiar el conjunto de datos, restaurar la 
   cambio.
 - **Producción (laboratorio):** el portátil de la sala, con versiones etiquetadas (`git tag v0.x`). Solo se
   despliega una etiqueta cuyas pruebas han pasado (REQ-0055).
+
+## 10. Resolución de problemas
+
+| Síntoma | Causa probable | Acción |
+| --- | --- | --- |
+| El panel pide usuario y contraseña | Autenticación activa (REQ-0056) | Usuario y contraseña del rol (por defecto, el nombre del rol) |
+| Los servicios no conectan al bus tras actualizar | El broker sigue con la configuración antigua o las contraseñas de `.env` no coinciden | `docker compose up -d --force-recreate` |
+| `mosquitto is unhealthy` al arrancar en Windows | Git convirtió los scripts del broker a CRLF | Corregido: el arranque quita los `\r` y `.gitattributes` fuerza LF |
+| Punto «BD» en rojo | TimescaleDB parada | `docker compose start timescaledb`; la ingesta vuelca lo pendiente (REQ-0023) |
+| El punto «sensor» en rojo | El simulador o la cámara no publican latido | Relanzar `replay`; en fase 2, revisar la Wi-Fi y la app de cámara |
+| «Sin modelos calibrados» en el panel | Falta `data/models/athletes` | `docker compose run --rm calibrate` |
+| El simulador dice que falta el fichero | `data/publico/Dataset.xlsx` no está o no coincide | Descargarlo de OSF (`data/publico/LEEME.md`) |
+| Repeticiones con K ≠ 0 | Posición perdida o repetición incompleta | No se usan para estimar (MON-02); revisar el encuadre en fase 2 |
+| Error al construir imágenes | Docker Desktop parado o sin espacio | Abrir Docker Desktop y comprobar con `docker version` |

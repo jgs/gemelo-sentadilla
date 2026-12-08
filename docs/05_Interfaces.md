@@ -1,38 +1,42 @@
 # Especificación de interfaces (IDS)
 
 **Gemelo digital del sistema atleta–barra en sentadilla**
-Documento GD-SQ-IDS · versión 0.2 · 7 de diciembre de 2026
+Documento GD-SQ-IDS · versión 0.3 · 8 de diciembre de 2026
 
 ## 1. Introducción
 
-El gemelo intercambia información con dos sistemas externos y con un bus interno:
+El gemelo intercambia información con dos sistemas externos (el activo y el conjunto de calibración), con las
+personas a través del panel y, por dentro, a través de un bus:
 
 | Interfaz | Sistema externo | Sentido | Protocolo |
 | --- | --- | --- | --- |
-| IF-01 | Cámara IP (móvil en trípode, EST1.CAM1) | Activo → gemelo | HTTP, MJPEG sobre Wi-Fi local |
+| IF-01 | Activo: hoy, simulador del conjunto público (`gemelo.replay`); en fase 2, cámara IP (móvil en trípode, EST1.CAM1) | Activo → gemelo | Trayectoria de la barra a 60 muestras/s entregada al conector edge dentro del contenedor del simulador; fase 2: HTTP MJPEG sobre Wi-Fi local |
 | IF-02 | Atleta y entrenador (panel web) | Bidireccional | HTTP REST + Server-Sent Events |
 | IF-03 | Bus interno entre servicios | Interno | MQTT 3.1.1/5 (Mosquitto) |
-| IF-04 | Referencia de validación (phyphox) | Activo → gemelo, por lotes | Fichero CSV |
+| IF-04 | Conjunto público de Jukic et al. (2024) (`data/publico/Dataset.xlsx`) | Datos → calibración y validación, por lotes | Fichero Excel con huella SHA-256 comprobada |
 
 ```mermaid
 flowchart LR
-  CAM["EST1.CAM1<br/>móvil, IP Webcam"] -- "IF-01 HTTP MJPEG" --> EDGE["Conector visión<br/>(edge)"]
+  SIM["Simulador<br/>conjunto público"] -- "IF-01 trayectoria 60/s" --> EDGE["Conector edge<br/>(EdgePipeline)"]
+  CAM["Fase 2: EST1.CAM1<br/>móvil, IP Webcam"] -. "IF-01 HTTP MJPEG" .-> EDGE
   EDGE -- "IF-03 MQTT gd/est1/#" --> BUS["Mosquitto"]
   BUS --> ING["Ingesta → lago + TimescaleDB"]
   BUS <--> MOD["Modelos y recomendador"]
   MOD -- "IF-02 HTTP + SSE" --> UI["Panel (atleta, entrenador)"]
   UI -- "IF-02 POST /input" --> MOD
-  REF["phyphox CSV"] -. "IF-04" .-> VAL["Script de validación"]
+  DS["Dataset.xlsx"] -. "IF-04" .-> CAL["Calibración y validación"]
+  CAL -. "parámetros por atleta" .-> MOD
 ```
 
 *Figura 1. Interfaces externas e internas. Fuente: elaboración propia.*
 
-**Un único conector por sistema externo** (guía 3.3): solo `gemelo.vision.connector` habla con la cámara.
-Ningún servicio accede a la cámara directamente; todos se suscriben al bus.
+**Un único conector por sistema externo** (guía 3.3): el conector edge (`gemelo.vision.pipeline`) es la única
+entrada de datos del activo, venga del simulador o, en fase 2, de la cámara a través de `gemelo.vision.connector`.
+Ningún servicio accede al activo directamente; todos se suscriben al bus.
 
 ## 2. Documentos de referencia
 
-- GD-SQ-CONOPS v0.1 y GD-SQ-SRS v0.1.
+- GD-SQ-CONOPS v0.2, GD-SQ-SRS v0.2 y GD-SQ-SDD v0.3.
 - Catálogo de tags: `config/tags.json` (fuente única; el código lo lee de ahí).
 - Guía, apartados 4.5.1 a 4.5.4 y anexo 10.2.
 
@@ -240,3 +244,32 @@ Latido:
  "body": {"source": "edge_vision", "session": "S20261209T181000Z",
   "tags": [{"t": "CAM1.status.on", "v": 1, "q": 0, "k": 0}, {"t": "CAM1.fps", "v": 59.0, "q": 0, "k": 0}]}}
 ```
+
+<!-- generado:catalogo-tags -->
+## Anexo B. Catálogo de tags
+
+Fichas de las 20 señales según la plantilla del anexo 10.2 de la guía, generadas a partir de `config/tags.json` (fuente única: el código las lee de ahí y la prueba `tests/test_config.py` comprueba que cada tag pertenece a un elemento de la maqueta). Reglas de calidad y coherencia: **Q = 1** si el sensor deja de entregar muestras más de 1 s o baja de 20 por segundo; **K = 20** marcador o posición perdidos en más del 10 % de la repetición; **K = 30/40** valor más de un 10 % por encima o por debajo del rango físico; **K = 50** repetición incoherente (recorrido incompleto o duración imposible). Los tags `GD.` los escribe el gemelo (lista blanca) y heredan la calidad de sus entradas: con una entrada Q ≠ 0 o K ≠ 0 no se recomienda subir carga (REQ-0042). Sentido «lectura»: del activo o del usuario al gemelo.
+
+| Nombre | Elemento | Tipo y unidad | Rango físico | Origen | Periodo / disparo | Sentido | Calidad y coherencia | Servicios que la usan |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `BAR1.rep.vmean` | EST1.BAR1 | FLOAT, m/s | 0,1 a 2,0 | Conector edge | por repetición | lectura | Q: 1; K: 20, 30/40, 50 | MOD-001, MOD-002, MOD-003, panel |
+| `BAR1.rep.vpeak` | EST1.BAR1 | FLOAT, m/s | 0,1 a 3,0 | Conector edge | por repetición | lectura | Q: 1; K: 20, 30/40, 50 | panel |
+| `BAR1.rep.rom` | EST1.BAR1 | FLOAT, m | 0,25 a 0,9 | Conector edge | por repetición | lectura | Q: 1; K: 20, 30/40, 50 | MOD-003, panel |
+| `BAR1.rep.duration` | EST1.BAR1 | FLOAT, s | 0,2 a 6,0 | Conector edge | por repetición | lectura | Q: 1; K: 20, 30/40, 50 | panel |
+| `BAR1.rep.xdev` | EST1.BAR1 | FLOAT, m | 0,0 a 0,3 | Conector edge | por repetición | lectura | Q: 1; K: 20, 30/40, 50 | MOD-003 |
+| `BAR1.position.vertical` | EST1.BAR1 | FLOAT, m | -0,2 a 2,5 | Conector edge | periodo 100 ms | lectura | Q: 1; K: 30/40 | panel |
+| `BAR1.set.load` | EST1.BAR1 | FLOAT, kg | 20,0 a 300,0 | Simulador o panel | por serie | lectura | Q: validación en la API; K: 30/40 | MOD-001, MOD-002 |
+| `BAR1.set.vloss` | EST1.BAR1 | FLOAT, % | 0,0 a 100,0 | Conector edge | por serie | lectura | Q: 1; K: 20, 30/40, 50 | MOD-002, MOD-003, panel |
+| `BAR1.set.state` | EST1.BAR1 | STRING | idle / in_set / ended | Conector edge | por cambio | lectura | Q: 1; K: 30/40 | recomendador, panel |
+| `ATL1.set.rpe` | EST1.ATL1 | INTEGER | 1 a 10 | Panel (manual) | por serie | lectura | Q: validación en la API; K: 30/40 | MOD-002, panel |
+| `ATL1.set.pain` | EST1.ATL1 | BIT | 0 a 1 | Panel (manual) | por serie | lectura | Q: validación en la API; K: 30/40 | MOD-003, recomendador |
+| `ATL1.set.decision` | EST1.ATL1 | STRING | seguir / ajustar / anular | Panel (manual) | por serie | lectura | Q: validación en la API; K: 30/40 | verificación del lazo |
+| `CAM1.status.on` | EST1.CAM1 | BIT | 0 a 1 | Conector edge | latido 5 s | lectura | Q: 1; K: 30/40 | panel de administración |
+| `CAM1.fps` | EST1.CAM1 | FLOAT, Hz | 0,0 a 120,0 | Conector edge | latido 5 s | lectura | Q: 1; K: 30/40 | panel de administración |
+| `GD.BAR1.recommendation` | EST1.BAR1 | STRING | Texto | recomendador | por evento | escritura (lista blanca) | Heredados de sus entradas | panel |
+| `GD.BAR1.alert` | EST1.BAR1 | STRING | Texto | MOD-003 | por evento | escritura (lista blanca) | Heredados de sus entradas | panel |
+| `GD.BAR1.rir.estimate` | EST1.BAR1 | FLOAT, rep | 0,0 a 40,0 | MOD-002 | por repetición | escritura (lista blanca) | Heredados de sus entradas | panel, verificación |
+| `GD.BAR1.advice` | EST1.BAR1 | STRING | seguir / parar | MOD-002 | por repetición | escritura (lista blanca) | Heredados de sus entradas | panel, verificación |
+| `GD.BAR1.capacity.forecast` | EST1.BAR1 | FLOAT, rep | 0,0 a 60,0 | MOD-002 | por serie (al fijar la carga) | escritura (lista blanca) | Heredados de sus entradas | panel |
+| `ATL1.set.stop_perceived` | EST1.ATL1 | INTEGER, rep | 1 a 40 | Panel (manual) | por serie | lectura | Q: validación en la API; K: 30/40 | panel, verificación del lazo |
+<!-- /generado:catalogo-tags -->
