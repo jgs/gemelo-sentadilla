@@ -5,13 +5,13 @@ Documento GD-SQ-IHM · versión 0.3 · 7 de diciembre de 2026
 
 ## 1. Objeto
 
-Paso 7 del método de la guía: cómo llega el valor del gemelo a cada usuario. Describe los servicios que se
-ejecutan en vivo, las pantallas donde aparecen, el sistema de alertas y cómo se le enseña al usuario cuánto
-puede fiarse de cada cosa. El diseño interno está en `03_Diseno.md`, los mensajes y la API en
+Este documento corresponde al paso 7 del método de la guía y explica cómo llega el valor del gemelo a cada
+usuario: qué servicios se ejecutan en vivo, en qué pantallas aparecen, cómo funcionan las alertas y cómo se
+enseña al usuario cuánto puede fiarse de cada cosa. El diseño interno está en `03_Diseno.md`, los mensajes y la API en
 `05_Interfaces.md` y los modelos en `07_Fichas_de_modelo.md`.
 
-Una regla de diseño atraviesa todo el documento: **el gemelo aconseja y la persona decide** (DD-10). Ningún
-servicio actúa sobre el activo; todos terminan en algo que una persona lee u oye.
+Todo el documento parte de una regla de diseño: el gemelo aconseja y la persona decide (DD-10). Por eso
+ningún servicio actúa sobre el activo; todos terminan en algo que una persona lee u oye.
 
 ## 2. Usuarios y lo que necesitan
 
@@ -24,7 +24,7 @@ servicio actúa sobre el activo; todos terminan en algo que una persona lee u oy
 | Observador | Cuando quiera | Ver la evolución sin tocar nada | Panel en solo lectura y Grafana |
 
 Las necesidades salen del CONOPS (secciones 5 y 6). El contraste con tres personas reales (anexo B del
-CONOPS) cambió la forma de varias de ellas: lo recogen las secciones 5 y 7.
+CONOPS) cambió la forma de atender varias de ellas, como se explica en las secciones 5 y 7.
 
 ## 3. Catálogo de servicios
 
@@ -39,14 +39,15 @@ CONOPS) cambió la forma de varias de ellas: lo recogen las secciones 5 y 7.
 | S7 | Comparación con la percepción (modo «A ciegas») | ¿Acierto yo más o menos que el gemelo? | Al cerrar la serie | RIR real del simulador | Adiestramiento | REQ-0065 |
 | S8 | Vigilancia del gemelo | ¿Puedo fiarme del sistema ahora? | Cada 5 s | — | Monitorización | REQ-0024, REQ-0050, REQ-0053 |
 
-Los servicios S1 a S3 son el lazo de retorno del gemelo: dato → modelo → consejo → decisión de la persona →
-nuevo dato. La decisión queda registrada (`ATL1.set.decision`) para medir si el consejo se sigue.
+Los servicios S1 a S3 cierran el lazo de retorno del gemelo: el dato alimenta el modelo, el modelo da un
+consejo, la persona decide y de esa decisión sale el dato siguiente. La decisión queda registrada
+(`ATL1.set.decision`), así que se puede medir si el consejo se sigue o no.
 
 ## 4. Pantallas
 
 ### 4.1 Panel de decisión (`http://localhost:8000`)
 
-Una sola página, pensada para verse a 2–3 m en una pantalla o un portátil junto a la barra.
+Es una sola página, pensada para leerse a 2–3 m en una pantalla o en un portátil junto a la barra.
 
 | Zona | Contenido | Servicio |
 | --- | --- | --- |
@@ -71,27 +72,27 @@ y para revisar una serie, no para entrenar (en la serie se mira el panel, 4.1).
 | Explorador | Árbol de la maqueta (`GET /maqueta`) con buscador, número de tags y alarmas por elemento, y un ojo para ocultar cada uno en la escena |
 | Escena 3D | Rack con barras de seguridad, atleta, barra con los discos que forman la carga, marcador y sensor. La altura de la barra es la medida (10 Hz); la postura del atleta se deduce de ella. El color del atleta es el consejo (verde seguir, rojo parar). Etiquetas flotantes con velocidad, reserva estimada y real, carga y fps del sensor |
 | Inspector | Sin selección: resumen del atleta, instante y alertas. Con un elemento: atributos de la maqueta, geometría, tags vinculados con valor, Q, K y antigüedad (catálogo `GET /tags`), modelos que lo usan y sus alertas |
-| Línea de tiempo | Una marca por repetición, coloreada por el consejo. Al elegir una, el inspector muestra los valores de esa repetición y la escena la reproduce (bajada a 0,5 m/s, subida a su velocidad media real). **En vivo** vuelve al instante actual. En el histórico, cada tag muestra solo su valor en esa repetición o en esa serie («Origen»), nunca el de la serie que esté entrando, y «no registrado» si no lo hay |
+| Línea de tiempo | Una marca por repetición, coloreada por el consejo. Al elegir una, el inspector muestra los valores de esa repetición y la escena la reproduce (bajada a 0,5 m/s, subida a su velocidad media real). «En vivo» vuelve al instante actual. En el histórico, cada tag muestra solo su valor en esa repetición o en esa serie («Origen»), nunca el de la serie que esté entrando, y «no registrado» si no lo hay |
 
-Se dibuja en `canvas` sin librerías, como la tarjeta 3D del panel (DD-11). La postura es ilustrativa: el gemelo
-no mide el cuerpo del atleta (eso sería la fase 2 con cámara, REQ-0012).
+Se dibuja en `canvas` sin librerías, igual que la tarjeta 3D del panel (DD-11). La postura es solo ilustrativa,
+porque el gemelo no mide el cuerpo del atleta; eso queda para la fase 2, con cámara (REQ-0012).
 
 ### 4.3 Grafana (`http://localhost:3000`)
 
-Para mirar después, no durante la serie: velocidad media por repetición, pérdida de velocidad por serie, RIR
+Grafana está pensado para mirar los datos después, no durante la serie: velocidad media por repetición, pérdida de velocidad por serie, RIR
 estimado frente al real, recomendaciones y alertas, muestras por segundo del sensor y altura de la barra en
-directo. Lectura anónima; la edición necesita el usuario de Grafana.
+directo. La lectura es anónima; para editar hace falta el usuario de Grafana.
 
 ### 4.4 API
 
 Todo lo que muestra el panel sale de la API documentada en `05_Interfaces.md` (sección 5.3) y en
-`/docs` (OpenAPI). Cualquier otra interfaz (una app de móvil, un reloj) podría construirse sobre ella.
+`/docs` (OpenAPI). Sobre ella podría construirse cualquier otra interfaz, como una aplicación móvil o un reloj.
 
 ## 5. Cómo se enseña la confianza
 
 Un consejo sin su margen de error invita a fiarse demasiado o a no fiarse nada. En el contraste, la confianza
-fue la nota más baja (2,7 de 5) y la entrenadora pidió ver «cuánto acierta» junto al consejo. El panel lo
-enseña en tres niveles:
+fue la nota más baja (2,7 de 5) y la entrenadora pidió ver «cuánto acierta» junto al consejo, así que el panel
+lo enseña en tres niveles:
 
 1. **Para este atleta:** «cerca del fallo, el gemelo se equivoca de media en 0,7 repeticiones», calculado con
    su día 2, que no se usó para calibrar (REQ-0064).
@@ -107,9 +108,9 @@ enseña en tres niveles:
    Umbrales: alta ≥ 65 %, media ≥ 55 %, baja por debajo.
 3. **Para el sistema:** la tarjeta «¿Cuánto acierta?» con la comparación frente a la regla habitual del 20 %.
 
-La propuesta de carga lleva siempre la advertencia de que no se ha podido validar (las cargas del estudio
-eran fijas) y se muestra como rango, porque la principiante del contraste tomaba la cifra exacta al pie de la
-letra.
+La propuesta de carga lleva siempre la advertencia de que no se ha podido validar, ya que las cargas del
+estudio eran fijas. Además, la muestro como rango porque la principiante del contraste se tomaba la cifra
+exacta al pie de la letra.
 
 ## 6. Sistema de alertas
 
@@ -121,10 +122,11 @@ letra.
 | DATO_NO_VALIDO | Q o K de cualquier tag | — | Q ≠ 0 o K ≠ 0 | La repetición se pinta en gris y no se usa |
 | DESVIO | Desvío horizontal | Fase 2 (necesita trayectoria real) | | |
 
-Reglas de presentación: una línea por serie y modo (la última sustituye a la anterior), seis como máximo, en
-amarillo los avisos y en rojo las alarmas. El paso a PARAR suena (pitido y «Para. Te quedan unas N.») una sola
-vez por serie, porque el principiante del contraste no iba a girar la cabeza para leer. Las alertas del
-propio gemelo (sensor, bus, base de datos) no se mezclan con las del atleta: van a «Incidencias».
+Las alertas se presentan en una línea por serie y modo (la última sustituye a la anterior), con seis como
+máximo, los avisos en amarillo y las alarmas en rojo. El paso a PARAR suena una sola vez por serie (pitido y
+«Para. Te quedan unas N.»); añadí el sonido porque el principiante del contraste no iba a girar la cabeza para
+leer. Las alertas del propio gemelo (sensor, bus, base de datos) no se mezclan con las del atleta, sino que van
+a «Incidencias».
 
 ## 7. Principios de la interfaz y de dónde salen
 
@@ -133,8 +135,8 @@ propio gemelo (sensor, bus, base de datos) no se mezclan con las del atleta: van
 | Lo que hay que hacer, en una palabra y muy grande | Deportista con experiencia: «quiero ver sigue o para en grande» |
 | Lenguaje llano en vez de jerga («te quedan unas 2» y no «RIR 2») | Principiante: «dos en reserva» le confundía |
 | El margen de error, al lado del consejo | Entrenadora: «¿cuánto acierta?» |
-| Preguntar antes de enseñar la realidad, sin pistas | Entrenadora: preguntaría primero al atleta. En la prueba de Anxo del 7-12-2026 el panel enseñaba el consejo y la reserva real antes de que respondiera: el modo «A ciegas» oculta ambos hasta la respuesta |
-| No mezclar sesiones | Prueba del 7-12-2026: al cambiar de atleta se veían datos del anterior. Ahora todo se limpia al cambiar de atleta o de sesión |
+| Preguntar antes de enseñar la realidad, sin pistas | Entrenadora: preguntaría primero al atleta. En mi prueba del 7-12-2026 el panel enseñaba el consejo y la reserva real antes de que respondiera: el modo «A ciegas» oculta ambos hasta la respuesta |
+| No mezclar sesiones | Prueba del 7-12-2026: al cambiar de atleta se veían datos del anterior; ahora todo se limpia al cambiar de atleta o de sesión |
 | Avisos por voz, desactivables | Principiante: no iba a girar la cabeza |
 | Propuestas como rango y marcadas como orientativas | Principiante: tomaba la cifra exacta como orden |
 | Sin dependencias externas, funciona sin Internet | Gimnasio sin buena conexión (DD-11) |
@@ -162,9 +164,8 @@ Detalle técnico y contraseñas: `05_Interfaces.md` (sección 4.4) y `08_Desplie
 
 ## 10. Limitaciones
 
-- La interfaz se ha contrastado con tres personas, antes de los cambios. Falta repetir el contraste con la
-  versión actual y medir si sube la confianza.
-- Nadie ha usado el panel entrenando de verdad: el atleta lo representa el simulador. La legibilidad a 2–3 m
-  y la voz con ruido de gimnasio están por comprobar en fase 2.
-- La propuesta de carga (S3) no está validada con datos reales.
-- Sin TLS: el panel solo debe usarse en la red local.
+La interfaz se ha contrastado con tres personas, pero antes de los cambios, así que falta repetir el contraste
+con la versión actual y medir si sube la confianza. Además, nadie ha usado el panel entrenando de verdad, porque
+el atleta lo representa el simulador; la legibilidad a 2–3 m y la voz con ruido de gimnasio quedan por
+comprobar en la fase 2. La propuesta de carga (S3) tampoco está validada con datos reales. Por último, no hay
+TLS, de modo que el panel solo debe usarse en la red local.

@@ -2,12 +2,12 @@
 
 Documento GD-SQ-USR · versión 0.2 · 7 de diciembre de 2026
 
-Sirve para rellenar el anexo B del CONOPS y el apartado 3 de `09_Verificacion.md`: una persona ajena al
-proyecto ve el gemelo funcionando y dice si le sería útil. Dura de 10 a 15 minutos, en persona o por
+Este guion sirve para rellenar el anexo B del CONOPS y el apartado 3 de `09_Verificacion.md`. Una persona ajena
+al proyecto ve el gemelo funcionando y dice si le sería útil. La sesión dura de 10 a 15 minutos, en persona o por
 videollamada con la pantalla compartida.
 
-**A quién:** preferiblemente un entrenador; si no, alguien que entrene fuerza con regularidad. Una persona vale;
-tres son mucho mejor. Anota nombre de pila o rol, nunca datos de salud.
+**A quién.** Preferiblemente a un entrenador y, si no, a alguien que entrene fuerza con regularidad. Con una
+persona basta, aunque con tres es mucho mejor. Anota el nombre de pila o el rol, nunca datos de salud.
 
 ## 1. Preparación (2 minutos)
 
@@ -30,7 +30,7 @@ en reserva. Al acabar la serie te enseña cuántas le quedaban de verdad. Mira l
 ## 3. Demostración (3 minutos)
 
 Lanza el simulador. Cuando acabe la primera serie, haz una pausa y deja que la persona lea la pantalla sin
-ayudarle. Apunta en qué se fija y qué no entiende.
+ayudarla. Apunta en qué se fija y qué no entiende.
 
 ## 4. Preguntas cerradas (escala de 1 a 5)
 
@@ -55,15 +55,15 @@ ayudarle. Apunta en qué se fija y qué no entiende.
 
 ## 7. Cómo interpretarlo
 
-- Si P1 < 3, el panel no se entiende solo: simplificar antes de la defensa.
-- Si P2 < 3, preguntar qué le daría confianza (¿ver el acierto histórico?, ¿ver la velocidad?).
-- Todo comentario que lleve a un cambio se registra con su commit en la columna «Cambio realizado» del anexo B.
+Si P1 < 3, el panel no se entiende solo y hay que simplificarlo antes de la defensa. Si P2 < 3, conviene
+preguntar qué le daría confianza: ¿ver el acierto histórico?, ¿ver la velocidad? Todo comentario que lleve a un
+cambio se registra con su commit en la columna «Cambio realizado» del anexo B.
 
 ## Anexo. Revisión interna previa (asistente de IA, no sustituye el contraste con usuarios)
 
-Revisión crítica del panel hecha el 7-12-2026 por el asistente de IA que ayudó a construir el gemelo, a partir
-de capturas de la demostración con A08 y A12. Se registra para separar qué se cambió por revisión interna y qué
-por usuarios reales.
+El 7-12-2026, el asistente de IA que me ayudó a construir el gemelo hizo una revisión crítica del panel a partir
+de capturas de la demostración con A08 y A12. La registro aquí para distinguir qué cambié por revisión interna y
+qué por los usuarios reales.
 
 | N.º | Observación | Decisión |
 | --- | --- | --- |
@@ -76,4 +76,4 @@ por usuarios reales.
 
 ## Estado (2026-12-07)
 
-El contraste se hizo con tres personas reales (anexo B del CONOPS). Los cambios que salieron se aplicaron: error medio junto al consejo, texto en lenguaje llano, aviso por voz, comparación con la repetición en la que el usuario habría parado (REQ-0064, REQ-0065) y carga siguiente como rango orientativo. Queda repetir el contraste con la versión nueva.
+El contraste se hizo con tres personas reales (anexo B del CONOPS) y apliqué los cambios que salieron de él: el error medio junto al consejo, el texto en lenguaje llano, el aviso por voz, la comparación con la repetición en la que el usuario habría parado (REQ-0064, REQ-0065) y la carga siguiente como rango orientativo. Me queda repetir el contraste con la versión nueva.

@@ -3,9 +3,9 @@
 **Gemelo digital del sistema atleta–barra en sentadilla**
 Documento GD-SQ-ENT · versión 1.0 · 8 de diciembre de 2026
 
-Este documento es la puerta de entrada a la entrega. Relaciona cada entregable de la tabla 7.1 de la guía con
-su fichero y comprueba, con la evidencia concreta, las cinco condiciones del apartado 7.2. Todos los documentos
-se generan desde `docs/` del repositorio, que es la fuente versionada.
+Este documento sirve de punto de partida para revisar la entrega. Relaciona cada entregable de la tabla 7.1 de
+la guía con su fichero y comprueba, con la evidencia concreta, las cinco condiciones del apartado 7.2. Todos los
+documentos se generan desde la carpeta `docs/` del repositorio, que es la fuente versionada.
 
 ## 1. Entregables (tabla 7.1 de la guía)
 
@@ -22,8 +22,8 @@ se generan desde `docs/` del repositorio, que es la fuente versionada.
 | 9 | Plan de sostenimiento | `09_Plan_de_sostenimiento.pdf` | `docs/10_Sostenimiento.md` | 1-2 páginas | 2 páginas |
 | 10 | Presentación y demostración | Diapositivas en PDF, `10_Guion_de_la_presentacion_y_demostracion.pdf` y demostración en vivo | `docs/12_Guion_de_demostracion.md` | 15 minutos | 15 minutos, con anomalía provocada |
 
-Las extensiones reales no cuentan la portada ni las referencias. Requisitos: se superan los 40 orientativos
-porque cada requisito compuesto se dividió en hojas atómicas, como pide la guía (4.3); ninguno es redundante.
+Las extensiones reales no cuentan la portada ni las referencias. En los requisitos supero los 40 orientativos
+porque dividí cada requisito compuesto en hojas atómicas, como pide la guía (4.3), y ninguno es redundante.
 
 ## 2. Las cinco condiciones del apartado 7.2
 
@@ -37,16 +37,16 @@ porque cada requisito compuesto se dividió en hojas atómicas, como pide la gu�
 
 ## 3. Ambición sobre las condiciones mínimas
 
-- **Madurez:** nivel 4, prescriptivo. Es un gemelo, no una sombra: el lazo de retorno pasa por la persona, que
-  decide con la recomendación, y esa decisión queda registrada (CONOPS, 3.5).
-- **Demostración:** de extremo a extremo, con dos anomalías provocadas en directo (caída de la base de datos y
-  fallo de sensor con `--fallo`), ante las que el consejo sigue llegando sin perder datos.
-- **Maqueta:** estructura jerárquica con identificadores, glTF 2.0, cada tag vinculado a su elemento y
-  configuración as-built; la usan los servicios (la vista 3D comprueba que la carga se puede formar).
-- **Modelos:** jerarquía de modelos (medida, rendimiento, comportamiento y prescripción) más un modelo de diagnóstico ligado a modos de fallo, encapsulados
-  como servicios con API y vigilados en uso (REQ-0067).
-- **Contraste:** el CONOPS y el panel se contrastaron con tres personas ajenas al proyecto, y sus comentarios
-  dieron siete comentarios, de los que seis cambiaron el panel.
+- Madurez: nivel 4, prescriptivo. Es un gemelo y no una sombra, porque el lazo de retorno pasa por la persona,
+  que decide con la recomendación, y esa decisión queda registrada (CONOPS, 3.5).
+- Demostración: de extremo a extremo, con dos anomalías provocadas en directo (caída de la base de datos y fallo
+  de sensor con `--fallo`); en ambas el consejo sigue llegando sin perder datos.
+- Maqueta: estructura jerárquica con identificadores, glTF 2.0, cada tag vinculado a su elemento y configuración
+  as-built. La usan los servicios; por ejemplo, la vista 3D comprueba que la carga se puede formar.
+- Modelos: jerarquía de modelos (medida, rendimiento, comportamiento y prescripción) más un modelo de diagnóstico
+  ligado a modos de fallo, encapsulados como servicios con API y vigilados en uso (REQ-0067).
+- Contraste: el CONOPS y el panel se contrastaron con tres personas ajenas al proyecto, y de sus siete
+  comentarios salieron seis cambios.
 
 ## 4. Cómo reproducirlo
 

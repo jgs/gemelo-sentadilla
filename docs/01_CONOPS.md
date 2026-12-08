@@ -14,51 +14,50 @@ Documento GD-SQ-CONOPS · versión 0.2 · 7 de diciembre de 2026 · autor: Anxo 
 
 En el entrenamiento de fuerza, cuándo parar una serie y qué carga usar en la siguiente se deciden casi siempre por
 sensación: el atleta estima su esfuerzo (RPE o repeticiones en reserva, RIR) y el entrenador lo corrige a ojo.
-Esa estimación es poco fiable cuando hay fatiga acumulada, y el resultado son series demasiado duras
-(repeticiones fallidas o muy lentas, con riesgo de lesión y fatiga innecesaria) o demasiado fáciles (estímulo
-perdido).
+Esa estimación falla cuando hay fatiga acumulada, y el resultado son series demasiado duras (repeticiones
+fallidas o muy lentas, con riesgo de lesión y fatiga innecesaria) o demasiado fáciles, en las que se pierde
+estímulo.
 
 La velocidad de la barra es un indicador objetivo del esfuerzo: a igual atleta, cuanto más cerca del fallo, más
-lenta es la repetición. El entrenamiento basado en velocidad (VBT) aprovecha esta relación, pero suele quedarse
-en mostrar números en un reloj o una app. Falta el paso que convierte esos números en una decisión.
+lenta es la repetición. El entrenamiento basado en velocidad (VBT) aprovecha esta relación, pero casi siempre se
+queda en mostrar números en un reloj o una app, y nadie convierte esos números en una decisión.
 
-Este gemelo digital cubre ese paso. **Su objeto es ayudar al atleta o al entrenador a decidir, durante la
+Ese es el paso que cubre este gemelo digital. Su objeto es ayudar al atleta o al entrenador a decidir, durante la
 serie, cuándo parar para dejar las repeticiones en reserva previstas (por defecto, 2) y, al acabarla, qué carga
-usar en la siguiente**, a partir de la velocidad de cada repetición y de un modelo individual calibrado con una
-sesión hasta el fallo. El gemelo recomienda; nunca actúa sobre la barra ni sustituye el juicio de la persona.
+usar en la siguiente, a partir de la velocidad de cada repetición y de un modelo individual calibrado con una
+sesión hasta el fallo. El gemelo recomienda, pero nunca actúa sobre la barra ni sustituye el juicio de la persona.
 
-**Alcance funcional:** sentadilla trasera, un atleta a la vez, una estación. Quedan fuera otros ejercicios,
-varios atletas simultáneos, el efecto del descanso y cualquier actuación automática.
+**Alcance.** Sentadilla trasera, un atleta a la vez y una estación. Quedan fuera otros ejercicios, varios atletas
+simultáneos, el efecto del descanso y cualquier actuación automática.
 
-**Cómo se materializa el activo en esta entrega.** Para que el gemelo sea reproducible en cualquier ordenador
-sin grabar a nadie, el activo son las **46 personas entrenadas del estudio público de Jukic et al. (2024)**, que
-hicieron series de sentadilla hasta el fallo al 90, 80 y 70 % de 1RM en dos días, con la velocidad de cada
-repetición medida con un transductor lineal. Un **simulador** reproduce sus series repetición a repetición por
-el mismo camino de datos que usaría un sensor en la sala (trayectoria de la barra → detector de repeticiones →
-MQTT). El gemelo nunca recibe el RIR real: se usa solo para validar. El conector de cámara del primer diseño se
-conserva como **fase 2** (activo propio en la sala), con el mismo formato de mensajes.
+**El activo en esta entrega.** Quería que el gemelo se pudiera reproducir en cualquier ordenador sin grabar a
+nadie, así que elegí como activo a las 46 personas entrenadas del estudio público de Jukic et al. (2024). Hicieron
+series de sentadilla hasta el fallo al 90, 80 y 70 % de 1RM en dos días, y la velocidad de cada repetición se midió
+con un transductor lineal. Un simulador reproduce sus series repetición a repetición por el mismo camino de datos
+que usaría un sensor en la sala: trayectoria de la barra, detector de repeticiones y MQTT. El gemelo nunca recibe
+el RIR real, que se usa solo para validar. El conector de cámara del primer diseño lo he conservado como fase 2
+(activo propio en la sala), con el mismo formato de mensajes.
 
 ## 2. Contexto
 
 ### 2.1 El activo
 
-El activo físico es el **sistema atleta–barra durante las series de trabajo**. En esta entrega, sus
-instancias son los atletas del conjunto público (apartado 1); la descripción de la sala corresponde a la fase 2:
+El activo físico es el sistema atleta–barra durante las series de trabajo. En esta entrega sus instancias son
+los atletas del conjunto público (apartado 1); la descripción de la sala que sigue corresponde a la fase 2:
 
-- **Atleta:** una persona adulta entrenada, que realiza 2–3 sesiones de sentadilla por semana.
-- **Barra olímpica** de 20 kg y **discos** de 1,25 a 25 kg (discos de 450 mm de diámetro para la escala de la
-  imagen).
-- **Rack** con barras de seguridad ajustadas a la altura de la sentadilla.
-- **Móvil** en un trípode lateral, a la altura de la barra, que actúa como cámara IP.
-- **Portátil** en la sala, que hace de nodo *edge* y de servidor del gemelo.
+- Atleta: una persona adulta entrenada, que hace 2–3 sesiones de sentadilla por semana.
+- Barra olímpica de 20 kg y discos de 1,25 a 25 kg (los de 450 mm de diámetro sirven de escala en la imagen).
+- Rack con barras de seguridad ajustadas a la altura de la sentadilla.
+- Móvil en un trípode lateral, a la altura de la barra, que hace de cámara IP.
+- Portátil en la sala, que hace de nodo *edge* y de servidor del gemelo.
 
-No hay un sistema de control previo (PLC o SCADA). El papel del sistema de control lo asume el conector de
-visión, que convierte la imagen en señales con calidad y marca temporal.
+No hay un sistema de control previo (PLC o SCADA). Su papel lo asume el conector de visión, que convierte la
+imagen en señales con calidad y marca temporal.
 
 ### 2.2 Entorno y organizaciones
 
-El entrenamiento se realiza en un gimnasio o garaje con red Wi-Fi local. No hay conexión obligatoria a
-Internet: el gemelo funciona íntegramente en la red local. Las organizaciones implicadas son el propio atleta y,
+El entrenamiento se hace en un gimnasio o un garaje con red Wi-Fi local. No hace falta conexión a Internet,
+porque el gemelo funciona entero en la red local. Las organizaciones implicadas son el propio atleta y,
 cuando lo hay, su entrenador.
 
 ### 2.3 Proceso actual de una sesión
@@ -90,13 +89,13 @@ El gemelo se inserta en el paso 3, sin cambiar el resto del proceso.
 | OBJ-01 | Imprescindible | Recibir la velocidad de cada repetición en directo, sin intervención manual. | Repeticiones detectadas automáticamente ≥ 95 % |
 | OBJ-02 | Imprescindible | Estimar las repeticiones en reserva tras cada repetición y aconsejar parar al llegar al objetivo. | Error medio de RIR ≤ 2 repeticiones cerca del fallo y más paradas acertadas que la regla del 20 % de pérdida, en atletas y días no usados para calibrar |
 | OBJ-03 | Imprescindible | Recomendar la carga de la siguiente serie, explicando en qué se basa. | Recomendación disponible ≤ 5 s tras terminar la serie |
-| OBJ-04 | Deseable | Reducir las series con pérdida de velocidad > 20 % respecto al entrenamiento sin gemelo. | Hipótesis de valor: no se puede medir con los datos públicos, porque los atletas no siguieron ningún consejo; se medirá en la fase 2 |
+| OBJ-04 | Deseable | Reducir las series con pérdida de velocidad > 20 % respecto al entrenamiento sin gemelo. | Hipótesis de valor: no se puede medir con los datos públicos, porque los atletas no siguieron ningún consejo; la mediré en la fase 2 |
 | OBJ-05 | Deseable | Mantener al menos el 95 % del volumen programado. | Volumen realizado / programado por sesión |
 
-OBJ-04 y OBJ-05 se mantienen como hipótesis de valor, pero no se usan como criterio de aceptación. En el
-conjunto público todos los atletas llegaron al fallo sin recibir consejo, así que no hay forma de medir qué
-habría cambiado al seguirlo. Para medirlo hace falta la fase 2, con un atleta que entrene usando el gemelo y un
-periodo de comparación sin él.
+OBJ-04 y OBJ-05 los mantengo como hipótesis de valor, pero no los uso como criterio de aceptación. En el
+conjunto público todos los atletas llegaron al fallo sin recibir consejo, así que no hay forma de medir qué habría
+cambiado al seguirlo. Para medirlo hace falta la fase 2, con un atleta que entrene usando el gemelo y un periodo
+de comparación sin él.
 
 ### 3.3 Alcance en cifras
 
@@ -112,38 +111,39 @@ Tabla: Alcance del gemelo en cifras. Fuente: elaboración propia con los datos d
 | Equipos con identificador en la maqueta | 11 (atleta, barra, 7 parejas de discos, rack, sensor) |
 | Modelos de comportamiento | 2 (MOD-001, MOD-002) |
 | Modelos de diagnóstico | 1 (MOD-003) |
-| Modelos de prescripción | 1 (REC-001, recomendador de carga; usa los anteriores) |
+| Modelos de prescripción | 1 (REC-001, recomendador de carga, que usa los anteriores) |
 
 ### 3.4 Limitaciones declaradas
 
-- **Presupuesto:** cero euros. Solo software libre y un conjunto de datos público.
-- **Tiempo:** seis semanas, una persona.
-- **Datos:** el conjunto público no declara licencia de redistribución, así que no se incluye en el repositorio:
+- Presupuesto: cero euros. Solo software libre y un conjunto de datos público.
+- Tiempo: seis semanas, una persona.
+- Datos: el conjunto público no declara licencia de redistribución, así que no lo incluyo en el repositorio;
   cada usuario lo descarga una vez y el sistema comprueba su huella SHA-256.
-- **Lo que los datos no permiten:** los descansos fueron fijos (10 min) y el orden de cargas siempre el mismo
-  (90 → 80 → 70 %), así que el efecto del descanso y del orden no se puede modelar. Los atletas siempre llegaron
-  al fallo: la validación mide si el consejo habría llegado a tiempo, no su efecto sobre el entrenamiento.
-- **Trayectoria simulada:** la velocidad de cada repetición es real; la trayectoria de la barra que la produce
+- Lo que los datos no dejan modelar: los descansos fueron fijos (10 min) y el orden de cargas siempre el mismo
+  (90, 80 y 70 %), de modo que el efecto del descanso y del orden queda fuera. Además, los atletas siempre
+  llegaron al fallo, por lo que la validación mide si el consejo habría llegado a tiempo, no su efecto sobre el
+  entrenamiento.
+- Trayectoria simulada: la velocidad de cada repetición es real, pero la trayectoria de la barra que la produce
   se genera. El error que añade la cadena de medida se cuantifica en el informe de validación.
-- **Seguridad física:** nadie entrena para este proyecto; las series hasta el fallo ya se hicieron en el estudio,
-  bajo su protocolo.
-- **Fuera de modelo:** sueño, nutrición, dolor, estado psicológico. Se capturan solo como entrada manual
-  (dolor sí/no) que bloquea la recomendación de subir carga.
-- **Datos personales:** el conjunto público está seudonimizado (identificador numérico, sexo, masa corporal).
-  En la fase 2 con un atleta propio, sus datos se guardarán solo en local (RGPD, art. 9).
+- Seguridad física: nadie entrena para este proyecto; las series hasta el fallo ya se hicieron en el estudio,
+  con su protocolo.
+- Fuera de modelo: sueño, nutrición, dolor y estado psicológico. Del dolor solo se recoge una entrada manual
+  (sí/no) que bloquea la recomendación de subir carga.
+- Datos personales: el conjunto público está seudonimizado (identificador numérico, sexo, masa corporal). En la
+  fase 2, con un atleta propio, sus datos se guardarán solo en local (RGPD, art. 9).
 
 ### 3.5 Nivel de madurez objetivo y lazo de retorno
 
-El objetivo es el **nivel 4 (prescriptivo)** de la tabla 2.1 de la guía. El lazo de retorno se decide de forma
-explícita: **recomendación a una persona que ejecuta** (el atleta para la serie o cambia los discos). No se
-automatiza ninguna actuación sobre el activo, por seguridad y porque la barra no tiene actuadores.
+El objetivo es el nivel 4 (prescriptivo) de la tabla 2.1 de la guía. Como lazo de retorno elegí la
+recomendación a una persona que ejecuta: el atleta para la serie o cambia los discos. No automatizo ninguna
+actuación sobre el activo, por seguridad y porque la barra no tiene actuadores.
 
-Con este lazo, el sistema es un **gemelo digital** en el sentido de Kritzinger et al. (2018): el flujo es
+Con este lazo, el sistema es un gemelo digital en el sentido de Kritzinger et al. (2018), ya que el flujo es
 automático del activo al gemelo y vuelve al activo a través de la recomendación. Si la recomendación no se usa
-para cambiar la serie siguiente, el sistema se degrada en la práctica a **sombra digital**. Por eso el panel
-registra cada decisión (seguir, ajustar o anular, OPE-05): sin decisiones registradas no hay lazo. En la fase 1
-el atleta es una reproducción y no puede obedecer el consejo; el lazo se demuestra con la decisión registrada y
-con la simulación de la carga recomendada (OPE-06), no con un cambio real en la serie siguiente.
+para cambiar la serie siguiente, el sistema se degrada en la práctica a sombra digital. Por eso el panel registra
+cada decisión (seguir, ajustar o anular, OPE-05): sin decisiones registradas no hay lazo. En la fase 1 el atleta
+es una reproducción y no puede obedecer el consejo, así que el lazo lo demuestro con la decisión registrada y con
+la simulación de la carga recomendada (OPE-06), no con un cambio real en la serie siguiente.
 
 ## 4. Vista operativa de alto nivel (OV-1)
 
@@ -189,15 +189,16 @@ ellas una entrenadora de fuerza; sus comentarios y los cambios que provocaron es
 
 ## 6. Capacidades del gemelo (servicios de usuario)
 
-Familias: **OPE** apoyo a la decisión de entrenamiento (operación); **SEG** seguimiento del rendimiento
-(sostenimiento del activo); **ADI** adiestramiento; **MON** monitorización del propio gemelo.
+Las capacidades se agrupan en cuatro familias: OPE, apoyo a la decisión de entrenamiento (operación); SEG,
+seguimiento del rendimiento (sostenimiento del activo); ADI, adiestramiento; y MON, monitorización del propio
+gemelo.
 
 | Código | Prioridad | Descripción | Usuario | Valor para ese usuario |
 | --- | --- | --- | --- | --- |
 | OPE-01 | Imprescindible | El sistema mostrará en directo la velocidad media y pico de cada repetición y la pérdida de velocidad de la serie. | Atleta, entrenador | Saber al instante si la serie va según lo previsto. |
 | OPE-02 | Imprescindible | El sistema estimará tras cada repetición las repeticiones en reserva y aconsejará seguir o parar para dejar el RIR objetivo; antes de la serie, dirá en qué repetición se espera parar; al acabarla, recomendará la carga de la siguiente (pasos de 2,5 kg, como mucho +5 kg). | Atleta, entrenador | Parar a tiempo sin depender de la sensación de esfuerzo, que es poco fiable cerca del fallo. |
 | OPE-03 | Imprescindible | El sistema explicará cada recomendación: repeticiones previstas hasta el fallo, reserva esperada, rendimiento del día y datos usados. | Entrenador | Confiar en la recomendación o anularla con criterio. |
-| OPE-04 | Imprescindible | El sistema alertará cuando una repetición caiga por debajo del umbral mínimo de velocidad o la pérdida supere el 20 % (umbral habitual en la literatura; Pareja-Blanco et al., 2017). | Atleta, entrenador | Cortar a tiempo una serie que se está yendo al fallo. |
+| OPE-04 | Imprescindible | El sistema alertará cuando una repetición caiga por debajo del umbral mínimo de velocidad o la pérdida supere el 20 %, umbral habitual en la literatura (Pareja-Blanco et al., 2017). | Atleta, entrenador | Cortar a tiempo una serie que se está yendo al fallo. |
 | OPE-05 | Imprescindible | El sistema registrará la decisión tomada (seguir, ajustar o anular la recomendación) y la comparará con el resultado. | Entrenador | Cerrar el lazo y medir si la recomendación acierta. |
 | OPE-06 | Deseable | El sistema permitirá simular opciones («¿cuántas repeticiones haré con 120 kg y dónde paro?») antes de decidir. | Entrenador | Explorar alternativas sin probarlas en el cuerpo. |
 | SEG-01 | Imprescindible | El sistema mantendrá para cada atleta su relación velocidad–RIR y su perfil carga–velocidad, calibrados con una sesión hasta el fallo y versionados. | Atleta, entrenador | Ver el progreso real de fuerza sin test máximos. |
@@ -234,15 +235,15 @@ Familias: **OPE** apoyo a la decisión de entrenamiento (operación); **SEG** se
 
 El gemelo sigue la arquitectura de seis capas de la guía (ilustración 3.1):
 
-1. **Activo y sensorización:** atletas del conjunto público reproducidos por el simulador (fase 2: móvil como cámara IP).
-2. **Adquisición:** conector *edge* con detector de repeticiones, que publica una muestra por repetición.
-3. **Plataforma de datos:** Mosquitto, lago de datos en ficheros JSON Lines, TimescaleDB.
-4. **Maqueta y modelos:** estructura jerárquica de la estación en JSON, barra y discos en glTF, MOD-001 a MOD-003.
-5. **Servicios:** consejo de parar, recomendación de carga, alertas, simulación «¿qué pasa si…?».
-6. **Interfaz:** panel Grafana y página de decisión con visor 3D de la barra cargada.
+1. Activo y sensorización: atletas del conjunto público reproducidos por el simulador (fase 2: móvil como cámara IP).
+2. Adquisición: conector *edge* con detector de repeticiones, que publica una muestra por repetición.
+3. Plataforma de datos: Mosquitto, lago de datos en ficheros JSON Lines y TimescaleDB.
+4. Maqueta y modelos: estructura jerárquica de la estación en JSON, barra y discos en glTF, MOD-001 a MOD-003.
+5. Servicios: consejo de parar, recomendación de carga, alertas y simulación «¿qué pasa si…?».
+6. Interfaz: panel Grafana y página de decisión con visor 3D de la barra cargada.
 
-Transversal: Docker Compose, NTP, registro centralizado y monitorización del propio gemelo. El detalle está en
-el documento de diseño (`03_Diseno.md`).
+Son transversales Docker Compose, NTP, el registro centralizado y la monitorización del propio gemelo. El detalle
+está en el documento de diseño (`03_Diseno.md`).
 
 ## Anexo A. Glosario
 
@@ -284,9 +285,10 @@ Tabla: Comentario principal de cada persona y cambio realizado en el gemelo. Fue
 | Tres meses | Un número de carga se toma como una orden | La carga se propone como rango orientativo, con una frase que dice que elija según cómo se note |
 | Tres meses | Con la barra encima no va a girar la cabeza para leer | Aviso sonoro y hablado al llegar a PARAR (se puede desactivar) |
 
-**Lectura:** la confianza en el consejo es la nota más baja (2,7), sobre todo en la persona novata, y coincide con lo
-que pedía la entrenadora: ver el margen de error. Ninguna puntuación es alta en P5: el valor percibido es mayor
-con un entrenador al lado que entrenando solo. Con tres personas, esto orienta el diseño pero no lo valida.
+**Lectura.** La confianza en el consejo es la nota más baja (2,7), sobre todo en la persona novata, y encaja con
+lo que pedía la entrenadora: ver el margen de error. En P5 ninguna puntuación es alta: el valor percibido es
+mayor con un entrenador al lado que entrenando solo. Con tres personas, esto orienta el diseño pero
+no lo valida.
 
 ## Anexo C. Trazabilidad de capacidades a necesidades
 
