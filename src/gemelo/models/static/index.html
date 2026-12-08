@@ -292,7 +292,8 @@ async function refreshHealth() {
     $('hb-age').textContent = c.sensor.last_heartbeat_age_s != null ? `(${fmt(c.sensor.last_heartbeat_age_s, 0)} s)` : '(esperando simulación)';
     $('st-clk').textContent = h.clock.offset_ms_p95 != null ? `reloj ${fmt(h.clock.offset_ms_p95, 0)} ms` : '';
   } catch (e) {}
-  const r = await fetch('/incidents');
+  // Solo el administrador puede leer las incidencias: a los demás roles no se les pide (evita un 403 cada 5 s).
+  const r = myRole && myRole !== 'administrador' ? { status: 403 } : await fetch('/incidents');
   if (r.status === 403) { $('incidents').innerHTML = '<p class="muted">Solo el rol administrador ve el registro de incidencias.</p>'; return; }
   if (!r.ok) return;
   const list = await r.json();
@@ -425,9 +426,11 @@ function onMsg({topic, msg}) {
     case 'alert': addAlert(b); break;
   }
 }
+let myRole = null;
 async function init() {
   try { await loadMaqueta(); } catch (e) {}
   const who = await (await fetch('/whoami')).json();
+  myRole = who.role || null;
   $('role').textContent = who.role ? 'rol: ' + who.role : '';
   const ids = await (await fetch('/athletes')).json();
   $('in-ath').innerHTML = ids.map(a => `<option>${a}</option>`).join('');
