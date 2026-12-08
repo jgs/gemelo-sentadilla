@@ -96,7 +96,7 @@ de respaldo.
 - **Lo que no está demostrado:** que seguir el consejo mejore el entrenamiento (los atletas del estudio no lo
   siguieron), la propuesta de carga (cargas fijas en el estudio) y la cámara (fase 2).
 - **Lecciones:** separar atletas de desarrollo y de prueba evita engañarse; enseñar el margen de error cambia
-  la conversación con el usuario; el contraste con tres personas cambió siete cosas del panel.
+  la conversación con el usuario; el contraste con tres personas cambió seis cosas del panel.
 - **Evolución:** cámara del móvil, uso real con atletas propios, repetir el contraste y medir si sube la
   confianza.
 

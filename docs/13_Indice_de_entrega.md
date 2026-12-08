@@ -46,7 +46,7 @@ porque cada requisito compuesto se dividió en hojas atómicas, como pide la gu�
 - **Modelos:** jerarquía de modelos (medida, rendimiento, comportamiento y prescripción) más un modelo de diagnóstico ligado a modos de fallo, encapsulados
   como servicios con API y vigilados en uso (REQ-0067).
 - **Contraste:** el CONOPS y el panel se contrastaron con tres personas ajenas al proyecto, y sus comentarios
-  cambiaron siete cosas.
+  dieron siete comentarios, de los que seis cambiaron el panel.
 
 ## 4. Cómo reproducirlo
 

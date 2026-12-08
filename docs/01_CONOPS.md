@@ -90,18 +90,21 @@ El gemelo se inserta en el paso 3, sin cambiar el resto del proceso.
 | OBJ-01 | Imprescindible | Recibir la velocidad de cada repetición en directo, sin intervención manual. | Repeticiones detectadas automáticamente ≥ 95 % |
 | OBJ-02 | Imprescindible | Estimar las repeticiones en reserva tras cada repetición y aconsejar parar al llegar al objetivo. | Error medio de RIR ≤ 2 repeticiones cerca del fallo y más paradas acertadas que la regla del 20 % de pérdida, en atletas y días no usados para calibrar |
 | OBJ-03 | Imprescindible | Recomendar la carga de la siguiente serie, explicando en qué se basa. | Recomendación disponible ≤ 5 s tras terminar la serie |
-| OBJ-04 | Deseable | Reducir las series con pérdida de velocidad > 20 % respecto al entrenamiento sin gemelo. | Hipótesis de valor, no verificable con n = 1 en 6 semanas |
+| OBJ-04 | Deseable | Reducir las series con pérdida de velocidad > 20 % respecto al entrenamiento sin gemelo. | Hipótesis de valor: no se puede medir con los datos públicos, porque los atletas no siguieron ningún consejo; se medirá en la fase 2 |
 | OBJ-05 | Deseable | Mantener al menos el 95 % del volumen programado. | Volumen realizado / programado por sesión |
 
-OBJ-04 y OBJ-05 vienen del borrador S01. Se mantienen como hipótesis de valor y se informará de ellos, pero no
-se usan como criterio de aceptación: con un único atleta y seis semanas no hay forma de separar el efecto del
-gemelo de la propia adaptación al entrenamiento.
+OBJ-04 y OBJ-05 se mantienen como hipótesis de valor, pero no se usan como criterio de aceptación. En el
+conjunto público todos los atletas llegaron al fallo sin recibir consejo, así que no hay forma de medir qué
+habría cambiado al seguirlo. Para medirlo hace falta la fase 2, con un atleta que entrene usando el gemelo y un
+periodo de comparación sin él.
 
 ### 3.3 Alcance en cifras
 
+Tabla: Alcance del gemelo en cifras. Fuente: elaboración propia con los datos de Jukic et al. (2024).
+
 | Elemento | Cantidad |
 | --- | --- |
-| Atletas representados | 46 (una instancia calibrada por atleta) |
+| Atletas representados | 46 (una instancia calibrada por atleta; en A04 el día 1 no permite ajustar MOD-001, así que su instancia solo tiene MOD-002) |
 | Ejercicios | 1 (sentadilla trasera) |
 | Estaciones de entrenamiento | 1 |
 | Fuentes de datos en vivo | 1 (simulador del conjunto público; en fase 2, cámara) |
@@ -109,6 +112,7 @@ gemelo de la propia adaptación al entrenamiento.
 | Equipos con identificador en la maqueta | 11 (atleta, barra, 7 parejas de discos, rack, sensor) |
 | Modelos de comportamiento | 2 (MOD-001, MOD-002) |
 | Modelos de diagnóstico | 1 (MOD-003) |
+| Modelos de prescripción | 1 (REC-001, recomendador de carga; usa los anteriores) |
 
 ### 3.4 Limitaciones declaradas
 
@@ -136,7 +140,10 @@ automatiza ninguna actuación sobre el activo, por seguridad y porque la barra n
 
 Con este lazo, el sistema es un **gemelo digital** en el sentido de Kritzinger et al. (2018): el flujo es
 automático del activo al gemelo y vuelve al activo a través de la recomendación. Si la recomendación no se usa
-para cambiar la serie siguiente, el sistema se degrada a **sombra digital**, y así se indicará en el panel.
+para cambiar la serie siguiente, el sistema se degrada en la práctica a **sombra digital**. Por eso el panel
+registra cada decisión (seguir, ajustar o anular, OPE-05): sin decisiones registradas no hay lazo. En la fase 1
+el atleta es una reproducción y no puede obedecer el consejo; el lazo se demuestra con la decisión registrada y
+con la simulación de la carga recomendada (OPE-06), no con un cambio real en la serie siguiente.
 
 ## 4. Vista operativa de alto nivel (OV-1)
 
@@ -190,7 +197,7 @@ Familias: **OPE** apoyo a la decisión de entrenamiento (operación); **SEG** se
 | OPE-01 | Imprescindible | El sistema mostrará en directo la velocidad media y pico de cada repetición y la pérdida de velocidad de la serie. | Atleta, entrenador | Saber al instante si la serie va según lo previsto. |
 | OPE-02 | Imprescindible | El sistema estimará tras cada repetición las repeticiones en reserva y aconsejará seguir o parar para dejar el RIR objetivo; antes de la serie, dirá en qué repetición se espera parar; al acabarla, recomendará la carga de la siguiente (pasos de 2,5 kg, como mucho +5 kg). | Atleta, entrenador | Parar a tiempo sin depender de la sensación de esfuerzo, que es poco fiable cerca del fallo. |
 | OPE-03 | Imprescindible | El sistema explicará cada recomendación: repeticiones previstas hasta el fallo, reserva esperada, rendimiento del día y datos usados. | Entrenador | Confiar en la recomendación o anularla con criterio. |
-| OPE-04 | Imprescindible | El sistema alertará cuando una repetición caiga por debajo del umbral mínimo de velocidad o la pérdida supere el 20 %. | Atleta, entrenador | Cortar a tiempo una serie que se está yendo al fallo. |
+| OPE-04 | Imprescindible | El sistema alertará cuando una repetición caiga por debajo del umbral mínimo de velocidad o la pérdida supere el 20 % (umbral habitual en la literatura; Pareja-Blanco et al., 2017). | Atleta, entrenador | Cortar a tiempo una serie que se está yendo al fallo. |
 | OPE-05 | Imprescindible | El sistema registrará la decisión tomada (seguir, ajustar o anular la recomendación) y la comparará con el resultado. | Entrenador | Cerrar el lazo y medir si la recomendación acierta. |
 | OPE-06 | Deseable | El sistema permitirá simular opciones («¿cuántas repeticiones haré con 120 kg y dónde paro?») antes de decidir. | Entrenador | Explorar alternativas sin probarlas en el cuerpo. |
 | SEG-01 | Imprescindible | El sistema mantendrá para cada atleta su relación velocidad–RIR y su perfil carga–velocidad, calibrados con una sesión hasta el fallo y versionados. | Atleta, entrenador | Ver el progreso real de fuerza sin test máximos. |
@@ -246,7 +253,7 @@ el documento de diseño (`03_Diseno.md`).
 | RIR | Repeticiones en reserva: cuántas repeticiones más se podrían haber hecho. |
 | RPE | Esfuerzo percibido en escala 1–10. |
 | Instancia | Copia del gemelo calibrada para un atleta concreto (`data/models/athletes/<ID>.json`). |
-| Umbral mínimo de velocidad (MVT) | Velocidad media de la última repetición posible antes del fallo; en sentadilla ronda 0,30 m/s y se calibra para cada atleta. |
+| Umbral mínimo de velocidad (MVT) | Velocidad media de la última repetición posible antes del fallo; en sentadilla ronda 0,30 m/s (Sánchez-Medina et al., 2017) y se calibra para cada atleta. |
 | Velocidad media concéntrica (VMC) | Velocidad vertical media de la barra durante la fase de subida. |
 | VBT | Entrenamiento basado en velocidad. |
 | V/Q/K | Valor, calidad de comunicación y coherencia del valor de un tag (guía, 4.5.1). |
@@ -256,12 +263,16 @@ el documento de diseño (`03_Diseno.md`).
 Contraste del 7 de diciembre de 2026 con el guion de `docs/11_Guion_de_contraste.md`: demostración con el
 atleta A08 y preguntas de 1 (nada) a 5 (mucho). Se registran solo los roles.
 
+Tabla: Respuestas de las tres personas a las preguntas del guion de contraste. Fuente: elaboración propia.
+
 | Persona (rol) | P1 Entiende la pantalla | P2 Se fiaría al parar | P3 Le serviría | P4 La carga le cuadra | P5 Dedicaría tiempo o dinero |
 | --- | :-: | :-: | :-: | :-: | :-: |
 | Entrenadora de fuerza | 4 | 3 | 4 | 3 | 4 |
 | Persona que entrena por su cuenta desde hace años | 5 | 3 | 3 | 4 | 2 |
 | Persona que lleva tres meses haciendo sentadilla | 2 | 2 | 4 | 2 | 3 |
 | **Media** | **3,7** | **2,7** | **3,7** | **3,0** | **3,0** |
+
+Tabla: Comentario principal de cada persona y cambio realizado en el gemelo. Fuente: elaboración propia.
 
 | Persona | Comentario principal | Cambio realizado |
 | --- | --- | --- |
@@ -293,18 +304,3 @@ con un entrenador al lado que entrenando solo. Con tres personas, esto orienta e
 | ADI-01 | x | | | | |
 | MON-01 | | | | x | |
 | MON-02 | | x | | x | |
-
-## Referencias
-
-- Jukic, I., Prnjak, K., Helms, E. R., y McGuigan, M. R. (2024). Modeling the repetitions-in-reserve-velocity
-  relationship: a valid method for resistance training monitoring and prescription, and fatigue management.
-  *Physiological Reports*, 12(5), e15955. https://doi.org/10.14814/phy2.15955 (datos: https://osf.io/5ejcp/)
-
-- Guía para la construcción de un gemelo digital. Asignatura de Gemelos Digitales, UIE.
-- Kritzinger, W., Karner, M., Traar, G., Henjes, J., y Sihn, W. (2018). Digital Twin in manufacturing: A categorical
-  literature review and classification. *IFAC-PapersOnLine*, 51(11), 1016–1022.
-- Pareja-Blanco, F., et al. (2017). Effects of velocity loss during resistance training on athletic performance,
-  strength gains and muscle adaptations. *Scandinavian Journal of Medicine & Science in Sports*, 27(7), 724–735.
-- Sánchez-Medina, L., Pallarés, J. G., Pérez, C. E., Morán-Navarro, R., y González-Badillo, J. J. (2017).
-  Estimation of relative load from bar velocity in the full back squat exercise. *Sports Medicine International
-  Open*, 1(2), E80–E88.

@@ -97,7 +97,7 @@ BIBLIOGRAFIA = [
     ("Sánchez-Medina", "Sánchez-Medina, L., Pallarés, J. G., Pérez, C. E., Morán-Navarro, R., y González-Badillo, "
      "J. J. (2017). Estimation of relative load from bar velocity in the full back squat exercise. <i>Sports "
      "Medicine International Open</i>, 1(2), E80–E88."),
-    ("*", "Universidad Internacional de Empresa (UIE). <i>Guía para la construcción de un gemelo digital</i>. "
+    ("*", "Universidad Intercontinental de la Empresa (UIE) (2026). <i>Guía para la construcción de un gemelo digital</i>. "
      "Asignatura de Gemelos Digitales."),
 ]
 
