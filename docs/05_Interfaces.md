@@ -248,28 +248,28 @@ Latido:
 <!-- generado:catalogo-tags -->
 ## Anexo B. Catálogo de tags
 
-Fichas de las 20 señales según la plantilla del anexo 10.2 de la guía, generadas a partir de `config/tags.json` (fuente única: el código las lee de ahí y la prueba `tests/test_config.py` comprueba que cada tag pertenece a un elemento de la maqueta).
+Fichas de las 20 señales según la plantilla del anexo 10.2 de la guía, generadas a partir de `config/tags.json` (fuente única: el código las lee de ahí y la prueba `tests/test_config.py` comprueba que cada tag pertenece a un elemento de la maqueta). Reglas de calidad y coherencia: **Q = 1** si el sensor deja de entregar muestras más de 1 s o baja de 20 por segundo; **K = 20** marcador o posición perdidos en más del 10 % de la repetición; **K = 30/40** valor más de un 10 % por encima o por debajo del rango físico; **K = 50** repetición incoherente (recorrido incompleto o duración imposible). Los tags `GD.` los escribe el gemelo (lista blanca) y heredan la calidad de sus entradas: con una entrada Q ≠ 0 o K ≠ 0 no se recomienda subir carga (REQ-0042). Sentido «lectura»: del activo o del usuario al gemelo.
 
 | Nombre | Elemento | Tipo y unidad | Rango físico | Origen | Periodo / disparo | Sentido | Calidad y coherencia | Servicios que la usan |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `BAR1.rep.vmean` | EST1.BAR1 | FLOAT, m/s | 0,1 a 2,0 (K = 30/40 si sale más de un 10 %) | Conector edge (`gemelo.vision.pipeline`) con el simulador; fase 2: cámara | por repetición | lectura | Q = 1 sin muestras > 1 s o < 20/s; K = 20 marcador perdido, 50 repetición incoherente | MOD-001, MOD-002, MOD-003, panel |
-| `BAR1.rep.vpeak` | EST1.BAR1 | FLOAT, m/s | 0,1 a 3,0 (K = 30/40 si sale más de un 10 %) | Conector edge (`gemelo.vision.pipeline`) con el simulador; fase 2: cámara | por repetición | lectura | Q = 1 sin muestras > 1 s o < 20/s; K = 20 marcador perdido, 50 repetición incoherente | panel |
-| `BAR1.rep.rom` | EST1.BAR1 | FLOAT, m | 0,25 a 0,9 (K = 30/40 si sale más de un 10 %) | Conector edge (`gemelo.vision.pipeline`) con el simulador; fase 2: cámara | por repetición | lectura | Q = 1 sin muestras > 1 s o < 20/s; K = 20 marcador perdido, 50 repetición incoherente | MOD-003, panel |
-| `BAR1.rep.duration` | EST1.BAR1 | FLOAT, s | 0,2 a 6,0 (K = 30/40 si sale más de un 10 %) | Conector edge (`gemelo.vision.pipeline`) con el simulador; fase 2: cámara | por repetición | lectura | Q = 1 sin muestras > 1 s o < 20/s; K = 20 marcador perdido, 50 repetición incoherente | panel |
-| `BAR1.rep.xdev` | EST1.BAR1 | FLOAT, m | 0,0 a 0,3 (K = 30/40 si sale más de un 10 %) | Conector edge (`gemelo.vision.pipeline`) con el simulador; fase 2: cámara | por repetición | lectura | Q = 1 sin muestras > 1 s o < 20/s; K = 20 marcador perdido, 50 repetición incoherente | MOD-003 |
-| `BAR1.position.vertical` | EST1.BAR1 | FLOAT, m | -0,2 a 2,5 (K = 30/40 si sale más de un 10 %) | Conector edge (`gemelo.vision.pipeline`) con el simulador; fase 2: cámara | periodo 100 ms | lectura | Q = 1 sin muestras > 1 s o < 20/s; K = 30/40 fuera de rango | panel |
-| `BAR1.set.load` | EST1.BAR1 | FLOAT, kg | 20,0 a 300,0 (K = 30/40 si sale más de un 10 %) | simulador (carga de cada serie del conjunto público) o panel | por serie | lectura | Q = 0 al validarse la entrada en la API; K = 30/40 fuera de rango | MOD-001, MOD-002 |
-| `BAR1.set.vloss` | EST1.BAR1 | FLOAT, % | 0,0 a 100,0 (K = 30/40 si sale más de un 10 %) | Conector edge (`gemelo.vision.pipeline`) con el simulador; fase 2: cámara | por serie | lectura | Q = 1 sin muestras > 1 s o < 20/s; K = 20 marcador perdido, 50 repetición incoherente | MOD-002, MOD-003, panel |
-| `BAR1.set.state` | EST1.BAR1 | STRING | idle / in_set / ended | Conector edge (`gemelo.vision.pipeline`) con el simulador; fase 2: cámara | por cambio | lectura | Q = 1 sin muestras > 1 s o < 20/s; K = 30/40 fuera de rango | recomendador, panel |
-| `ATL1.set.rpe` | EST1.ATL1 | INTEGER | 1 a 10 (K = 30/40 si sale más de un 10 %) | panel (entrada manual) | por serie | lectura | Q = 0 al validarse la entrada en la API; K = 30/40 fuera de rango | MOD-002, panel |
-| `ATL1.set.pain` | EST1.ATL1 | BIT | 0 a 1 (K = 30/40 si sale más de un 10 %) | panel (entrada manual) | por serie | lectura | Q = 0 al validarse la entrada en la API; K = 30/40 fuera de rango | MOD-003, recomendador |
-| `ATL1.set.decision` | EST1.ATL1 | STRING | seguir / ajustar / anular | panel (entrada manual) | por serie | lectura | Q = 0 al validarse la entrada en la API; K = 30/40 fuera de rango | verificación del lazo |
-| `CAM1.status.on` | EST1.CAM1 | BIT | 0 a 1 (K = 30/40 si sale más de un 10 %) | Conector edge (`gemelo.vision.pipeline`) con el simulador; fase 2: cámara | latido 5 s | lectura | Q = 1 sin muestras > 1 s o < 20/s; K = 30/40 fuera de rango | panel de administración |
-| `CAM1.fps` | EST1.CAM1 | FLOAT, Hz | 0,0 a 120,0 (K = 30/40 si sale más de un 10 %) | Conector edge (`gemelo.vision.pipeline`) con el simulador; fase 2: cámara | latido 5 s | lectura | Q = 1 sin muestras > 1 s o < 20/s; K = 30/40 fuera de rango | panel de administración |
-| `GD.BAR1.recommendation` | EST1.BAR1 | STRING | Texto | recomendador | por evento | escritura (lista blanca) | Q y K de las entradas; si alguna entrada tiene Q ≠ 0 o K ≠ 0 no se recomienda subir carga | panel |
-| `GD.BAR1.alert` | EST1.BAR1 | STRING | Texto | MOD-003 | por evento | escritura (lista blanca) | Q y K de las entradas; si alguna entrada tiene Q ≠ 0 o K ≠ 0 no se recomienda subir carga | panel |
-| `GD.BAR1.rir.estimate` | EST1.BAR1 | FLOAT, rep | 0,0 a 40,0 (K = 30/40 si sale más de un 10 %) | MOD-002 | por repetición | escritura (lista blanca) | Q y K de las entradas; si alguna entrada tiene Q ≠ 0 o K ≠ 0 no se recomienda subir carga | panel, verificación |
-| `GD.BAR1.advice` | EST1.BAR1 | STRING | seguir / parar | MOD-002 | por repetición | escritura (lista blanca) | Q y K de las entradas; si alguna entrada tiene Q ≠ 0 o K ≠ 0 no se recomienda subir carga | panel, verificación |
-| `GD.BAR1.capacity.forecast` | EST1.BAR1 | FLOAT, rep | 0,0 a 60,0 (K = 30/40 si sale más de un 10 %) | MOD-002 | por serie (al fijar la carga) | escritura (lista blanca) | Q y K de las entradas; si alguna entrada tiene Q ≠ 0 o K ≠ 0 no se recomienda subir carga | panel |
-| `ATL1.set.stop_perceived` | EST1.ATL1 | INTEGER, rep | 1 a 40 (K = 30/40 si sale más de un 10 %) | panel (entrada manual) | por serie | lectura | Q = 0 al validarse la entrada en la API; K = 30/40 fuera de rango | panel, verificación del lazo |
+| `BAR1.rep.vmean` | EST1.BAR1 | FLOAT, m/s | 0,1 a 2,0 | Conector edge | por repetición | lectura | Q: 1; K: 20, 30/40, 50 | MOD-001, MOD-002, MOD-003, panel |
+| `BAR1.rep.vpeak` | EST1.BAR1 | FLOAT, m/s | 0,1 a 3,0 | Conector edge | por repetición | lectura | Q: 1; K: 20, 30/40, 50 | panel |
+| `BAR1.rep.rom` | EST1.BAR1 | FLOAT, m | 0,25 a 0,9 | Conector edge | por repetición | lectura | Q: 1; K: 20, 30/40, 50 | MOD-003, panel |
+| `BAR1.rep.duration` | EST1.BAR1 | FLOAT, s | 0,2 a 6,0 | Conector edge | por repetición | lectura | Q: 1; K: 20, 30/40, 50 | panel |
+| `BAR1.rep.xdev` | EST1.BAR1 | FLOAT, m | 0,0 a 0,3 | Conector edge | por repetición | lectura | Q: 1; K: 20, 30/40, 50 | MOD-003 |
+| `BAR1.position.vertical` | EST1.BAR1 | FLOAT, m | -0,2 a 2,5 | Conector edge | periodo 100 ms | lectura | Q: 1; K: 30/40 | panel |
+| `BAR1.set.load` | EST1.BAR1 | FLOAT, kg | 20,0 a 300,0 | Simulador o panel | por serie | lectura | Q: validación en la API; K: 30/40 | MOD-001, MOD-002 |
+| `BAR1.set.vloss` | EST1.BAR1 | FLOAT, % | 0,0 a 100,0 | Conector edge | por serie | lectura | Q: 1; K: 20, 30/40, 50 | MOD-002, MOD-003, panel |
+| `BAR1.set.state` | EST1.BAR1 | STRING | idle / in_set / ended | Conector edge | por cambio | lectura | Q: 1; K: 30/40 | recomendador, panel |
+| `ATL1.set.rpe` | EST1.ATL1 | INTEGER | 1 a 10 | Panel (manual) | por serie | lectura | Q: validación en la API; K: 30/40 | MOD-002, panel |
+| `ATL1.set.pain` | EST1.ATL1 | BIT | 0 a 1 | Panel (manual) | por serie | lectura | Q: validación en la API; K: 30/40 | MOD-003, recomendador |
+| `ATL1.set.decision` | EST1.ATL1 | STRING | seguir / ajustar / anular | Panel (manual) | por serie | lectura | Q: validación en la API; K: 30/40 | verificación del lazo |
+| `CAM1.status.on` | EST1.CAM1 | BIT | 0 a 1 | Conector edge | latido 5 s | lectura | Q: 1; K: 30/40 | panel de administración |
+| `CAM1.fps` | EST1.CAM1 | FLOAT, Hz | 0,0 a 120,0 | Conector edge | latido 5 s | lectura | Q: 1; K: 30/40 | panel de administración |
+| `GD.BAR1.recommendation` | EST1.BAR1 | STRING | Texto | recomendador | por evento | escritura (lista blanca) | Heredados de sus entradas | panel |
+| `GD.BAR1.alert` | EST1.BAR1 | STRING | Texto | MOD-003 | por evento | escritura (lista blanca) | Heredados de sus entradas | panel |
+| `GD.BAR1.rir.estimate` | EST1.BAR1 | FLOAT, rep | 0,0 a 40,0 | MOD-002 | por repetición | escritura (lista blanca) | Heredados de sus entradas | panel, verificación |
+| `GD.BAR1.advice` | EST1.BAR1 | STRING | seguir / parar | MOD-002 | por repetición | escritura (lista blanca) | Heredados de sus entradas | panel, verificación |
+| `GD.BAR1.capacity.forecast` | EST1.BAR1 | FLOAT, rep | 0,0 a 60,0 | MOD-002 | por serie (al fijar la carga) | escritura (lista blanca) | Heredados de sus entradas | panel |
+| `ATL1.set.stop_perceived` | EST1.ATL1 | INTEGER, rep | 1 a 40 | Panel (manual) | por serie | lectura | Q: validación en la API; K: 30/40 | panel, verificación del lazo |
 <!-- /generado:catalogo-tags -->

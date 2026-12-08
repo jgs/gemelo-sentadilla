@@ -53,6 +53,7 @@
       }
       return;
     }
+    if (el.tagName === 'TABLE' && el.rows.length && el.rows[0].cells.length >= 8) el.classList.add('ancha');
     if (el.tagName === 'TABLE' && !el.querySelector('caption')) {
       t += 1;
       var c = document.createElement('caption');

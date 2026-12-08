@@ -151,13 +151,13 @@ def sincronizar_03(reqs: dict[str, list[str]]) -> None:
 def sincronizar_05() -> None:
     p = DOCS / "05_Interfaces.md"
     d = json.loads((RAIZ / "config" / "tags.json").read_text(encoding="utf-8"))
-    origen_txt = {"visión": "Conector edge (`gemelo.vision.pipeline`) con el simulador; fase 2: cámara"}
+    origen_txt = {"visión": "Conector edge", "simulador": "Simulador o panel", "panel": "Panel (manual)"}
     filas = ["| Nombre | Elemento | Tipo y unidad | Rango físico | Origen | Periodo / disparo | Sentido | Calidad y coherencia | Servicios que la usan |",
              "| --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
     for t in d["tags"]:
         tipo = t["tipo"] + (f", {t['unidad']}" if t.get("unidad") not in (None, "-") else "")
         if t.get("min") is not None:
-            rango = f"{t['min']} a {t['max']}".replace(".", ",") + " (K = 30/40 si sale más de un 10 %)"
+            rango = f"{t['min']} a {t['max']}".replace(".", ",")
         elif t.get("valores"):
             rango = " / ".join(str(v) for v in t["valores"])
         else:
@@ -167,19 +167,25 @@ def sincronizar_05() -> None:
             if origen.startswith(k):
                 origen = v
         if t["t"].startswith("GD."):
-            qk = "Q y K de las entradas; si alguna entrada tiene Q ≠ 0 o K ≠ 0 no se recomienda subir carga"
+            qk = "Heredados de sus entradas"
         elif "panel" in t["origen"]:
-            qk = "Q = 0 al validarse la entrada en la API; K = 30/40 fuera de rango"
+            qk = "Q: validación en la API; K: 30/40"
         elif t["t"].startswith("BAR1.rep") or t["t"].startswith("BAR1.set.vloss"):
-            qk = "Q = 1 sin muestras > 1 s o < 20/s; K = 20 marcador perdido, 50 repetición incoherente"
+            qk = "Q: 1; K: 20, 30/40, 50"
         else:
-            qk = "Q = 1 sin muestras > 1 s o < 20/s; K = 30/40 fuera de rango"
+            qk = "Q: 1; K: 30/40"
         filas.append(fila([f"`{t['t']}`", t["elemento"], tipo, rango, origen, t["disparo"], t["sentido"], qk,
                            ", ".join(t.get("consumidores", []))]))
     contenido = ("## Anexo B. Catálogo de tags\n\n"
                  f"Fichas de las {len(d['tags'])} señales según la plantilla del anexo 10.2 de la guía, generadas a "
                  "partir de `config/tags.json` (fuente única: el código las lee de ahí y la prueba "
-                 "`tests/test_config.py` comprueba que cada tag pertenece a un elemento de la maqueta).\n\n"
+                 "`tests/test_config.py` comprueba que cada tag pertenece a un elemento de la maqueta). Reglas de calidad y "
+                 "coherencia: **Q = 1** si el sensor deja de entregar muestras más de 1 s o baja de 20 por segundo; "
+                 "**K = 20** marcador o posición perdidos en más del 10 % de la repetición; **K = 30/40** valor más de "
+                 "un 10 % por encima o por debajo del rango físico; **K = 50** repetición incoherente (recorrido "
+                 "incompleto o duración imposible). Los tags `GD.` los escribe el gemelo (lista blanca) y heredan la "
+                 "calidad de sus entradas: con una entrada Q ≠ 0 o K ≠ 0 no se recomienda subir carga (REQ-0042). "
+                 "Sentido «lectura»: del activo o del usuario al gemelo.\n\n"
                  + "\n".join(filas))
     texto = p.read_text(encoding="utf-8")
     p.write_text(reemplazar_bloque(texto, "catalogo-tags", contenido), encoding="utf-8")

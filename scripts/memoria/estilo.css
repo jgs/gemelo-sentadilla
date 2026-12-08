@@ -44,3 +44,4 @@ ol.toc li { font-size: 10pt; padding: 2px 0; }
 main.doc { break-before: page; }
 section.anexo-doc { break-before: page; } section.referencias { margin-top: 10mm; }
 .portada .titulo { font-size: 28pt; }
+table.ancha { font-size: 7pt; } table.ancha td, table.ancha th { padding: 2px 3px; } table.ancha code { font-size: 6.5pt; }
