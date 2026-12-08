@@ -164,7 +164,7 @@ class Session:
         v = tags.get("BAR1.rep.vmean")
         if st.tracking is None or not v or v["q"] != 0 or v["k"] != K_OK:
             return  # sin carga conocida o dato no fiable: no se estima (MOD-003 ya lo ha señalado)
-        est = st.tracking.add(v["v"])
+        est = st.tracking.add(v["v"], rep=body["rep"])
         stop = st.tracking.stop_at is not None
         self._advise(st, body["rep"], est, "parar" if stop else "seguir")
 
@@ -177,7 +177,8 @@ class Session:
             return
         st.end_ts = msg["ts"]
         st.vloss = tags.get("BAR1.set.vloss")
-        self._publish_findings(mod003.check_set(st.vloss, st.pain), st.number)
+        bad = [r["rep"] for r in st.reps if any(t["q"] != 0 or t["k"] != K_OK for t in r["tags"])]
+        self._publish_findings(mod003.check_set(st.vloss, st.pain, bad), st.number)
         if st.load is not None and self.models is not None and st.reps:
             # Factor adaptativo: repeticiones hechas frente a las previstas. Solo informa si la serie fue hasta el
             # final previsto o más allá; si el atleta paró antes, no sabemos cuántas le quedaban.

@@ -88,9 +88,14 @@ class RirModel:
         recent = float(np.mean(mvs[-2:]))
         return max(0.0, (recent - self.a(p)) / b) if b > 0 else 0.0
 
-    def estimate(self, p: float, mvs: list[float], capacity_factor: float = 1.0) -> float:
-        """RIR estimado tras la repetición ``len(mvs)``."""
-        rir_n = max(0.0, self.capacity(p) * capacity_factor - len(mvs))
+    def estimate(self, p: float, mvs: list[float], capacity_factor: float = 1.0, reps_done: int | None = None) -> float:
+        """RIR estimado tras la repetición ``reps_done`` (por defecto ``len(mvs)``).
+
+        ``mvs`` son solo las velocidades fiables (Q = 0, K = 0); ``reps_done`` cuenta todas las repeticiones hechas,
+        también las que el sensor no midió bien: la parte de capacidad no debe olvidar una repetición perdida.
+        """
+        done = len(mvs) if reps_done is None else max(reps_done, len(mvs))
+        rir_n = max(0.0, self.capacity(p) * capacity_factor - done)
         rir_v = self.rir_from_velocity(p, mvs)
         w = self.weight_velocity
         return w * rir_v + (1 - w) * rir_n
@@ -132,10 +137,13 @@ class SetTracking:
     estimates: list[float] = field(default_factory=list)
     stop_at: int | None = None  # repetición tras la que el gemelo aconseja parar
 
-    def add(self, mv: float) -> float:
+    def add(self, mv: float, rep: int | None = None) -> float:
+        """Añade una repetición fiable. ``rep`` es su número en la serie, que no coincide con ``len(mvs)`` si
+        antes hubo repeticiones con dato no fiable (que no se usan para estimar, pero sí se hicieron)."""
         self.mvs.append(mv)
-        est = self.model.estimate(self.pct, self.mvs, self.capacity_factor)
+        done = rep if rep is not None else len(self.mvs)
+        est = self.model.estimate(self.pct, self.mvs, self.capacity_factor, reps_done=done)
         self.estimates.append(est)
         if self.stop_at is None and est <= self.target_rir + self.margin:
-            self.stop_at = len(self.mvs)
+            self.stop_at = done
         return est

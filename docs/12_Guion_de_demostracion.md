@@ -64,6 +64,19 @@ A03.
 
    Incidencia «db recuperado». En Grafana, las repeticiones de la serie están todas: no se ha perdido nada
    (REQ-0023).
+
+   **Variante con fallo del sensor** (si se prefiere una anomalía del propio activo, o como segunda anomalía): en
+   lugar de pulsar **Simular**, lanzar la sesión desde la terminal tapando el marcador en la repetición 3 de la
+   serie 2:
+
+   ```bash
+   docker compose run --rm replay --athlete A08 --day 2 --speed 20 --fallo 2:3
+   ```
+
+   La barra de esa repetición sale en gris y aparece la alarma «Repetición con dato no fiable (marcador
+   perdido)» de MOD-003. El gemelo no la usa para estimar, pero la cuenta: el consejo sigue llegando en la 4 y
+   siguientes sin retrasarse (REQ-0066), y la propuesta de carga no sube. Es un modo de fallo de la ficha de
+   MOD-003 provocado en directo.
 6. **Lazo de retorno (1 min).** Al cerrar la serie aparece la propuesta de carga como rango, con sus razones.
    Pulsar **Ajustar**: la decisión queda registrada y la próxima propuesta tiene en cuenta el rendimiento del día.
    Señalar en la cabecera el 1RM estimado hoy.

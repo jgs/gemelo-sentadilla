@@ -7,6 +7,23 @@ Cada modelo tiene una instancia por atleta (`data/models/athletes/<ID>.json`), c
 modificarlos (guía 4.7.4). Las cifras de validación salen de `docs/07_Validacion.md`, que se genera
 automáticamente, y se refieren a los 23 atletas de prueba (día 2, no usado para calibrar).
 
+## Jerarquía de modelos
+
+Los modelos no son independientes: cada uno usa lo que calcula el de debajo, y el diagnóstico vigila a todos.
+
+| Nivel | Modelo | Usa | Lo usan |
+| --- | --- | --- | --- |
+| Medida | Conector edge (detector de repeticiones) | Posición de la barra | Todos: velocidad media de cada repetición con Q y K |
+| Rendimiento (nivel 3) | MOD-001 · perfil carga–velocidad | Primera repetición de cada serie | 1RM del día (cabecera del panel); su MVT da el umbral de REP_LENTA de MOD-003 |
+| Comportamiento (nivel 2) | MOD-002 · RIR | Velocidades fiables de la serie, carga relativa, factor de capacidad del día | Consejo seguir/parar, previsión, recomendador |
+| Prescripción (nivel 4) | Recomendador de carga | Capacidad de MOD-002 y alertas de MOD-003 | La persona, que decide (lazo de retorno) |
+| Diagnóstico | MOD-003 · modos de fallo | Q y K del conector, MVT del atleta, pérdida de velocidad, dolor | Bloquea subidas del recomendador; alertas en el panel |
+| Vigilancia del modelo | Salud de MOD-002 (`gemelo/models/salud.py`) | RIR estimado en vivo frente al real, al cerrar la serie | Incidencia «fuera de tolerancia» → revalidar (plan de sostenimiento, §2) |
+
+Cada modelo se puede consultar por separado como servicio sin estado (`POST /mod001/predict`,
+`/mod002/predict`, `/mod003/check`, `GET /models` y `/models/health`; `05_Interfaces.md`, 5.3), sin pasar por la
+sesión ni por el bus: otro sistema podría reutilizarlos sin el panel.
+
 ## MOD-002 · Repeticiones en reserva a partir de la velocidad
 
 | Campo | Contenido |
@@ -17,6 +34,8 @@ automáticamente, y se refieren a los 23 atletas de prueba (día 2, no usado par
 | Salidas | RIR estimado (`GD.BAR1.rir.estimate`), consejo seguir/parar (`GD.BAR1.advice`), repeticiones previstas hasta el fallo (`GD.BAR1.capacity.forecast`) |
 | Ecuaciones | Velocidad–RIR: MV = a0 + a1·p + (b0 + b1·p)·RIR, invertida con la media de las dos últimas repeticiones. Capacidad: N(p), interpolación lineal de las repeticiones hasta el fallo de la calibración, por el factor del día f. Estimación: RIR = w·RIR_v + (1 − w)·max(0, N(p)·f − i) |
 | Consejo | Parar cuando RIR ≤ objetivo (2) + margen (1,0). El margen compensa el retraso del consejo: se emite después de la repetición |
+| Dato no fiable | Una repetición con Q ≠ 0 o K ≠ 0 no entra en la parte de velocidad, pero sí cuenta como hecha en la de capacidad (i = número de la repetición, no de repeticiones fiables). Hasta el 8-dic contaba una menos y el RIR salía medio punto alto tras una repetición perdida (REQ-0066) |
+| Vigilancia en uso | Al conocerse el RIR real de una serie se calcula el error con la métrica de la validación; si la media de las últimas 3 series supera 2, incidencia «MOD-002 fuera de tolerancia» (REQ-0067, `GET /models/health`) |
 | Adaptación | f = 0,5·f + 0,5·(repeticiones hechas / previstas) al cerrar cada serie, salvo si el atleta paró antes por el consejo (no se sabe cuántas le quedaban) |
 | Parámetros de diseño | w = 0,5 y margen = 1,0, elegidos por rejilla (w ∈ {0; 0,25; 0,5; 0,75; 1}, margen ∈ {−0,5; 0; 0,5; 1}) en los 23 atletas de desarrollo, maximizando «% de paradas con RIR 1–3 − % de paradas en el fallo» |
 | Parámetros individuales (mediana y percentiles 10–90 de los 46 atletas) | a0 0,47 (0,23–0,90) · a1 −0,19 (−0,65–0,12) · b0 −0,03 (−0,09–0,03) · b1 0,07 (0,00–0,16) · MVT 0,31 m/s (0,25–0,36) · residuo 0,031 m/s (0,021–0,044) |
@@ -49,7 +68,8 @@ automáticamente, y se refieren a los 23 atletas de prueba (día 2, no usado par
 | Pregunta | ¿Hay algo en esta repetición o serie que la persona deba saber ya? |
 | Nivel y tipo | Nivel 3, reglas ligadas a modos de fallo (FMECA simplificado) |
 | Modos | REP_LENTA (aviso < MVT + 0,05 m/s, alarma < MVT, con la MVT del atleta), VL_EXCESIVA (aviso > 20 %, alarma > 30 %), DOLOR, DATO_NO_VALIDO (Q ≠ 0 o K ≠ 0), DESVIO (fase 2, necesita trayectoria real) |
-| Verificación | Pruebas automáticas (`tests/test_models.py`) |
+| Verificación | Pruebas automáticas (`tests/test_models.py`, `tests/test_fallos.py`). DATO_NO_VALIDO se demuestra en vivo provocando el fallo «marcador perdido» con `gemelo.replay --fallo 2:3` |
+| Servicio | `POST /mod003/check`, sin estado |
 | Limitación | En los datos del estudio todas las series llegan al fallo, así que casi todas terminan con alarmas: es lo esperado si se ignora el consejo de parar |
 
 ## Recomendador de carga (sobre MOD-002)

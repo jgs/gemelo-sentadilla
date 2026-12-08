@@ -19,6 +19,7 @@ from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
 from gemelo.models import auth, mod001, mod002, mod003, repository
+from gemelo.models.salud import ModelHealth
 from gemelo.models.monitor import Monitor
 from gemelo.models.session import Session
 from gemelo.tags import envelope, tag_value, topic_for, utc_now_iso
@@ -78,6 +79,27 @@ session = Session(_emit)
 monitor = Monitor(bus_connected=lambda: bool(_bus.connected) if _bus is not None else None,
                   db_url=os.environ.get("DATABASE_URL"))
 truth: dict[int, dict] = {}  # RIR real publicado por el simulador; solo para mostrar, el gemelo no lo usa
+vigilancia = ModelHealth()  # vigila el error de MOD-002 con el RIR real, después de cada serie (REQ-0061)
+
+
+def _check_model_health(body: dict) -> None:
+    st = session.sets.get(body.get("set"))
+    athlete = session.models.athlete if session.models else None
+    if st is None or athlete is None or not body.get("rir"):
+        return
+    err, change = vigilancia.on_truth(athlete, st.number, st.advice, body["rir"])
+    mae = vigilancia.mae()
+    if change == "fuera":
+        monitor.incident("MOD-002", "fuera de tolerancia",
+                         f"{athlete}: error medio de RIR {_coma(mae)} en las últimas {len(vigilancia.window)} series "
+                         "(límite 2). Revalidar o recalibrar este atleta (plan de sostenimiento, §2)",
+                         "aviso")
+    elif change == "dentro":
+        monitor.incident("MOD-002", "en tolerancia", f"{athlete}: error medio de RIR {_coma(mae)}", "info")
+
+
+def _coma(x: float) -> str:
+    return f"{x:.1f}".replace(".", ",")
 
 
 def _on_bus(topic: str, msg: dict[str, Any]) -> None:
@@ -91,6 +113,7 @@ def _on_bus(topic: str, msg: dict[str, Any]) -> None:
             truth.clear()  # otra sesión u otro atleta: el RIR real anterior ya no corresponde
         if kind == "truth" and msg["body"].get("session") == session.session_id:
             truth[msg["body"]["set"]] = msg["body"]
+            _check_model_health(msg["body"])
     if kind in {"rep", "set", "position", "heartbeat", "input", "truth"}:
         _broadcast(topic, msg)
 
@@ -116,6 +139,21 @@ class LoadQuery(BaseModel):
 class WhatIf(BaseModel):
     load: float = Field(gt=0, description="kg")
     reps: int = Field(5, ge=1, le=30)
+
+
+class RirQuery(BaseModel):
+    load: float = Field(gt=0, description="kg")
+    mv: list[float] = Field(min_length=1, max_length=40, description="velocidad media de cada repetición fiable, m/s")
+    reps_done: int | None = Field(None, ge=1, le=40, description="repeticiones hechas (si alguna no se midió bien)")
+    capacity_factor: float = Field(1.0, gt=0, le=3)
+
+
+class DiagnosisQuery(BaseModel):
+    vmean: float | None = Field(None, ge=0, description="m/s de la repetición")
+    q: int = Field(0, ge=0, le=1)
+    k: int = Field(0, ge=0)
+    vloss: float | None = Field(None, description="% de pérdida de velocidad de la serie")
+    pain: int | None = Field(None, ge=0, le=1)
 
 
 class InputBody(BaseModel):
@@ -199,12 +237,49 @@ def models() -> dict:
     }
 
 
+@app.get("/models/health")
+def model_health() -> dict:
+    """REQ-0061: error de MOD-002 frente al RIR real en las últimas series del atleta en curso."""
+    with _lock:
+        return vigilancia.snapshot()
+
+
 @app.post("/mod001/predict")
 def mod001_predict(q: LoadQuery) -> dict:
     p = _models().profile
     if p is None:
         raise HTTPException(409, "MOD-001 no disponible para este atleta")
     return {"v": round(p.predict(q.load), 3), "in_validated_range": p.in_validated_range(q.load)}
+
+
+@app.post("/mod002/predict")
+def mod002_predict(q: RirQuery) -> dict:
+    """MOD-002 como servicio sin estado: RIR y consejo para unas velocidades dadas, con la instancia del atleta en
+    curso. No toca la sesión: sirve a otros sistemas (o a las pruebas) sin pasar por el bus."""
+    m = _models()
+    p = q.load / m.one_rm
+    reps = q.reps_done or len(q.mv)
+    rir = m.rir.estimate(p, q.mv, q.capacity_factor, reps_done=reps)
+    target = session.goal.target_rir
+    return {"model": mod002.MODEL_ID, "version": mod002.VERSION, "athlete": m.athlete, "pct_1rm": round(p, 3),
+            "reps_done": reps, "rir": round(rir, 2), "rir_velocity": round(m.rir.rir_from_velocity(p, q.mv), 2),
+            "capacity": round(m.rir.capacity(p) * q.capacity_factor, 1),
+            "advice": "parar" if rir <= target + m.margin else "seguir", "target_rir": target, "margin": m.margin,
+            "in_validated_range": m.rir.in_validated_range(p)}
+
+
+@app.post("/mod003/check")
+def mod003_check(q: DiagnosisQuery) -> dict:
+    """MOD-003 como servicio sin estado: modos de fallo para una repetición o serie dadas (umbrales del atleta en curso)."""
+    mvt = session.models.rir.mvt if session.models else 0.3
+    findings = []
+    if q.vmean is not None:
+        findings += mod003.check_rep({"BAR1.rep.vmean": {"v": q.vmean, "q": q.q, "k": q.k}}, mvt)
+    if q.vloss is not None or q.pain is not None:
+        vl = None if q.vloss is None else {"v": q.vloss, "q": q.q, "k": q.k}
+        findings += mod003.check_set(vl, q.pain)
+    return {"model": mod003.MODEL_ID, "version": mod003.VERSION, "mvt": round(mvt, 3),
+            "findings": [f.to_dict() for f in findings]}
 
 
 @app.post("/simulate")
@@ -257,6 +332,8 @@ class DemoBody(BaseModel):
     athlete: str = Field(pattern="^A[0-9]{2}$")
     day: int = Field(2, ge=1, le=2)
     speed: float = Field(20, ge=1, le=200)
+    fallo: str | None = Field(None, pattern=r"^\d+:\d+(,\d+:\d+)*$",
+                              description="Anomalía provocada: SERIE:REP con el marcador tapado (p. ej. 2:3)")
 
 
 _demo = {"running": False}
@@ -267,11 +344,11 @@ def _run_demo(b: DemoBody) -> None:
     import time
 
     from gemelo import dataset
-    from gemelo.replay import dataset_session, retimed
+    from gemelo.replay import dataset_session, parse_faults, retimed
 
     try:
         days = dataset.by_athlete(dataset.load())
-        msgs = dataset_session(days[b.athlete][b.day], rest_s=600)
+        msgs = dataset_session(days[b.athlete][b.day], rest_s=600, faults=parse_faults(b.fallo))
         start = time.monotonic()
         for wait, topic, m in retimed(msgs, b.speed):
             delay = wait - (time.monotonic() - start)
@@ -300,7 +377,7 @@ def demo(b: DemoBody) -> dict:
             raise HTTPException(409, "Ya hay una simulación en marcha")
         _demo["running"] = True
     threading.Thread(target=_run_demo, args=(b,), daemon=True).start()
-    return {"ok": True, "athlete": b.athlete, "day": b.day, "speed": b.speed}
+    return {"ok": True, "athlete": b.athlete, "day": b.day, "speed": b.speed, "fallo": b.fallo}
 
 
 @app.get("/events")

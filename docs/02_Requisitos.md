@@ -113,9 +113,11 @@ el conjunto público (`docs/07_Validacion.md`); **Lab** = sala con el activo rea
 | REQ-0053 | El sistema registrará sus incidencias (pérdida del sensor, caída de servicio) en un log centralizado con marca temporal. | Imprescindible | SGD-01 | I | Dev | SW-OPS |
 | REQ-0054 | Existirá un procedimiento de copia y restauración de la base de datos y del lago, probado al menos una vez. | Imprescindible | SGD-03 | D | Dev | SW-OPS |
 | REQ-0055 | Las pruebas automáticas se ejecutarán en cada cambio del repositorio sin necesitar el conjunto de datos y deberán pasar antes de etiquetar una versión. | Imprescindible | SGD-04 | I | Dev | SW-OPS |
+| REQ-0066 | Una repetición con dato no fiable (Q ≠ 0 o K ≠ 0) no se usará para estimar el RIR, pero contará como hecha: el consejo seguirá llegando en las repeticiones siguientes de la serie sin retrasarse por ella. | Imprescindible | MON-02, OPE-02 | T | Dev | SW-MOD |
+| REQ-0067 | El servicio comparará, al conocerse el RIR real de una serie, el RIR estimado en vivo con el real y registrará una incidencia «MOD-002 fuera de tolerancia» si el error medio de las últimas 3 series supera 2 repeticiones (REQ-0032), y otra al volver dentro. | Imprescindible | SGD-02 | T | Dev | SW-MOD |
 | REQ-0056 | El bus y el panel exigirán usuario y contraseña, con roles operador, administrador y observador. | Deseable | PLA-08 | T | Dev | SW-BUS, SW-UI |
 
-Total: 47 requisitos: 38 imprescindibles, 5 deseables, 2 de fase 2 y 2 retirados.
+Total: 49 requisitos: 40 imprescindibles, 5 deseables, 2 de fase 2 y 2 retirados.
 
 ## 5. Requisitos de calificación
 
@@ -128,7 +130,7 @@ manuales registradas en la matriz de verificación (`docs/09_Verificacion.md`).
 | Capacidad | Requisitos |
 | --- | --- |
 | OPE-01 | REQ-0011, REQ-0012, REQ-0013, REQ-0018, REQ-0044, REQ-0048 |
-| OPE-02 | REQ-0032, REQ-0036, REQ-0040, REQ-0041, REQ-0042, REQ-0060, REQ-0061, REQ-0062, REQ-0063, REQ-0064 |
+| OPE-02 | REQ-0032, REQ-0036, REQ-0040, REQ-0041, REQ-0042, REQ-0060, REQ-0061, REQ-0062, REQ-0063, REQ-0064, REQ-0066 |
 | OPE-03 | REQ-0043, REQ-0064 |
 | OPE-04 | REQ-0034, REQ-0045 |
 | OPE-05 | REQ-0046, REQ-0047, REQ-0065 |
@@ -138,7 +140,7 @@ manuales registradas en la matriz de verificación (`docs/09_Verificacion.md`).
 | SEG-03 | REQ-0038 |
 | ADI-01 | REQ-0052, REQ-0063, REQ-0065 |
 | MON-01 | REQ-0017, REQ-0050 |
-| MON-02 | REQ-0014, REQ-0015, REQ-0016 |
+| MON-02 | REQ-0014, REQ-0015, REQ-0016, REQ-0066 |
 | PLA-01 | REQ-0010, REQ-0011, REQ-0014 |
 | PLA-03 | REQ-0020, REQ-0023 |
 | PLA-04 | REQ-0021 |
@@ -148,7 +150,7 @@ manuales registradas en la matriz de verificación (`docs/09_Verificacion.md`).
 | PLA-08 | REQ-0056 |
 | PLA-09 | REQ-0024 |
 | SGD-01 | REQ-0053 |
-| SGD-02 | REQ-0039; plan de sostenimiento (`docs/10_Sostenimiento.md`) |
+| SGD-02 | REQ-0039, REQ-0067; plan de sostenimiento (`docs/10_Sostenimiento.md`) |
 | SGD-03 | REQ-0054 |
 | SGD-04 | REQ-0055 |
 
