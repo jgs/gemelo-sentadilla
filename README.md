@@ -12,7 +12,8 @@ final es siempre del atleta o del entrenador (lazo de retorno por recomendación
   (`docs/07_Validacion.md`).
 - **Resultado:** el consejo de parar llega con 1–3 repeticiones reales en reserva en el 64 % de las series,
   frente al 38 % de la regla habitual del 20 % de pérdida de velocidad. El 1RM del día se estima con un 3,9 %
-  de error medio.
+  de error medio. Las alarmas de MOD-003 casi no dan falsas alarmas (1,2 %), y con el aviso el gemelo avisa
+  en 62 de 69 series con una repetición de margen en mediana (`scripts/validar_mod003.py`).
 - **Nivel de madurez objetivo:** 4, prescriptivo. **Coste:** cero.
 - **Asignatura:** Gemelos Digitales, Universidad Intercontinental de la Empresa.
 
@@ -23,7 +24,7 @@ final es siempre del atleta o del entrenador (lazo de retorno por recomendación
 
 ```bash
 docker compose up -d                                            # bus, base de datos, ingesta, modelos y Grafana
-docker compose run --rm replay --athlete A08 --day 2 --speed 20  # un atleta real, día no visto por el modelo
+docker compose run --build --rm replay --athlete A08 --day 2 --speed 20  # un atleta real, día no visto por el modelo
 docker compose run --rm calibrate                               # opcional: recalibrar y revalidar los 46 atletas
 ```
 
@@ -45,6 +46,7 @@ Procedimiento completo: `docs/00_Reproducir_el_gemelo.md`. Operación, copias y 
 | `src/gemelo/vision/` | Conector *edge*: detección de repeticiones y publicación MQTT con V/Q/K (y cámara, fase 2) |
 | `src/gemelo/ingest.py` | Suscriptor MQTT que guarda todo en el lago de datos bruto y en TimescaleDB |
 | `src/gemelo/calibrate.py` | Calibración (día 1) y validación (día 2) de los modelos; genera el informe |
+| `scripts/validar_mod003.py` | Validación de las alarmas de MOD-003 con el día 2 (necesita `Dataset.xlsx`) |
 | `src/gemelo/models/` | Servicio FastAPI con MOD-001, MOD-002, MOD-003, el recomendador y el panel de decisión |
 | `data/models/` | Instancias calibradas por atleta y resultados de validación (versionados) |
 | `scripts/` | Copia de seguridad y restauración |

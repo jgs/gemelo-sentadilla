@@ -1,0 +1,1192 @@
+{
+  "dataset_sha256": "262432a7d38ff314c45f7120b02d585093f7c41a19e6ec454f0a7ddd214f880e",
+  "rule": {
+    "aviso": "vmean < MVT + 0,05 m/s",
+    "alarma": "vmean < MVT"
+  },
+  "target": {
+    "sens_pct": 80,
+    "fa_pct": 10
+  },
+  "test": {
+    "n_athletes": 23,
+    "n_sets": 69,
+    "n_reps": 637,
+    "alarm_sens_rir_le1": {
+      "k": 70,
+      "n": 138,
+      "pct": 50.72463768115942,
+      "ic95": [
+        42.47728454305531,
+        58.93273903253888
+      ]
+    },
+    "alarm_fa_rir_ge3": {
+      "k": 5,
+      "n": 434,
+      "pct": 1.152073732718894,
+      "ic95": [
+        0.4930660942103699,
+        2.668259828223679
+      ]
+    },
+    "any_sens_rir_le1": {
+      "k": 106,
+      "n": 138,
+      "pct": 76.81159420289855,
+      "ic95": [
+        69.10208576790089,
+        83.06878652908392
+      ]
+    },
+    "any_fa_rir_ge3": {
+      "k": 27,
+      "n": 434,
+      "pct": 6.221198156682028,
+      "ic95": [
+        4.310445209446457,
+        8.900177079527454
+      ]
+    },
+    "alarm_at_rir0": {
+      "k": 47,
+      "n": 69,
+      "pct": 68.1159420289855,
+      "ic95": [
+        56.41565251834876,
+        77.90539479527425
+      ]
+    },
+    "lead_any": {
+      "sets_with_alert": 62,
+      "sets_without": 7,
+      "mean": 1.8064516129032258,
+      "median": 1.0,
+      "ge1_pct": 73.91304347826087,
+      "ge4_pct": 11.594202898550725,
+      "hist": {
+        "0": 11,
+        "1": 24,
+        "2": 9,
+        "3": 10,
+        "4": 4,
+        "5": 1,
+        "6": 2,
+        "7": 1
+      }
+    },
+    "lead_alarm": {
+      "sets_with_alert": 49,
+      "sets_without": 20,
+      "mean": 0.7142857142857143,
+      "median": 0.0,
+      "ge1_pct": 33.333333333333336,
+      "ge4_pct": 1.4492753623188406,
+      "hist": {
+        "0": 26,
+        "1": 16,
+        "2": 3,
+        "3": 3,
+        "4": 1
+      }
+    },
+    "by_load": {
+      "90": {
+        "sets": 23,
+        "with_alert": 23,
+        "lead_any_median": 1.0,
+        "with_alarm": 20,
+        "lead_alarm_median": 0.5
+      },
+      "80": {
+        "sets": 23,
+        "with_alert": 20,
+        "lead_any_median": 2.0,
+        "with_alarm": 14,
+        "lead_alarm_median": 0.0
+      },
+      "70": {
+        "sets": 23,
+        "with_alert": 19,
+        "lead_any_median": 2.0,
+        "with_alarm": 15,
+        "lead_alarm_median": 0.0
+      }
+    },
+    "sets": [
+      {
+        "athlete": "A03",
+        "pct": 0.9037037037037039,
+        "n": 7,
+        "lead_any": 3,
+        "lead_alarm": 1
+      },
+      {
+        "athlete": "A03",
+        "pct": 0.8,
+        "n": 15,
+        "lead_any": 2,
+        "lead_alarm": 0
+      },
+      {
+        "athlete": "A03",
+        "pct": 0.7037037037037039,
+        "n": 18,
+        "lead_any": 1,
+        "lead_alarm": 1
+      },
+      {
+        "athlete": "A05",
+        "pct": 0.9,
+        "n": 6,
+        "lead_any": 1,
+        "lead_alarm": 0
+      },
+      {
+        "athlete": "A05",
+        "pct": 0.8,
+        "n": 10,
+        "lead_any": 1,
+        "lead_alarm": 0
+      },
+      {
+        "athlete": "A05",
+        "pct": 0.7,
+        "n": 19,
+        "lead_any": 1,
+        "lead_alarm": 0
+      },
+      {
+        "athlete": "A07",
+        "pct": 0.902702702702703,
+        "n": 2,
+        "lead_any": 0,
+        "lead_alarm": 0
+      },
+      {
+        "athlete": "A07",
+        "pct": 0.8,
+        "n": 6,
+        "lead_any": 1,
+        "lead_alarm": 0
+      },
+      {
+        "athlete": "A07",
+        "pct": 0.7027027027027031,
+        "n": 11,
+        "lead_any": 1,
+        "lead_alarm": 0
+      },
+      {
+        "athlete": "A09",
+        "pct": 0.903030303030303,
+        "n": 6,
+        "lead_any": 3,
+        "lead_alarm": 2
+      },
+      {
+        "athlete": "A09",
+        "pct": 0.8,
+        "n": 9,
+        "lead_any": 1,
+        "lead_alarm": null
+      },
+      {
+        "athlete": "A09",
+        "pct": 0.703030303030303,
+        "n": 11,
+        "lead_any": null,
+        "lead_alarm": null
+      },
+      {
+        "athlete": "A11",
+        "pct": 0.9014925373134329,
+        "n": 4,
+        "lead_any": 0,
+        "lead_alarm": 0
+      },
+      {
+        "athlete": "A11",
+        "pct": 0.8,
+        "n": 11,
+        "lead_any": 1,
+        "lead_alarm": null
+      },
+      {
+        "athlete": "A11",
+        "pct": 0.698507462686567,
+        "n": 16,
+        "lead_any": 1,
+        "lead_alarm": null
+      },
+      {
+        "athlete": "A14",
+        "pct": 0.8983050847457631,
+        "n": 5,
+        "lead_any": 2,
+        "lead_alarm": 1
+      },
+      {
+        "athlete": "A14",
+        "pct": 0.8,
+        "n": 9,
+        "lead_any": 2,
+        "lead_alarm": null
+      },
+      {
+        "athlete": "A14",
+        "pct": 0.698305084745763,
+        "n": 15,
+        "lead_any": 1,
+        "lead_alarm": 0
+      },
+      {
+        "athlete": "A16",
+        "pct": 0.902702702702703,
+        "n": 2,
+        "lead_any": 1,
+        "lead_alarm": null
+      },
+      {
+        "athlete": "A16",
+        "pct": 0.8,
+        "n": 5,
+        "lead_any": 4,
+        "lead_alarm": 1
+      },
+      {
+        "athlete": "A16",
+        "pct": 0.7027027027027031,
+        "n": 14,
+        "lead_any": null,
+        "lead_alarm": null
+      },
+      {
+        "athlete": "A18",
+        "pct": 0.9,
+        "n": 5,
+        "lead_any": 3,
+        "lead_alarm": 1
+      },
+      {
+        "athlete": "A18",
+        "pct": 0.8,
+        "n": 13,
+        "lead_any": 6,
+        "lead_alarm": 4
+      },
+      {
+        "athlete": "A18",
+        "pct": 0.7,
+        "n": 21,
+        "lead_any": 7,
+        "lead_alarm": 3
+      },
+      {
+        "athlete": "A20",
+        "pct": 0.9037037037037039,
+        "n": 3,
+        "lead_any": 1,
+        "lead_alarm": 1
+      },
+      {
+        "athlete": "A20",
+        "pct": 0.8,
+        "n": 10,
+        "lead_any": 4,
+        "lead_alarm": 2
+      },
+      {
+        "athlete": "A20",
+        "pct": 0.7037037037037039,
+        "n": 14,
+        "lead_any": 3,
+        "lead_alarm": 1
+      },
+      {
+        "athlete": "A25",
+        "pct": 0.9014925373134329,
+        "n": 7,
+        "lead_any": 3,
+        "lead_alarm": 1
+      },
+      {
+        "athlete": "A25",
+        "pct": 0.8,
+        "n": 10,
+        "lead_any": 1,
+        "lead_alarm": null
+      },
+      {
+        "athlete": "A25",
+        "pct": 0.698507462686567,
+        "n": 11,
+        "lead_any": 1,
+        "lead_alarm": null
+      },
+      {
+        "athlete": "A27",
+        "pct": 0.9,
+        "n": 3,
+        "lead_any": 0,
+        "lead_alarm": null
+      },
+      {
+        "athlete": "A27",
+        "pct": 0.8,
+        "n": 9,
+        "lead_any": 1,
+        "lead_alarm": null
+      },
+      {
+        "athlete": "A27",
+        "pct": 0.7,
+        "n": 12,
+        "lead_any": null,
+        "lead_alarm": null
+      },
+      {
+        "athlete": "A29",
+        "pct": 0.903225806451613,
+        "n": 6,
+        "lead_any": 0,
+        "lead_alarm": 0
+      },
+      {
+        "athlete": "A29",
+        "pct": 0.8,
+        "n": 12,
+        "lead_any": 2,
+        "lead_alarm": 0
+      },
+      {
+        "athlete": "A29",
+        "pct": 0.6967741935483871,
+        "n": 16,
+        "lead_any": null,
+        "lead_alarm": null
+      },
+      {
+        "athlete": "A32",
+        "pct": 0.903225806451613,
+        "n": 5,
+        "lead_any": 0,
+        "lead_alarm": null
+      },
+      {
+        "athlete": "A32",
+        "pct": 0.8,
+        "n": 6,
+        "lead_any": 1,
+        "lead_alarm": 0
+      },
+      {
+        "athlete": "A32",
+        "pct": 0.7032258064516129,
+        "n": 7,
+        "lead_any": 0,
+        "lead_alarm": 0
+      },
+      {
+        "athlete": "A34",
+        "pct": 0.903030303030303,
+        "n": 5,
+        "lead_any": 1,
+        "lead_alarm": 0
+      },
+      {
+        "athlete": "A34",
+        "pct": 0.8,
+        "n": 10,
+        "lead_any": 2,
+        "lead_alarm": 0
+      },
+      {
+        "athlete": "A34",
+        "pct": 0.703030303030303,
+        "n": 15,
+        "lead_any": 0,
+        "lead_alarm": 0
+      },
+      {
+        "athlete": "A36",
+        "pct": 0.9,
+        "n": 3,
+        "lead_any": 0,
+        "lead_alarm": 0
+      },
+      {
+        "athlete": "A36",
+        "pct": 0.8,
+        "n": 6,
+        "lead_any": null,
+        "lead_alarm": null
+      },
+      {
+        "athlete": "A36",
+        "pct": 0.7,
+        "n": 14,
+        "lead_any": 6,
+        "lead_alarm": 0
+      },
+      {
+        "athlete": "A39",
+        "pct": 0.8981132075471701,
+        "n": 4,
+        "lead_any": 1,
+        "lead_alarm": 1
+      },
+      {
+        "athlete": "A39",
+        "pct": 0.8,
+        "n": 7,
+        "lead_any": 1,
+        "lead_alarm": 0
+      },
+      {
+        "athlete": "A39",
+        "pct": 0.70188679245283,
+        "n": 13,
+        "lead_any": 2,
+        "lead_alarm": 2
+      },
+      {
+        "athlete": "A41",
+        "pct": 0.9,
+        "n": 5,
+        "lead_any": 1,
+        "lead_alarm": 1
+      },
+      {
+        "athlete": "A41",
+        "pct": 0.8,
+        "n": 9,
+        "lead_any": 1,
+        "lead_alarm": 1
+      },
+      {
+        "athlete": "A41",
+        "pct": 0.7,
+        "n": 14,
+        "lead_any": 3,
+        "lead_alarm": 1
+      },
+      {
+        "athlete": "A43",
+        "pct": 0.9037037037037039,
+        "n": 2,
+        "lead_any": 0,
+        "lead_alarm": 0
+      },
+      {
+        "athlete": "A43",
+        "pct": 0.8,
+        "n": 6,
+        "lead_any": 3,
+        "lead_alarm": 1
+      },
+      {
+        "athlete": "A43",
+        "pct": 0.6962962962962961,
+        "n": 13,
+        "lead_any": 3,
+        "lead_alarm": 3
+      },
+      {
+        "athlete": "A45",
+        "pct": 0.898245614035088,
+        "n": 4,
+        "lead_any": 1,
+        "lead_alarm": 0
+      },
+      {
+        "athlete": "A45",
+        "pct": 0.8,
+        "n": 10,
+        "lead_any": 5,
+        "lead_alarm": 3
+      },
+      {
+        "athlete": "A45",
+        "pct": 0.701754385964912,
+        "n": 15,
+        "lead_any": 2,
+        "lead_alarm": 0
+      },
+      {
+        "athlete": "A47",
+        "pct": 0.9,
+        "n": 7,
+        "lead_any": 3,
+        "lead_alarm": 1
+      },
+      {
+        "athlete": "A47",
+        "pct": 0.8,
+        "n": 9,
+        "lead_any": null,
+        "lead_alarm": null
+      },
+      {
+        "athlete": "A47",
+        "pct": 0.7,
+        "n": 15,
+        "lead_any": 0,
+        "lead_alarm": null
+      },
+      {
+        "athlete": "A49",
+        "pct": 0.901694915254237,
+        "n": 3,
+        "lead_any": 1,
+        "lead_alarm": 1
+      },
+      {
+        "athlete": "A49",
+        "pct": 0.8,
+        "n": 11,
+        "lead_any": 2,
+        "lead_alarm": 0
+      },
+      {
+        "athlete": "A49",
+        "pct": 0.698305084745763,
+        "n": 17,
+        "lead_any": 4,
+        "lead_alarm": 0
+      },
+      {
+        "athlete": "A51",
+        "pct": 0.9058823529411769,
+        "n": 5,
+        "lead_any": 1,
+        "lead_alarm": 0
+      },
+      {
+        "athlete": "A51",
+        "pct": 0.8,
+        "n": 10,
+        "lead_any": 2,
+        "lead_alarm": null
+      },
+      {
+        "athlete": "A51",
+        "pct": 0.705882352941177,
+        "n": 19,
+        "lead_any": 4,
+        "lead_alarm": 1
+      },
+      {
+        "athlete": "A53",
+        "pct": 0.903225806451613,
+        "n": 2,
+        "lead_any": 0,
+        "lead_alarm": 0
+      },
+      {
+        "athlete": "A53",
+        "pct": 0.8,
+        "n": 4,
+        "lead_any": null,
+        "lead_alarm": null
+      },
+      {
+        "athlete": "A53",
+        "pct": 0.6967741935483871,
+        "n": 9,
+        "lead_any": 3,
+        "lead_alarm": null
+      }
+    ]
+  },
+  "dev": {
+    "n_athletes": 23,
+    "n_sets": 69,
+    "n_reps": 669,
+    "alarm_sens_rir_le1": {
+      "k": 72,
+      "n": 138,
+      "pct": 52.17391304347826,
+      "ic95": [
+        43.89403763047988,
+        60.336033096302664
+      ]
+    },
+    "alarm_fa_rir_ge3": {
+      "k": 3,
+      "n": 463,
+      "pct": 0.6479481641468683,
+      "ic95": [
+        0.2205965316095942,
+        1.887527508750134
+      ]
+    },
+    "any_sens_rir_le1": {
+      "k": 107,
+      "n": 138,
+      "pct": 77.53623188405797,
+      "ic95": [
+        69.88179784559733,
+        83.69909802698167
+      ]
+    },
+    "any_fa_rir_ge3": {
+      "k": 28,
+      "n": 463,
+      "pct": 6.047516198704104,
+      "ic95": [
+        4.216867289758391,
+        8.601527643340976
+      ]
+    },
+    "alarm_at_rir0": {
+      "k": 50,
+      "n": 69,
+      "pct": 72.46376811594203,
+      "ic95": [
+        60.952479431466834,
+        81.60561923742567
+      ]
+    },
+    "lead_any": {
+      "sets_with_alert": 64,
+      "sets_without": 5,
+      "mean": 1.71875,
+      "median": 1.0,
+      "ge1_pct": 66.66666666666667,
+      "ge4_pct": 11.594202898550725,
+      "hist": {
+        "0": 18,
+        "1": 19,
+        "2": 9,
+        "3": 10,
+        "4": 4,
+        "5": 2,
+        "8": 1,
+        "9": 1
+      }
+    },
+    "lead_alarm": {
+      "sets_with_alert": 52,
+      "sets_without": 17,
+      "mean": 0.7692307692307693,
+      "median": 0.5,
+      "ge1_pct": 37.68115942028985,
+      "ge4_pct": 0.0,
+      "hist": {
+        "0": 26,
+        "1": 15,
+        "2": 8,
+        "3": 3
+      }
+    },
+    "by_load": {
+      "90": {
+        "sets": 23,
+        "with_alert": 22,
+        "lead_any_median": 1.5,
+        "with_alarm": 21,
+        "lead_alarm_median": 1.0
+      },
+      "80": {
+        "sets": 23,
+        "with_alert": 22,
+        "lead_any_median": 1.0,
+        "with_alarm": 19,
+        "lead_alarm_median": 0.0
+      },
+      "70": {
+        "sets": 22,
+        "with_alert": 19,
+        "lead_any_median": 1.0,
+        "with_alarm": 12,
+        "lead_alarm_median": 0.0
+      }
+    },
+    "sets": [
+      {
+        "athlete": "A02",
+        "pct": 0.898360655737705,
+        "n": 4,
+        "lead_any": 2,
+        "lead_alarm": 2
+      },
+      {
+        "athlete": "A02",
+        "pct": 0.8,
+        "n": 10,
+        "lead_any": 1,
+        "lead_alarm": 0
+      },
+      {
+        "athlete": "A02",
+        "pct": 0.701639344262295,
+        "n": 12,
+        "lead_any": 0,
+        "lead_alarm": null
+      },
+      {
+        "athlete": "A04",
+        "pct": 0.897959183673469,
+        "n": 3,
+        "lead_any": 2,
+        "lead_alarm": 2
+      },
+      {
+        "athlete": "A04",
+        "pct": 0.8,
+        "n": 7,
+        "lead_any": 3,
+        "lead_alarm": 2
+      },
+      {
+        "athlete": "A04",
+        "pct": 0.702040816326531,
+        "n": 13,
+        "lead_any": 3,
+        "lead_alarm": 1
+      },
+      {
+        "athlete": "A06",
+        "pct": 0.9,
+        "n": 5,
+        "lead_any": 2,
+        "lead_alarm": 0
+      },
+      {
+        "athlete": "A06",
+        "pct": 0.8,
+        "n": 11,
+        "lead_any": 1,
+        "lead_alarm": 0
+      },
+      {
+        "athlete": "A06",
+        "pct": 0.7,
+        "n": 11,
+        "lead_any": null,
+        "lead_alarm": null
+      },
+      {
+        "athlete": "A08",
+        "pct": 0.903030303030303,
+        "n": 5,
+        "lead_any": 2,
+        "lead_alarm": 2
+      },
+      {
+        "athlete": "A08",
+        "pct": 0.8,
+        "n": 10,
+        "lead_any": 3,
+        "lead_alarm": 1
+      },
+      {
+        "athlete": "A08",
+        "pct": 0.703030303030303,
+        "n": 14,
+        "lead_any": 0,
+        "lead_alarm": null
+      },
+      {
+        "athlete": "A10",
+        "pct": 0.899082568807339,
+        "n": 4,
+        "lead_any": 1,
+        "lead_alarm": 1
+      },
+      {
+        "athlete": "A10",
+        "pct": 0.8012232415902141,
+        "n": 8,
+        "lead_any": 1,
+        "lead_alarm": 0
+      },
+      {
+        "athlete": "A10",
+        "pct": 0.7033639143730891,
+        "n": 16,
+        "lead_any": 0,
+        "lead_alarm": null
+      },
+      {
+        "athlete": "A12",
+        "pct": 0.901818181818182,
+        "n": 6,
+        "lead_any": 1,
+        "lead_alarm": 0
+      },
+      {
+        "athlete": "A12",
+        "pct": 0.8,
+        "n": 12,
+        "lead_any": 1,
+        "lead_alarm": 0
+      },
+      {
+        "athlete": "A12",
+        "pct": 0.698181818181818,
+        "n": 18,
+        "lead_any": 1,
+        "lead_alarm": 0
+      },
+      {
+        "athlete": "A15",
+        "pct": 0.9,
+        "n": 3,
+        "lead_any": 1,
+        "lead_alarm": 0
+      },
+      {
+        "athlete": "A15",
+        "pct": 0.8,
+        "n": 7,
+        "lead_any": 1,
+        "lead_alarm": 0
+      },
+      {
+        "athlete": "A15",
+        "pct": 0.7,
+        "n": 15,
+        "lead_any": 0,
+        "lead_alarm": 0
+      },
+      {
+        "athlete": "A17",
+        "pct": 0.9,
+        "n": 5,
+        "lead_any": 0,
+        "lead_alarm": 0
+      },
+      {
+        "athlete": "A17",
+        "pct": 0.8,
+        "n": 9,
+        "lead_any": 0,
+        "lead_alarm": 0
+      },
+      {
+        "athlete": "A17",
+        "pct": 0.7,
+        "n": 15,
+        "lead_any": 1,
+        "lead_alarm": 1
+      },
+      {
+        "athlete": "A19",
+        "pct": 0.903225806451613,
+        "n": 5,
+        "lead_any": 2,
+        "lead_alarm": 1
+      },
+      {
+        "athlete": "A19",
+        "pct": 0.8,
+        "n": 9,
+        "lead_any": 3,
+        "lead_alarm": 1
+      },
+      {
+        "athlete": "A19",
+        "pct": 0.6838709677419359,
+        "n": 20,
+        "lead_any": 8,
+        "lead_alarm": 2
+      },
+      {
+        "athlete": "A23",
+        "pct": 0.9058823529411769,
+        "n": 4,
+        "lead_any": 1,
+        "lead_alarm": 0
+      },
+      {
+        "athlete": "A23",
+        "pct": 0.8,
+        "n": 6,
+        "lead_any": 1,
+        "lead_alarm": 1
+      },
+      {
+        "athlete": "A23",
+        "pct": 0.705882352941177,
+        "n": 11,
+        "lead_any": 0,
+        "lead_alarm": 0
+      },
+      {
+        "athlete": "A26",
+        "pct": 0.9,
+        "n": 9,
+        "lead_any": 3,
+        "lead_alarm": 1
+      },
+      {
+        "athlete": "A26",
+        "pct": 0.8,
+        "n": 19,
+        "lead_any": 4,
+        "lead_alarm": 2
+      },
+      {
+        "athlete": "A26",
+        "pct": 0.7,
+        "n": 22,
+        "lead_any": 0,
+        "lead_alarm": null
+      },
+      {
+        "athlete": "A28",
+        "pct": 0.897959183673469,
+        "n": 6,
+        "lead_any": 4,
+        "lead_alarm": 1
+      },
+      {
+        "athlete": "A28",
+        "pct": 0.8,
+        "n": 10,
+        "lead_any": 2,
+        "lead_alarm": null
+      },
+      {
+        "athlete": "A28",
+        "pct": 0.702040816326531,
+        "n": 15,
+        "lead_any": 3,
+        "lead_alarm": null
+      },
+      {
+        "athlete": "A30",
+        "pct": 0.9,
+        "n": 2,
+        "lead_any": 0,
+        "lead_alarm": 0
+      },
+      {
+        "athlete": "A30",
+        "pct": 0.8,
+        "n": 6,
+        "lead_any": 1,
+        "lead_alarm": 0
+      },
+      {
+        "athlete": "A30",
+        "pct": 0.7,
+        "n": 11,
+        "lead_any": 1,
+        "lead_alarm": 0
+      },
+      {
+        "athlete": "A33",
+        "pct": 0.9,
+        "n": 4,
+        "lead_any": 0,
+        "lead_alarm": null
+      },
+      {
+        "athlete": "A33",
+        "pct": 0.8,
+        "n": 6,
+        "lead_any": null,
+        "lead_alarm": null
+      },
+      {
+        "athlete": "A33",
+        "pct": 0.7,
+        "n": 14,
+        "lead_any": null,
+        "lead_alarm": null
+      },
+      {
+        "athlete": "A35",
+        "pct": 0.9,
+        "n": 5,
+        "lead_any": 0,
+        "lead_alarm": 0
+      },
+      {
+        "athlete": "A35",
+        "pct": 0.8,
+        "n": 10,
+        "lead_any": 1,
+        "lead_alarm": 1
+      },
+      {
+        "athlete": "A35",
+        "pct": 0.7,
+        "n": 13,
+        "lead_any": 0,
+        "lead_alarm": 0
+      },
+      {
+        "athlete": "A37",
+        "pct": 0.904347826086957,
+        "n": 5,
+        "lead_any": 3,
+        "lead_alarm": 3
+      },
+      {
+        "athlete": "A37",
+        "pct": 0.8,
+        "n": 10,
+        "lead_any": 9,
+        "lead_alarm": 2
+      },
+      {
+        "athlete": "A37",
+        "pct": 0.704347826086957,
+        "n": 16,
+        "lead_any": 1,
+        "lead_alarm": null
+      },
+      {
+        "athlete": "A40",
+        "pct": 0.903448275862069,
+        "n": 4,
+        "lead_any": 1,
+        "lead_alarm": 0
+      },
+      {
+        "athlete": "A40",
+        "pct": 0.8,
+        "n": 9,
+        "lead_any": 0,
+        "lead_alarm": null
+      },
+      {
+        "athlete": "A40",
+        "pct": 0.703448275862069,
+        "n": 11,
+        "lead_any": null,
+        "lead_alarm": null
+      },
+      {
+        "athlete": "A42",
+        "pct": 0.9,
+        "n": 5,
+        "lead_any": null,
+        "lead_alarm": null
+      },
+      {
+        "athlete": "A42",
+        "pct": 0.8,
+        "n": 11,
+        "lead_any": 0,
+        "lead_alarm": 0
+      },
+      {
+        "athlete": "A42",
+        "pct": 0.7,
+        "n": 15,
+        "lead_any": 0,
+        "lead_alarm": 0
+      },
+      {
+        "athlete": "A44",
+        "pct": 0.897777777777778,
+        "n": 4,
+        "lead_any": 2,
+        "lead_alarm": 1
+      },
+      {
+        "athlete": "A44",
+        "pct": 0.8,
+        "n": 7,
+        "lead_any": 2,
+        "lead_alarm": 1
+      },
+      {
+        "athlete": "A44",
+        "pct": 0.702222222222222,
+        "n": 12,
+        "lead_any": 3,
+        "lead_alarm": 1
+      },
+      {
+        "athlete": "A46",
+        "pct": 0.905263157894737,
+        "n": 5,
+        "lead_any": 0,
+        "lead_alarm": 0
+      },
+      {
+        "athlete": "A46",
+        "pct": 0.8,
+        "n": 9,
+        "lead_any": 0,
+        "lead_alarm": null
+      },
+      {
+        "athlete": "A46",
+        "pct": 0.705263157894737,
+        "n": 17,
+        "lead_any": 1,
+        "lead_alarm": 0
+      },
+      {
+        "athlete": "A48",
+        "pct": 0.9,
+        "n": 3,
+        "lead_any": 1,
+        "lead_alarm": 1
+      },
+      {
+        "athlete": "A48",
+        "pct": 0.8,
+        "n": 6,
+        "lead_any": 5,
+        "lead_alarm": 0
+      },
+      {
+        "athlete": "A48",
+        "pct": 0.7,
+        "n": 11,
+        "lead_any": 3,
+        "lead_alarm": 1
+      },
+      {
+        "athlete": "A50",
+        "pct": 0.892857142857143,
+        "n": 8,
+        "lead_any": 4,
+        "lead_alarm": 3
+      },
+      {
+        "athlete": "A50",
+        "pct": 0.803571428571429,
+        "n": 14,
+        "lead_any": 5,
+        "lead_alarm": 0
+      },
+      {
+        "athlete": "A50",
+        "pct": 0.696428571428571,
+        "n": 22,
+        "lead_any": 3,
+        "lead_alarm": null
+      },
+      {
+        "athlete": "A52",
+        "pct": 0.9,
+        "n": 5,
+        "lead_any": 2,
+        "lead_alarm": 2
+      },
+      {
+        "athlete": "A52",
+        "pct": 0.8,
+        "n": 10,
+        "lead_any": 4,
+        "lead_alarm": 3
+      },
+      {
+        "athlete": "A52",
+        "pct": 0.626666666666667,
+        "n": 20,
+        "lead_any": 0,
+        "lead_alarm": null
+      }
+    ]
+  }
+}

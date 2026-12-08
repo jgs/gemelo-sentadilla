@@ -70,7 +70,7 @@ A03.
    serie 2:
 
    ```bash
-   docker compose run --rm replay --athlete A08 --day 2 --speed 20 --fallo 2:3
+   docker compose run --build --rm replay --athlete A08 --day 2 --speed 20 --fallo 2:3
    ```
 
    La barra de esa repetición sale en gris y aparece la alarma «Repetición con dato no fiable (marcador

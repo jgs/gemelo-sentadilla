@@ -56,7 +56,7 @@ unos segundos. Como el proceso es determinista, debe dar exactamente las mismas 
    visto, a ×20. También se puede lanzar desde la terminal:
 
    ```bash
-   docker compose run --rm replay --athlete A08 --day 2 --speed 20
+   docker compose run --build --rm replay --athlete A08 --day 2 --speed 20
    ```
 
    `--speed 20` comprime los 10 minutos de descanso del estudio en 30 s. Para verlo a velocidad real, usa

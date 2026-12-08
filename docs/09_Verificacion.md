@@ -45,7 +45,7 @@ quedó fuera de alcance.
 | REQ-0024 | A | Desarrollo | Los contenedores usan el reloj del anfitrión, sincronizado por NTP por el sistema operativo. El servicio de modelos mide la diferencia entre la marca temporal de cada mensaje y su llegada (`/health`, campo `clock`): con el simulador en otro contenedor, mediana 6,7 ms y p95 12,9 ms (límite 100 ms), incluida la latencia del bus | Cumple |
 | REQ-0030 | A | Validación | Error medio de la velocidad de la primera repetición del día 2: 0,038 m/s (requisito ≤ 0,05) | Cumple |
 | REQ-0032 | A | Validación | Error medio de RIR con RIR real ≤ 4: 1,21 repeticiones (requisito ≤ 2) | Cumple |
-| REQ-0034 | T | Desarrollo | `test_models.py::test_mod003_rules` | Cumple |
+| REQ-0034 | T | Desarrollo | `test_models.py::test_mod003_rules`. Validación de REP_LENTA en el día 2 de los atletas de prueba (`scripts/validar_mod003.py`): alarma en el 51 % de las repeticiones con RIR real ≤ 1 y falsa en el 1,2 % de las de RIR ≥ 3; con el aviso, 77 % y 6,2 %. El primer aviso llega con una repetición de margen en mediana. Reserva: la sensibilidad de la alarma queda por debajo del 80 % que me fijé en la ficha | Cumple |
 | REQ-0035 | I, T | Desarrollo | `GET /models` devuelve entradas, salidas, parámetros y rango validado de cada modelo; MOD-002 y MOD-003 también se consultan como servicios sin estado (`POST /mod002/predict`, `/mod003/check`, `test_models_as_stateless_services`) | Cumple |
 | REQ-0036 | T | Desarrollo | `test_recommender_never_proposes_a_load_outside_the_validated_range`; `/simulate` y la previsión indican `in_validated_range` | Cumple |
 | REQ-0037 | A | Validación | MOD-001 v0.2 (relación velocidad–%1RM individual): error absoluto medio del 1RM del día 2 de 3,1 % en prueba, 4,7 % en desarrollo y 3,9 % con los 45 atletas (antes, 14 %). Cumple en media, pero no atleta a atleta: el 29 % de los 45 queda fuera de ±5 %, y el estudio midió el 1RM una sola vez (`07_Validacion.md`). Acción: uso la estimación para ajustar la carga, no para sustituir un test, y la reviso en la fase 2 con 1RM medidos en varias fechas | Parcial |
@@ -98,6 +98,12 @@ que la práctica habitual (64 % frente a 38 %), y de media para a 2,2 repeticion
 valor está demostrado. Lo que no he podido demostrar es que seguir el consejo mejore el entrenamiento, porque los
 atletas del estudio no lo siguieron; para medirlo haría falta un estudio con el gemelo en uso (fase 2).
 
+Las alarmas de MOD-003 también las he validado con el día 2 de los atletas de prueba. Casi no dan falsas alarmas
+(1,2 % de las repeticiones lejos del fallo), pero la alarma de repetición lenta solo salta en la mitad de las
+repeticiones a una o ninguna del fallo, por debajo del 80 % que me fijé. Contando el aviso, el gemelo avisa en 62
+de 69 series, con una repetición de margen en mediana. Por eso el consejo principal sigue siendo el de MOD-002 y
+REP_LENTA queda como red de seguridad (ficha de MOD-003).
+
 El contraste con usuarios (7-12-2026) lo hice con tres personas (entrenadora, deportista con años de
 experiencia y principiante). Entienden la pantalla (3,7 de 5) y creen que les serviría (3,7), pero se fían poco
 del consejo (2,7). Sus siete comentarios produjeron seis cambios (anexo B del CONOPS), entre ellos mostrar el margen de
@@ -122,3 +128,5 @@ confianza.
 | 2026-12-07 | Revisión propia del código (7 comentarios) y prueba en navegador | Corregidos: consejo que llega antes que la repetición, histórico mezclado con la serie en curso, cola de la ingesta perdida al reiniciar (nueva prueba `test_ingest.py`), decisión sin serie tras recargar, respuesta rechazada que destapaba la solución, modo a ciegas perdido al recargar y escena 3D invisible en móvil. Comprobados en Chromium: consejo antes que repetición, retroceder a la serie 1 mientras entra la 2 (carga 149 kg frente a 132) y recarga a ciegas con respuesta pendiente rechazada (sigue oculta). `pytest`: 37 superadas |
 | 2026-12-08 | Revisión de errores del código (casos límite y concurrencia) | Corregidos: un mensaje mal formado bloqueaba la cola de la ingesta y podía tumbarla (ahora se aparta a `descartados_bd.jsonl`); una carga negativa o desmesurada en `POST /input` daba error 500 o congelaba el servicio (ahora se rechaza); por debajo del rango validado el recomendador proponía bajar (ahora mantiene); un %1RM repetido en la calibración dividía por cero; una marca temporal sin zona descartaba el mensaje; reproducir una sesión ya reproducida duplicaba sus repeticiones; carreras en `/state` y en el botón Simular. Cifras de los documentos comprobadas contra `validation.json`: coinciden. `pytest`: 43 superadas |
 | 2026-12-08 | `pytest` tras integrar las revisiones de interfaz, errores y modelos | 50 pruebas superadas; GitHub Actions correcto |
+| 2026-12-08 | Validación de MOD-003 con el día 2 de los atletas de prueba (`scripts/validar_mod003.py`) | Alarma REP_LENTA: sensibilidad 51 % (objetivo 80 %, no cumple), falsas alarmas 1,2 % (objetivo 10 %, cumple). Con el aviso: 77 % y 6,2 %; primer aviso con 1 repetición de margen en mediana, sin aviso en 7 de 69 series |
+| 2026-12-08 | `docker compose up -d --build --force-recreate` y réplica de A08 con `--fallo 2:3` en mi PC | Correcta: alarma DATO_NO_VALIDO en la repetición 3 de la serie 2 y en el cierre de la serie. La imagen de `replay` no se reconstruía con `up --build` (está en un perfil) y rechazaba `--fallo`; ahora la orden lleva `--build` |
