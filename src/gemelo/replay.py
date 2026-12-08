@@ -47,7 +47,9 @@ def recorded(session: str, root: Path | None = None) -> list[tuple[str, dict]]:
         for line in f.read_text(encoding="utf-8").splitlines():
             rec = json.loads(line)
             p = rec["payload"]
-            if p.get("body", {}).get("session") == session and p.get("type") in REPLAYED_TYPES:
+            body = p.get("body") or {}
+            # Las copias de una reproducción anterior también están en el lago: no se vuelven a enviar.
+            if body.get("session") == session and p.get("type") in REPLAYED_TYPES and not body.get("replay"):
                 out.append((rec["topic"], p))
     out.sort(key=lambda x: x[1]["ts"])
     return out
@@ -58,7 +60,7 @@ def list_sessions(root: Path | None = None) -> dict[str, int]:
     for f in sorted((root or lake_dir()).glob("*.jsonl")):
         for line in f.read_text(encoding="utf-8").splitlines():
             p = json.loads(line)["payload"]
-            if p.get("type") == "rep":
+            if p.get("type") == "rep" and not (p.get("body") or {}).get("replay"):
                 s = p["body"]["session"]
                 counts[s] = counts.get(s, 0) + 1
     return counts

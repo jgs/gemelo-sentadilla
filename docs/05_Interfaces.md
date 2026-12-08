@@ -95,6 +95,10 @@ recomendar (MON-02).
   `CAM1.status.on = 0` y marca Q = 1 en la serie afectada, que el recomendador no usa (REQ-0042).
 - **Desconexión del broker:** los clientes reconectan con espera exponencial de 1 a 10 s.
 - **Base de datos caída:** la ingesta sigue escribiendo en el lago y vuelca lo pendiente al volver (REQ-0023).
+- **Mensaje mal formado** (sin nombre de tag, marca temporal ilegible…): queda en el lago, la base no lo puede
+  guardar y se aparta a `data/pendiente/descartados_bd.jsonl` con el motivo, sin bloquear la cola de los demás.
+- **Reproducción:** las copias que deja una reproducción en el lago llevan `replay: true` y no se vuelven a
+  reproducir ni se cuentan en `--list`.
 - **Históricos:** la API de históricos es TimescaleDB (`tag_values`, `events`, vista `reps`). Para
   recuperar una sesión completa se lee el lago (`data/raw/AAAA-MM-DD.jsonl`), que es la fuente de la réplica.
 

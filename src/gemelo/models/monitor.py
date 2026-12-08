@@ -34,9 +34,10 @@ def log_dir() -> Path:
 
 def _parse_ts(ts: str) -> datetime | None:
     try:
-        return datetime.fromisoformat(ts.replace("Z", "+00:00"))
-    except (ValueError, AttributeError):
+        dt = datetime.fromisoformat(ts.replace("Z", "+00:00"))
+    except (ValueError, AttributeError, TypeError):
         return None
+    return dt if dt.tzinfo is not None else dt.replace(tzinfo=timezone.utc)  # sin zona: se asume UTC
 
 
 def db_reachable(url: str | None, timeout: float = 1.0) -> bool | None:

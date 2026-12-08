@@ -65,10 +65,12 @@ class RirModel:
 
     def capacity(self, p: float) -> float:
         """Repeticiones hasta el fallo previstas a la carga relativa p (sin fatiga previa)."""
-        pts = sorted(self.n_points)
-        ps = [x[0] for x in pts]
-        ns = [x[1] for x in pts]
-        if len(pts) == 1:
+        by_p: dict[float, list[float]] = {}
+        for pp, n in self.n_points:  # una misma carga relativa repetida cuenta como su media
+            by_p.setdefault(float(pp), []).append(float(n))
+        ps = sorted(by_p)
+        ns = [float(np.mean(by_p[x])) for x in ps]
+        if len(ps) == 1:
             return ns[0]
         if ps[0] <= p <= ps[-1]:
             return float(np.interp(p, ps, ns))

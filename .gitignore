@@ -11,3 +11,4 @@ data/publico/*
 data/sessions/
 data/logs/
 data/pendiente/
+*.egg-info/
