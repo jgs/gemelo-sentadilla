@@ -1,5 +1,10 @@
 # Gemelo digital del sistema atleta–barra en sentadilla
 
+**Repositorio:** <https://github.com/jgs/gemelo-sentadilla> (versión entregada: etiqueta
+[`v1.0-entrega`](https://github.com/jgs/gemelo-sentadilla/tree/v1.0-entrega)).
+
+Capturas de la versión final, con el atleta A08 del conjunto público: `docs/capturas/`.
+
 Gemelo digital que sigue cada repetición de una serie de sentadilla, estima cuántas repeticiones quedan en
 reserva (RIR), aconseja **parar** al llegar al objetivo y recomienda la carga de la serie siguiente. La decisión
 final es siempre del atleta o del entrenador (lazo de retorno por recomendación).
