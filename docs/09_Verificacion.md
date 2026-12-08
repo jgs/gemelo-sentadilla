@@ -4,7 +4,7 @@ Documento GD-SQ-VER · versión 0.3 · 8 de diciembre de 2026
 
 ## 1. Cómo se verifica
 
-- T (test): pruebas automáticas en `tests/` (53 el 8 de diciembre de 2026), que se ejecutan con `pytest` y en
+- T (test): pruebas automáticas en `tests/` (54 el 8 de diciembre de 2026), que se ejecutan con `pytest` y en
   GitHub Actions en cada cambio, con datos sintéticos de la misma estructura que el conjunto público.
 - A (análisis): protocolo de validación con el conjunto público (`docs/07_Validacion.md`, generado por
   `python -m gemelo.calibrate`). Calibro con el día 1 y evalúo con el día 2; las decisiones de diseño las tomé con
@@ -132,4 +132,4 @@ confianza.
 | 2026-12-08 | Validación de MOD-003 con el día 2 de los atletas de prueba (`scripts/validar_mod003.py`) | Alarma REP_LENTA: sensibilidad 51 % (objetivo 80 %, no cumple), falsas alarmas 1,2 % (objetivo 10 %, cumple). Con el aviso: 77 % y 6,2 %; primer aviso con 1 repetición de margen en mediana, sin aviso en 7 de 69 series |
 | 2026-12-08 | MOD-003 v0.3: margen de la alarma elegido en los atletas de desarrollo (MVT + 0,06 m/s: 81 % y 7,6 %) y evaluado una vez en los de prueba | Sensibilidad 78 % (objetivo 80 %, a 2 puntos), falsas alarmas 8,1 % (cumple); alarma con 2 repeticiones de margen en mediana. `pytest`: 52 superadas |
 | 2026-12-08 | `docker compose up -d --build --force-recreate` y réplica de A08 con `--fallo 2:3` en mi PC | Correcta: alarma DATO_NO_VALIDO en la repetición 3 de la serie 2 y en el cierre de la serie. La imagen de `replay` no se reconstruía con `up --build` (está en un perfil) y rechazaba `--fallo`; ahora la orden lleva `--build` |
-| 2026-12-08 | `pytest` tras la revisión final del código (réplica de sesiones, ingesta con la BD caída, panel con fallo de sensor, TimescaleDB fijada) | 53 pruebas superadas; GitHub Actions correcto |
+| 2026-12-08 | `pytest` tras la revisión final del código (réplica de sesiones, ingesta con la BD caída, panel con fallo de sensor, TimescaleDB fijada, TLS opcional) | 54 pruebas superadas; GitHub Actions correcto |
