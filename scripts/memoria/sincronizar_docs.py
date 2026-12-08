@@ -4,7 +4,7 @@ Uso (desde la raíz del repositorio): python scripts/memoria/sincronizar_docs.py
 
 - 02_Requisitos.md: columna «Estado» de cada ficha (anexo 10.1 de la guía), a partir del estado de la matriz
   de verificación de 09_Verificacion.md.
-- 09_Verificacion.md: columna «Lugar» de la matriz, a partir de la ficha de cada requisito en 02_Requisitos.md.
+- 09_Verificacion.md: columnas «Método» y «Lugar» de la matriz, a partir de la ficha de cada requisito en 02_Requisitos.md.
 - 03_Diseno.md: matriz requisitos → componentes (apartado 7), a partir de 02_Requisitos.md.
 - 05_Interfaces.md: catálogo de tags con los campos de la ficha del anexo 10.2, a partir de config/tags.json.
 
@@ -27,8 +27,10 @@ COMPONENTES = {
     "SW-MOD": "Servicio de modelos", "SW-UI": "Panel y Grafana", "SW-OPS": "Orquestación y procedimientos",
 }
 LUGAR = {"Dev": "Desarrollo", "Val": "Validación", "Lab": "Laboratorio", "Op": "Operación"}
-ESTADO_FICHA = {"Cumple": "Verificado", "Parcial": "Verificado (parcial)", "Fase 2": "Aprobado (fase 2)",
-                "Pendiente": "Aprobado", "No cumple": "Aprobado (no cumple)", "No implementado": "Propuesto"}
+# Estados del anexo 10.1: Propuesto, Aprobado, Verificado o Retirado. Un requisito parcial o de fase 2 sigue
+# aprobado hasta que se verifique del todo.
+ESTADO_FICHA = {"Cumple": "Verificado", "Parcial": "Aprobado", "Fase 2": "Aprobado",
+                "Pendiente": "Aprobado", "No cumple": "Aprobado", "No implementado": "Propuesto"}
 
 
 def celdas(linea: str) -> list[str]:
@@ -72,7 +74,7 @@ def sincronizar_02(matriz: dict[str, dict[str, str]]) -> None:
         elif l.startswith("| REQ-"):
             c = celdas(l)
             base = c[:7]
-            if "Retirado" in base[2]:
+            if "Retirado:" in base[1]:
                 estado = "Retirado"
             else:
                 m = matriz.get(base[0], {}).get("estado", "Pendiente")
@@ -108,6 +110,8 @@ def sincronizar_09(reqs: dict[str, list[str]]) -> None:
                 c.insert(2, lugar)
             else:
                 c[2] = lugar
+            if c[0] in reqs and reqs[c[0]][4] not in ("—", ""):
+                c[1] = reqs[c[0]][4]
             l = fila(c)
         salida.append(l)
     p.write_text("\n".join(salida) + "\n", encoding="utf-8")
@@ -128,12 +132,12 @@ def sincronizar_03(reqs: dict[str, list[str]]) -> None:
     por = {k: [] for k in COMPONENTES}
     vigentes = 0
     for rid, c in sorted(reqs.items()):
-        if "Retirado" in c[2]:
+        if "Retirado:" in c[1]:
             continue
         vigentes += 1
         for k in COMPONENTES:
             if k in c[6]:
-                por[k].append(rid + (" (F2)" if "Fase 2" in c[2] else ""))
+                por[k].append(rid + (" (F2)" if c[1].startswith("Fase 2.") else ""))
     t = ["| Componente | Elemento | Requisitos asignados | N.º |", "| --- | --- | --- | --- |"]
     for k, nombre in COMPONENTES.items():
         r = por[k]

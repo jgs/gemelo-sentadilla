@@ -100,7 +100,7 @@ lo siguieron. Tampoco está validada la propuesta de carga, ya que en el estudio
 cámara, que queda para la fase 2.
 
 Lo que aprendí. Separar atletas de desarrollo y de prueba evita engañarse. Enseñar el margen de error cambia la
-conversación con el usuario. Y el contraste con tres personas me hizo cambiar siete cosas del panel.
+conversación con el usuario. Y el contraste con tres personas me hizo cambiar seis cosas del panel.
 
 Cómo seguiría. Con la cámara del móvil y uso real con atletas propios; después repetiría el contraste y mediría
 si sube la confianza.

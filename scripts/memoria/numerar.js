@@ -57,7 +57,12 @@
     if (el.tagName === 'TABLE' && !el.querySelector('caption')) {
       t += 1;
       var c = document.createElement('caption');
-      c.textContent = 'Tabla ' + t + '. ' + (titulo || 'Datos') + '. Fuente: elaboración propia.';
+      // Un párrafo «Tabla: título. Fuente: …» justo antes de la tabla fija su pie; si no, se usa el apartado.
+      var antes = el.previousElementSibling, propio = null;
+      if (antes && antes.tagName === 'P' && /^Tabla:\s*/.test(antes.textContent)) {
+        propio = antes.textContent.replace(/^Tabla:\s*/, '').trim(); antes.remove();
+      }
+      c.textContent = 'Tabla ' + t + '. ' + (propio || ((titulo || 'Historial de versiones del documento') + '. Fuente: elaboración propia.'));
       el.insertBefore(c, el.firstChild);
     }
   });

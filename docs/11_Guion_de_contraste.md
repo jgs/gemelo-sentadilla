@@ -57,7 +57,7 @@ ayudarla. Apunta en qué se fija y qué no entiende.
 
 Si P1 < 3, el panel no se entiende solo y hay que simplificarlo antes de la defensa. Si P2 < 3, conviene
 preguntar qué le daría confianza: ¿ver el acierto histórico?, ¿ver la velocidad? Todo comentario que lleve a un
-cambio se registra con su commit en la columna «Cambios realizados» del anexo B.
+cambio se registra con su commit en la columna «Cambio realizado» del anexo B.
 
 ## Anexo. Revisión interna previa (asistente de IA, no sustituye el contraste con usuarios)
 

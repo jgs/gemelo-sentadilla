@@ -10,7 +10,7 @@ deriva de una capacidad del CONOPS, se asigna a un componente del documento de d
 los cuatro métodos de la guía: Demostración (D), Test (T), Análisis (A) o Inspección (I).
 
 Para redactarlos seguí unas reglas fijas: identificador `REQ-nnnn` único y nunca reutilizado; frase en futuro con
-sujeto claro; un requisito por fila; valores pendientes marcados como `TBD`. Cada fila es una ficha con los campos
+sujeto claro; un requisito por fila; valores pendientes marcados como `TBD`. Cada fila es una ficha con los campos del anexo 10.1 de la guía (identificador, enunciado, prioridad, origen, método y lugar de verificación, componente y estado: Propuesto, Aprobado, Verificado o Retirado, tomado de la matriz de verificación). Cada fila es una ficha con los campos
 del anexo 10.1 de la guía: identificador, enunciado, prioridad, origen, método y lugar de verificación, componente
 y estado (Propuesto, Aprobado, Verificado o Retirado, tomado de la matriz de verificación). Cuando un requisito deja
 de aplicar, lo marco como Retirado y anoto el motivo, pero su identificador no vuelve a usarse. Los marcados como
@@ -43,45 +43,47 @@ Fase 2 solo aplican con la cámara en una sala real.
 ## 4. Requisitos
 
 En la columna de lugar de verificación, Dev es el entorno de desarrollo con el simulador; Val, el protocolo de
-validación con el conjunto público (`docs/07_Validacion.md`), y Lab, una sala con el activo real (fase 2).
+validación con el conjunto público (`docs/07_Validacion.md`); Lab, una sala con el activo real (fase 2), y Op,
+el sistema desplegado en uso, sobre los registros que deja cada sesión. La prioridad es Imprescindible o Deseable.
+Los requisitos que empiezan por «Fase 2.» solo se pueden verificar con la cámara y quedan aprobados hasta entonces.
 
 ### 4.1 Interfaces externas y adquisición
 
 | ID | Requisito | Prioridad | Origen | Verif. | Lugar | Componente | Estado |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| REQ-0010 | El conector de visión leerá el vídeo de la cámara IP a un mínimo de 30 fps de forma continua durante toda la sesión. | Fase 2 | PLA-01 | T | Lab | SW-EDGE, HW-CAM | Aprobado (fase 2) |
-| REQ-0011 | El conector de visión detectará automáticamente el inicio y el fin de la fase concéntrica de cada repetición sin intervención del usuario. | Imprescindible | PLA-01, OPE-01 | T | Lab | SW-EDGE | Verificado |
-| REQ-0012 | El conector edge detectará al menos el 95 % de las repeticiones de una sesión, con no más de un 2 % de falsos positivos. | Imprescindible | OPE-01 | A | Val | SW-EDGE | Verificado (parcial) |
-| REQ-0013 | El conector de visión publicará, por cada repetición, la velocidad media concéntrica, la velocidad pico, el desplazamiento vertical y la duración, en el plazo de 1 s desde el final de la repetición. | Imprescindible | OPE-01 | T | Lab | SW-EDGE | Verificado |
-| REQ-0014 | Cada valor publicado incluirá marca temporal UTC en ISO 8601 con resolución de milisegundos, código de calidad Q y código de coherencia K. | Imprescindible | PLA-01, MON-02 | I | Dev | SW-EDGE | Verificado |
+| REQ-0010 | Fase 2. El conector de visión leerá el vídeo de la cámara IP a un mínimo de 30 fps de forma continua durante toda la sesión. | Imprescindible | PLA-01 | T | Lab | SW-EDGE, HW-CAM | Aprobado |
+| REQ-0011 | El conector de visión detectará automáticamente el inicio y el fin de la fase concéntrica de cada repetición sin intervención del usuario. | Imprescindible | PLA-01, OPE-01 | T | Dev | SW-EDGE | Verificado |
+| REQ-0012 | El conector edge detectará al menos el 95 % de las repeticiones de una sesión, con no más de un 2 % de falsos positivos. | Imprescindible | OPE-01 | A | Val | SW-EDGE | Aprobado |
+| REQ-0013 | El conector de visión publicará, por cada repetición, la velocidad media concéntrica, la velocidad pico, el desplazamiento vertical y la duración, en el plazo de 1 s desde el final de la repetición. | Imprescindible | OPE-01 | A | Dev | SW-EDGE | Verificado |
+| REQ-0014 | Cada valor publicado incluirá marca temporal UTC en ISO 8601 con resolución de milisegundos, código de calidad Q y código de coherencia K. | Imprescindible | PLA-01, MON-02 | I, T | Dev | SW-EDGE | Verificado |
 | REQ-0015 | El conector asignará Q = 1 cuando el sensor deje de entregar muestras durante más de 1 s o la tasa caiga por debajo de 20 por segundo. | Imprescindible | MON-02 | T | Dev | SW-EDGE | Verificado |
 | REQ-0016 | El conector asignará los códigos K definidos en el catálogo de tags cuando la posición se pierda en más del 10 % de las muestras de la repetición o un valor salga de su rango físico. | Imprescindible | MON-02 | T | Dev | SW-EDGE | Verificado |
-| REQ-0017 | El conector publicará un latido cada 5 s con el estado del sensor. | Imprescindible | MON-01 | T | Dev | SW-EDGE | Verificado |
+| REQ-0017 | El conector publicará un latido cada 5 s con el estado del sensor. | Imprescindible | MON-01 | D | Dev | SW-EDGE | Verificado |
 | REQ-0018 | La velocidad media concéntrica medida por la cadena del gemelo diferirá de la del transductor del estudio en menos de 0,03 m/s (MAE) en el día 2 de los atletas de prueba. Fase 2: con cámara, menos de 0,05 m/s frente a una referencia. | Imprescindible | OPE-01 | A | Val | SW-EDGE, SW-SIM | Verificado |
 
 ### 4.2 Plataforma de datos
 
 | ID | Requisito | Prioridad | Origen | Verif. | Lugar | Componente | Estado |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| REQ-0020 | El servicio de ingesta guardará en el lago todo mensaje recibido del bus, sin modificar, antes de cualquier procesado. | Imprescindible | PLA-03 | I | Dev | SW-ING, SW-LAGO | Verificado |
-| REQ-0021 | El servicio de ingesta escribirá cada repetición, serie y evento en TimescaleDB en menos de 1 s desde su recepción. | Imprescindible | PLA-04 | T | Dev | SW-ING, SW-DB | Verificado |
+| REQ-0020 | El servicio de ingesta guardará en el lago todo mensaje recibido del bus, sin modificar, antes de cualquier procesado. | Imprescindible | PLA-03 | I, D | Dev | SW-ING, SW-LAGO | Verificado |
+| REQ-0021 | El servicio de ingesta escribirá cada repetición, serie y evento en TimescaleDB en menos de 1 s desde su recepción. | Imprescindible | PLA-04 | D | Dev | SW-ING, SW-DB | Verificado |
 | REQ-0022 | El sistema conservará el histórico completo de repeticiones durante al menos 12 meses. | Imprescindible | SEG-01 | A | Dev | SW-DB | Verificado |
 | REQ-0023 | Si la base de datos no está disponible, el servicio de ingesta seguirá escribiendo en el lago y volcará lo pendiente al recuperarse. | Imprescindible | PLA-03 | D | Dev | SW-ING | Verificado |
-| REQ-0024 | Todos los componentes usarán la hora del servidor sincronizada por NTP, con una deriva máxima de 100 ms. | Imprescindible | PLA-09 | I | Dev | HW-PC, SW-OPS | Verificado |
+| REQ-0024 | Todos los componentes usarán la hora del servidor sincronizada por NTP, con una deriva máxima de 100 ms. | Imprescindible | PLA-09 | A | Dev | HW-PC, SW-OPS | Verificado |
 
 ### 4.3 Modelos
 
 | ID | Requisito | Prioridad | Origen | Verif. | Lugar | Componente | Estado |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | REQ-0030 | El modelo MOD-001 estimará la velocidad media de la primera repetición del día 2 a partir del día 1 con un MAE ≤ 0,05 m/s en los atletas de prueba. | Imprescindible | SEG-01 | A | Val | SW-MOD, SW-CAL | Verificado |
-| REQ-0031 | ~~El modelo MOD-001 se recalibrará con las series de aproximación de cada sesión.~~ | Retirado | SEG-01 | — | — | Los datos no tienen series de aproximación; lo sustituye REQ-0039. | Retirado |
+| REQ-0031 | ~~El modelo MOD-001 se recalibrará con las series de aproximación de cada sesión.~~ Retirado: los datos no tienen series de aproximación; lo sustituye REQ-0039. | Imprescindible | SEG-01 | — | — | SW-CAL | Retirado |
 | REQ-0032 | El modelo MOD-002 estimará el RIR tras cada repetición con un error absoluto medio ≤ 2 repeticiones en las repeticiones con RIR real ≤ 4 del día 2 de los atletas de prueba (referencia: modelos individuales de Jukic et al., 2024). | Imprescindible | OPE-02 | A | Val | SW-MOD, SW-CAL | Verificado |
-| REQ-0033 | ~~El modelo MOD-002 tendrá en cuenta el descanso previo con al menos los valores 2, 3 y 4 minutos.~~ | Retirado | OPE-02 | — | — | Los datos tienen descansos fijos de 10 min: el efecto del descanso no se puede estimar. | Retirado |
+| REQ-0033 | ~~El modelo MOD-002 tendrá en cuenta el descanso previo con al menos los valores 2, 3 y 4 minutos.~~ Retirado: los datos tienen descansos fijos de 10 min y el efecto del descanso no se puede estimar. | Deseable | OPE-02 | — | — | SW-MOD | Retirado |
 | REQ-0034 | El modelo MOD-003 clasificará cada repetición y serie según los modos de fallo de su ficha (repetición lenta, pérdida excesiva, desvío de trayectoria, dolor, dato no válido). | Imprescindible | OPE-04 | T | Dev | SW-MOD | Verificado |
-| REQ-0035 | Cada modelo expondrá por API sus entradas, salidas, parámetros calibrados y rango validado. | Imprescindible | PLA-05 | I | Dev | SW-MOD | Verificado |
+| REQ-0035 | Cada modelo expondrá por API sus entradas, salidas, parámetros calibrados y rango validado. | Imprescindible | PLA-05 | I, T | Dev | SW-MOD | Verificado |
 | REQ-0036 | Cada modelo indicará si una consulta cae fuera de su rango validado y, en ese caso, el recomendador no propondrá esa carga. | Imprescindible | OPE-02 | T | Dev | SW-MOD | Verificado |
-| REQ-0037 | El sistema estimará el 1RM del día a partir del perfil carga–velocidad con un error ≤ 5 % respecto al 1RM medido en el estudio. | Deseable | SEG-02 | A | Val | SW-MOD | Verificado |
-| REQ-0038 | El modelo MOD-003 marcará como desvío de trayectoria una repetición cuyo desplazamiento horizontal máximo supere en más de 3 cm (TBD) la media del atleta. | Fase 2 | SEG-03 | T | Dev | SW-MOD | Aprobado (fase 2) |
+| REQ-0037 | El sistema estimará el 1RM del día a partir del perfil carga–velocidad con un error ≤ 5 % respecto al 1RM medido en el estudio. | Deseable | SEG-02 | A | Val | SW-MOD | Aprobado |
+| REQ-0038 | Fase 2. El modelo MOD-003 marcará como desvío de trayectoria una repetición cuyo desplazamiento horizontal máximo supere en más de 3 cm (TBD) la media del atleta. | Deseable | SEG-03 | T | Dev | SW-MOD | Aprobado |
 | REQ-0039 | El sistema calibrará la instancia de cada atleta (MOD-001 y MOD-002) con una sesión de series hasta el fallo a al menos dos cargas, con un único comando, y guardará sus parámetros versionados. | Imprescindible | SEG-01, SGD-02 | D | Dev | SW-CAL | Verificado |
 | REQ-0060 | El consejo de parar llegará con RIR real entre 1 y 3 en más series que la regla de pérdida de velocidad del 20 %, en el día 2 de los atletas de prueba. | Imprescindible | OPE-02 | A | Val | SW-MOD, SW-CAL | Verificado |
 
@@ -98,8 +100,8 @@ validación con el conjunto público (`docs/07_Validacion.md`), y Lab, una sala 
 | REQ-0063 | El gemelo no recibirá en ningún mensaje de entrada el RIR real de los datos; el simulador lo publicará solo al cerrar la serie y en un tema propio. | Imprescindible | OPE-02, ADI-01 | T | Dev | SW-SIM, SW-MOD | Verificado |
 | REQ-0064 | El panel mostrará junto al consejo el error medio de RIR de ese atleta en su día de validación y avisará con sonido y voz, desactivables, al pasar a «parar». | Imprescindible | OPE-02, OPE-03 | D | Dev | SW-UI, SW-CAL | Verificado |
 | REQ-0065 | Al cerrar cada serie, el panel pedirá al atleta en qué repetición habría parado antes de mostrar la realidad, y comparará su percepción, el consejo y el RIR real. | Deseable | OPE-05, ADI-01 | D | Dev | SW-UI | Verificado |
-| REQ-0044 | El panel mostrará cada repetición en menos de 2 s desde su final. | Imprescindible | OPE-01 | T | Lab | SW-UI | Verificado |
-| REQ-0045 | El sistema generará una alerta visible en el panel en menos de 2 s cuando una repetición caiga bajo el umbral mínimo de velocidad o la pérdida de la serie supere el 20 %. | Imprescindible | OPE-04 | T | Lab | SW-MOD, SW-UI | Verificado |
+| REQ-0044 | El panel mostrará cada repetición en menos de 2 s desde su final. | Imprescindible | OPE-01 | D | Dev | SW-UI | Verificado |
+| REQ-0045 | El sistema generará una alerta visible en el panel en menos de 2 s cuando una repetición caiga bajo el umbral mínimo de velocidad o la pérdida de la serie supere el 20 %. | Imprescindible | OPE-04 | D | Dev | SW-MOD, SW-UI | Verificado |
 | REQ-0046 | El panel permitirá al atleta fijar la carga, marcar dolor (sí/no) y registrar su decisión en no más de dos toques cada una. | Imprescindible | OPE-05 | D | Dev | SW-UI | Verificado |
 | REQ-0047 | El sistema registrará para cada serie la recomendación, la decisión tomada (seguir, ajustar, anular) y el resultado observado. | Imprescindible | OPE-05 | I | Op | SW-MOD, SW-DB | Verificado |
 | REQ-0048 | El panel mostrará la barra con los discos cargados en 3D a partir de la configuración de la maqueta. | Deseable | OPE-01 | D | Dev | SW-UI | Verificado |
@@ -112,14 +114,21 @@ validación con el conjunto público (`docs/07_Validacion.md`), y Lab, una sala 
 | REQ-0050 | El panel de administración mostrará el estado del sensor, el bus, la base de datos y el servicio de modelos, con antigüedad del último latido. | Imprescindible | MON-01 | D | Dev | SW-UI | Verificado |
 | REQ-0051 | El sistema completo se levantará con un único comando de orquestación en una máquina distinta a la de desarrollo, y la calibración con otro. | Imprescindible | PLA-07 | D | Dev | SW-OPS | Verificado |
 | REQ-0052 | El simulador publicará cualquier día de cualquier atleta del conjunto público, o una sesión grabada, por el mismo bus y con el mismo formato que el conector edge, a velocidad real o acelerada. | Imprescindible | PLA-06, ADI-01 | T | Dev | SW-SIM | Verificado |
-| REQ-0053 | El sistema registrará sus incidencias (pérdida del sensor, caída de servicio) en un log centralizado con marca temporal. | Imprescindible | SGD-01 | I | Dev | SW-OPS | Verificado |
+| REQ-0053 | El sistema registrará sus incidencias (pérdida del sensor, caída de servicio) en un log centralizado con marca temporal. | Imprescindible | SGD-01 | T | Dev | SW-OPS | Verificado |
 | REQ-0054 | Existirá un procedimiento de copia y restauración de la base de datos y del lago, probado al menos una vez. | Imprescindible | SGD-03 | D | Dev | SW-OPS | Verificado |
-| REQ-0055 | Las pruebas automáticas se ejecutarán en cada cambio del repositorio sin necesitar el conjunto de datos y deberán pasar antes de etiquetar una versión. | Imprescindible | SGD-04 | I | Dev | SW-OPS | Verificado |
+| REQ-0055 | Las pruebas automáticas se ejecutarán en cada cambio del repositorio sin necesitar el conjunto de datos y deberán pasar antes de etiquetar una versión. | Imprescindible | SGD-04 | I, D | Dev | SW-OPS | Verificado |
 | REQ-0066 | Una repetición con dato no fiable (Q ≠ 0 o K ≠ 0) no se usará para estimar el RIR, pero contará como hecha: el consejo seguirá llegando en las repeticiones siguientes de la serie sin retrasarse por ella. | Imprescindible | MON-02, OPE-02 | T | Dev | SW-MOD | Verificado |
 | REQ-0067 | El servicio comparará, al conocerse el RIR real de una serie, el RIR estimado en vivo con el real y registrará una incidencia «MOD-002 fuera de tolerancia» si el error medio de las últimas 3 series supera 2 repeticiones (REQ-0032), y otra al volver dentro. | Imprescindible | SGD-02 | T | Dev | SW-MOD | Verificado |
 | REQ-0056 | El bus y el panel exigirán usuario y contraseña, con roles operador, administrador y observador. | Deseable | PLA-08 | T | Dev | SW-BUS, SW-UI | Verificado |
 
-En total hay 49 requisitos: 40 imprescindibles, 5 deseables, 2 de fase 2 y 2 retirados.
+En total hay 49 identificadores. Quedan 47 vigentes tras retirar 2; de ellos, 45 se verifican en esta fase (40
+imprescindibles y 5 deseables) y 2 esperan a la fase 2 con cámara.
+
+Supero los 40 requisitos orientativos de la guía porque dividí los requisitos compuestos de la primera versión en
+requisitos atómicos, uno por condición verificable (guía, 4.3). Por ejemplo, el consejo, la previsión y la carga
+de OPE-02 son REQ-0041, REQ-0061 y REQ-0040, cada uno con su prueba. Fusionarlos bajaría el número, pero un mismo
+requisito tendría partes que cumplen y partes que no. Ninguno es redundante: cada uno tiene su propia evidencia
+en la matriz.
 
 ## 5. Requisitos de calificación
 
