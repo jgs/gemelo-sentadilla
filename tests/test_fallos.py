@@ -59,3 +59,12 @@ def test_lost_rep_still_counts_for_the_estimate(day1, day2):
     assert 2 not in faulty
     late = [r for r in faulty if r >= 6]  # cuando la media de las dos últimas velocidades ya no incluye el hueco
     assert late and all(abs(faulty[r] - clean[r]) <= 0.15 for r in late)
+
+
+def test_snapshot_keeps_lost_rep_in_its_place(day1, day2):
+    """El panel y la vista del gemelo redibujan desde /state: la repetición no fiable sigue en su sitio."""
+    s, _, _ = run(day1, day2, faults={2: (3,)})
+    snap = next(x for x in s.snapshot()["sets"] if x["number"] == 2)
+    assert [r["rep"] for r in snap["reps"]] == list(range(1, day2.sets[1].n_reps + 1))
+    assert [r["rep"] for r in snap["reps"] if r["bad"]] == [3]
+    assert len(snap["vmeans"]) == len(snap["reps"]) - 1  # vmeans sigue siendo solo las fiables
